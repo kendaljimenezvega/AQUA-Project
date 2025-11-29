@@ -7,7 +7,7 @@ import type { Call, CallFilters, CallsResponse } from '@/types'
  * Get calls with optional filters
  */
 export async function getCalls(filters?: CallFilters): Promise<CallsResponse> {
-  const queryString = filters ? buildQueryString(filters) : ''
+  const queryString = filters ? buildQueryString(filters as Record<string, string | number | boolean | null | undefined>) : ''
   const response = await apiClient.get<CallsResponse>(`${endpoints.calls()}${queryString}`)
   return response.data
 }

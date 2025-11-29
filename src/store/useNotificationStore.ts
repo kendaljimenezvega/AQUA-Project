@@ -5,7 +5,7 @@ interface NotificationState {
   notifications: Notification[]
   unreadCount: number
   loading: boolean
-  
+
   // Actions
   setNotifications: (notifications: Notification[]) => void
   addNotification: (notification: Notification) => void
@@ -14,11 +14,11 @@ interface NotificationState {
   setLoading: (loading: boolean) => void
 }
 
-export const useNotificationStore = create<NotificationState>((set, get) => ({
+export const useNotificationStore = create<NotificationState>((set) => ({
   notifications: [],
   unreadCount: 0,
   loading: false,
-  
+
   setNotifications: (notifications) =>
     set({
       notifications,
@@ -37,7 +37,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       unreadCount: Math.max(0, state.unreadCount - 1),
     })),
   markAllAsRead: () =>
-    set((state) => ({
+    set(() => ({
       unreadCount: 0,
     })),
   setLoading: (loading) => set({ loading }),

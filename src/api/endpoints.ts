@@ -1,5 +1,5 @@
 import { API_ENDPOINTS } from '@/constants/api'
-import { getApiBaseUrl, isDotNetProvider } from '@/lib/api-helpers'
+import { getApiBaseUrl } from '@/lib/api-helpers'
 
 /**
  * Get full endpoint URL
@@ -25,7 +25,7 @@ export const endpoints = {
   profiles: () => getEndpoint(API_ENDPOINTS.PROFILES),
   notifications: () => getEndpoint(API_ENDPOINTS.NOTIFICATIONS),
   configurations: () => getEndpoint(API_ENDPOINTS.CONFIGURATIONS),
-  
+
   // .NET API endpoints
   ingestAudio: () => getEndpoint(API_ENDPOINTS.INGEST_AUDIO),
   audios: () => getEndpoint(API_ENDPOINTS.AUDIOS),

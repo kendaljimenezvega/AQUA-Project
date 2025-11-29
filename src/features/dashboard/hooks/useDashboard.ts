@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useCallback } from 'react'
 import { useDashboardStore } from '@/store/useDashboardStore'
 import { getCallSummary } from '@/api/callSummary'
 import { handleApiError } from '@/api/client'
@@ -14,7 +14,7 @@ export function useDashboard() {
     setError,
   } = useDashboardStore()
 
-  const fetchCallSummaries = async () => {
+  const fetchCallSummaries = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
@@ -26,11 +26,11 @@ export function useDashboard() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [setCallSummaries, setLoading, setError])
 
   useEffect(() => {
     fetchCallSummaries()
-  }, [])
+  }, [fetchCallSummaries])
 
   return {
     callSummaries,

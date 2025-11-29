@@ -1,7 +1,7 @@
 import { apiClient } from './client'
 import { endpoints } from './endpoints'
 import { buildQueryString } from '@/lib/api-helpers'
-import type { IngestAudioRequest, IngestAudioResponse, AudioResponse } from '@/types'
+import type { IngestAudioResponse, AudioResponse } from '@/types'
 
 /**
  * Ingest audio files

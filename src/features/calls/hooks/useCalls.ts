@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useCallback } from 'react'
 import { useCallStore } from '@/store/useCallStore'
 import { getCalls } from '@/api/calls'
 import { handleApiError } from '@/api/client'
@@ -14,7 +14,7 @@ export function useCalls() {
     setError,
   } = useCallStore()
 
-  const fetchCalls = async () => {
+  const fetchCalls = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
@@ -26,11 +26,11 @@ export function useCalls() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [filters, setCalls, setLoading, setError])
 
   useEffect(() => {
     fetchCalls()
-  }, [filters])
+  }, [fetchCalls])
 
   return {
     calls,

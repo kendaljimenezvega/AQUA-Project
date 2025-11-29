@@ -1,6 +1,5 @@
 import { useState, useCallback } from 'react'
 import { handleApiError } from '@/api/client'
-import type { ApiError } from '@/types'
 
 export function useApi<T, P extends unknown[] = []>(
   apiFunction: (...args: P) => Promise<T>
