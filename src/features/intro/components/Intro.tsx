@@ -4,6 +4,7 @@ import { ProfileCard } from './ProfileCard'
 import type { ProfileOption } from '../types'
 import { useProfileStore } from '@/store/profileStore'
 import { ROUTES } from '@/constants/routes'
+import { ThemeToggle } from '@/components/theme/ThemeToggle'
 
 export function Intro() {
   const navigate = useNavigate()
@@ -15,9 +16,12 @@ export function Intro() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-white">
+    <div className="flex min-h-screen items-center justify-center bg-background relative">
+      <div className="absolute top-6 right-6">
+        <ThemeToggle />
+      </div>
       <div
-        className="flex flex-col"
+        className="flex flex-col bg-card rounded-lg shadow-lg border-0 outline-none"
         style={{
           width: '1512px',
           maxWidth: '100%',
@@ -32,11 +36,11 @@ export function Intro() {
         {/* AQUA Branding Section */}
         <div className="space-y-3 text-center">
           <h1 className="text-6xl font-bold text-foreground">AQUA</h1>
-          <p className="text-xl font-medium text-muted-foreground">
-            The intelligent platform for performance and compliance
-          </p>
-          <p className="text-base text-muted-foreground">
+          <p className="text-base text-foreground">
             Audit, Quality, User & Analytics
+          </p>
+          <p className="text-xl font-medium text-foreground">
+            The intelligent platform for performance and compliance
           </p>
         </div>
 
@@ -47,8 +51,8 @@ export function Intro() {
           </h2>
         </div>
 
-        {/* Profile Cards Grid - 2x3 layout */}
-        <div className="grid grid-cols-3 gap-4 flex-1">
+        {/* Profile Cards Grid - 3 columns, 2 rows */}
+        <div className="grid grid-cols-3 gap-x-4 gap-y-6 flex-1 items-start content-start">
           {PROFILES.map((profile) => (
             <ProfileCard
               key={profile.id}

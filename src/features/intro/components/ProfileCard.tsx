@@ -6,12 +6,12 @@ interface ProfileCardProps {
   onClick: (profile: ProfileOption) => void
 }
 
-const colorClasses = {
-  blue: 'bg-blue-500',
-  yellow: 'bg-yellow-400',
-  green: 'bg-green-500',
-  red: 'bg-red-500',
-  grey: 'bg-gray-500',
+const iconStyles = {
+  blue: 'bg-blue-500 text-white',
+  yellow: 'bg-yellow-400 text-black',
+  green: 'bg-green-500 text-white',
+  red: 'bg-red-500 text-white',
+  grey: 'bg-gray-500 text-white',
 }
 
 export function ProfileCard({ profile, onClick }: ProfileCardProps) {
@@ -19,18 +19,18 @@ export function ProfileCard({ profile, onClick }: ProfileCardProps) {
     <button
       onClick={() => onClick(profile)}
       className={cn(
-        'flex flex-col items-center justify-center gap-5 rounded-xl border-2 border-transparent bg-white p-8 shadow-sm transition-all hover:scale-105 hover:border-primary hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 active:scale-100'
+        'flex items-center gap-4 w-full h-24 rounded-xl bg-card border border-border px-6 transition-all hover:shadow-md hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 active:scale-100'
       )}
     >
       <div
         className={cn(
-          'flex h-24 w-24 items-center justify-center rounded-full text-2xl font-bold text-white shadow-md',
-          colorClasses[profile.color]
+          'flex h-12 w-12 items-center justify-center rounded-full text-base font-bold shrink-0',
+          iconStyles[profile.color]
         )}
       >
         {profile.initials}
       </div>
-      <span className="text-center text-base font-medium text-foreground">
+      <span className="text-base font-medium text-foreground text-left">
         {profile.label}
       </span>
     </button>
