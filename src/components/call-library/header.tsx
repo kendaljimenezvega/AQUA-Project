@@ -1,11 +1,13 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 export function CallLibraryHeader() {
+  const location = useLocation();
+
   const navItems = [
-    { label: "Call Library", to: "/calls", active: true },
-    { label: "Team", to: "/teams", active: false },
-    { label: "Companies", to: "/companies", active: false },
-    { label: "Analytics", to: "/analytics", active: false },
+    { label: "Call Library", to: "/calls" },
+    { label: "Team", to: "/teams" },
+    { label: "Companies", to: "/companies" },
+    { label: "Analytics", to: "/analytics" },
   ];
 
   return (
@@ -15,19 +17,24 @@ export function CallLibraryHeader() {
           AQUA
         </Link>
         <nav className="flex items-center gap-8">
-          {navItems.map((item) => (
-            <Link
-              key={item.label}
-              to={item.to}
-              className={`text-sm font-medium transition-colors ${
-                item.active
-                  ? "text-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {item.label}
-            </Link>
-          ))}
+          {navItems.map((item) => {
+            const isActive =
+              location.pathname === item.to ||
+              (item.to === "/calls" && location.pathname.startsWith("/calls"));
+            return (
+              <Link
+                key={item.label}
+                to={item.to}
+                className={`text-sm font-medium transition-colors ${
+                  isActive
+                    ? "text-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
       </div>
       <div className="flex items-center gap-4">
