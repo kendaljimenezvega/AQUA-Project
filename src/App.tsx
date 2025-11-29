@@ -8,6 +8,7 @@ import { CompanyList } from './features/companies/components/CompanyList'
 import { ProjectList } from './features/projects/components/ProjectList'
 import { TeamList } from './features/teams/components/TeamList'
 import { TeamPage } from './features/teams/components/TeamPage'
+import { AnalyticsPage } from './features/analytics/components/AnalyticsPage'
 import { UserList } from './features/users/components/UserList'
 import { Intro } from './features/intro/components/Intro'
 import { useProfileStore } from './store/profileStore'
@@ -52,6 +53,9 @@ function App() {
         </Route>
         <Route path="/teams" element={<ProtectedCallLibraryLayout />}>
           <Route index element={<TeamPage />} />
+        </Route>
+        <Route path="/analytics" element={<ProtectedCallLibraryLayout />}>
+          <Route index element={<AnalyticsPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

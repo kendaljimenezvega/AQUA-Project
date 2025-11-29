@@ -20,7 +20,8 @@ export function CallLibraryHeader() {
           {navItems.map((item) => {
             const isActive =
               location.pathname === item.to ||
-              (item.to === "/calls" && location.pathname.startsWith("/calls"));
+              (item.to === "/calls" && location.pathname.startsWith("/calls")) ||
+              (item.to === "/analytics" && location.pathname.startsWith("/analytics"));
             return (
               <Link
                 key={item.label}

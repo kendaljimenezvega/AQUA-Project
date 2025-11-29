@@ -1,0 +1,128 @@
+import { Users } from "lucide-react"
+import { Line, LineChart, XAxis, YAxis, ResponsiveContainer } from "recharts"
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
+
+const alignmentData = [
+  { month: "Jan", alignment: 85 },
+  { month: "Feb", alignment: 92 },
+  { month: "Mar", alignment: 78 },
+  { month: "Apr", alignment: 70 },
+  { month: "May", alignment: 75 },
+  { month: "Jun", alignment: 80 },
+]
+
+const overridesData = [
+  { reviewer: "QC_Maria", type: "Score Adjustment", count: 12 },
+  { reviewer: "TL_Jorge", type: "Compliance", count: 8 },
+  { reviewer: "SA_Paula", type: "Annotation", count: 7 },
+  { reviewer: "System", type: "Auto Correction", count: 4 },
+]
+
+export function AIHumanAlignment() {
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2 text-[#0d9488]">
+        <Users className="h-4 w-4" />
+        <span className="text-sm font-semibold tracking-wide">AI-HUMAN ALIGNMENT & REVIEWER OVERRIDES</span>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* AI-Human Alignment Chart */}
+        <div className="bg-background border border-[#e2e8f0] rounded-lg p-4">
+          <h3 className="font-semibold text-[#1e293b] mb-4">AI-Human Alignment Over Time</h3>
+
+          <ChartContainer
+            config={{
+              alignment: {
+                label: "Alignment",
+                color: "#f97316",
+              },
+            }}
+            className="h-[200px] w-full"
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={alignmentData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
+                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#64748b", fontSize: 12 }} />
+                <YAxis
+                  domain={[60, 100]}
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: "#64748b", fontSize: 12 }}
+                  tickFormatter={(value) => `${value}%`}
+                />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <Line
+                  type="monotone"
+                  dataKey="alignment"
+                  stroke="#f97316"
+                  strokeWidth={2}
+                  dot={{ fill: "#f97316", strokeWidth: 0, r: 3 }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </ChartContainer>
+
+          <div className="mt-4 pt-4 border-t border-[#f1f5f9] text-sm text-[#475569]">
+            <div>
+              • Period: <strong>Jan → Feb → Mar</strong>
+            </div>
+            <div className="mt-1 flex items-center gap-4">
+              <span>
+                • Avg Alignment: <strong>89%</strong>
+              </span>
+              <span className="text-[#64748b]">|</span>
+              <span>
+                Trend: <span className="text-[#22c55e]">▲ +4%</span> vs Jan
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-4 bg-[#f8fafc] rounded-lg p-3 text-sm text-[#475569]">
+            <div>• Stable upward trend in alignment.</div>
+            <div>• Small dips during manual QA validation.</div>
+          </div>
+        </div>
+
+        {/* Overrides by Reviewer */}
+        <div className="bg-background border border-[#e2e8f0] rounded-lg p-4">
+          <h3 className="font-semibold text-[#1e293b] mb-4">Overrides by Reviewer</h3>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-[#0d9488]">
+                  <th className="pb-3 font-medium">Reviewer</th>
+                  <th className="pb-3 font-medium">Type</th>
+                  <th className="pb-3 font-medium text-right">Count</th>
+                </tr>
+              </thead>
+              <tbody>
+                {overridesData.map((row, idx) => (
+                  <tr key={idx} className="border-t border-[#f1f5f9]">
+                    <td className="py-3 text-[#475569]">{row.reviewer}</td>
+                    <td className="py-3 text-[#475569]">{row.type}</td>
+                    <td className="py-3 text-[#475569] text-right">{row.count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-4 pt-4 border-t border-[#f1f5f9] text-sm text-[#475569]">
+            <div>
+              • Total Overrides: <strong>31</strong>
+            </div>
+            <div className="mt-1">
+              • Highest Reviewer: <strong>QC_Maria</strong>
+            </div>
+          </div>
+
+          <div className="mt-4 bg-[#f8fafc] rounded-lg p-3 text-sm text-[#475569]">
+            <div>• 65% of overrides resolved.</div>
+            <div>• Common cause: tone mismatch.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
