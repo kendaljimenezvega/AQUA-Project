@@ -5,6 +5,7 @@ import { CallLibrary } from './features/calls/components/CallLibrary'
 import { CallDetail } from './features/calls/components/CallDetail'
 import { AgentList } from './features/agents/components/AgentList'
 import { CompanyList } from './features/companies/components/CompanyList'
+import { CompaniesPage } from './components/companies-page'
 import { ProjectList } from './features/projects/components/ProjectList'
 import { TeamList } from './features/teams/components/TeamList'
 import { TeamPage } from './features/teams/components/TeamPage'
@@ -53,6 +54,9 @@ function App() {
         </Route>
         <Route path="/teams" element={<ProtectedCallLibraryLayout />}>
           <Route index element={<TeamPage />} />
+        </Route>
+        <Route path="/companies" element={<ProtectedCallLibraryLayout />}>
+          <Route index element={<CompaniesPage />} />
         </Route>
         <Route path="/analytics" element={<ProtectedCallLibraryLayout />}>
           <Route index element={<AnalyticsPage />} />
