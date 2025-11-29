@@ -19,12 +19,8 @@ export function useCalls() {
     setError(null)
     try {
       const data = await getCalls(filters)
-      // Handle both array response and paginated response
-      const callsArray = Array.isArray(data) 
-        ? data 
-        : (typeof data === 'object' && data !== null && 'data' in data && Array.isArray(data.data))
-          ? data.data
-          : []
+      // CallsResponse is always an array
+      const callsArray = Array.isArray(data) ? data : []
       setCalls(callsArray)
     } catch (err) {
       const apiError = handleApiError(err)
