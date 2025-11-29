@@ -19,10 +19,13 @@ export function useCalls() {
     setError(null)
     try {
       const data = await getCalls(filters)
-      setCalls(data)
+      // Handle both array response and paginated response
+      const callsArray = Array.isArray(data) ? data : (data as any)?.data || []
+      setCalls(callsArray)
     } catch (err) {
       const apiError = handleApiError(err)
       setError(apiError.message)
+      setCalls([]) // Set empty array on error
     } finally {
       setLoading(false)
     }

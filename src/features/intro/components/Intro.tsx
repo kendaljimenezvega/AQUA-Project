@@ -11,7 +11,7 @@ export function Intro() {
 
   const handleProfileSelect = (profile: ProfileOption) => {
     setSelectedProfile(profile)
-    navigate(ROUTES.DASHBOARD)
+    navigate(ROUTES.CALLS)
   }
 
   return (

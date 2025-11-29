@@ -2,9 +2,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { ROUTES } from '@/constants/routes'
 import { cn } from '@/lib/utils'
 import {
-  LayoutDashboard,
   Phone,
-  Upload,
   Users,
   Building2,
   FolderKanban,
@@ -12,9 +10,7 @@ import {
 } from 'lucide-react'
 
 const navigation = [
-  { name: 'Dashboard', href: ROUTES.DASHBOARD, icon: LayoutDashboard },
   { name: 'Calls', href: ROUTES.CALLS, icon: Phone },
-  { name: 'Upload', href: ROUTES.UPLOAD, icon: Upload },
   { name: 'Agents', href: ROUTES.AGENTS, icon: Users },
   { name: 'Companies', href: ROUTES.COMPANIES, icon: Building2 },
   { name: 'Projects', href: ROUTES.PROJECTS, icon: FolderKanban },

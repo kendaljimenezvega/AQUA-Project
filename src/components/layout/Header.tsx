@@ -16,19 +16,9 @@ export function Header() {
             AQUA MVP
           </Link>
           <nav className="flex items-center gap-4">
-            <NavigationMenuItem to={ROUTES.DASHBOARD}>
-              <span className="text-sm font-medium text-foreground">
-                Dashboard
-              </span>
-            </NavigationMenuItem>
             <NavigationMenuItem to={ROUTES.CALLS}>
               <span className="text-sm font-medium text-foreground">
                 Call Library
-              </span>
-            </NavigationMenuItem>
-            <NavigationMenuItem to={ROUTES.UPLOAD}>
-              <span className="text-sm font-medium text-foreground">
-                Upload
               </span>
             </NavigationMenuItem>
           </nav>

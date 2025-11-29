@@ -5,11 +5,13 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { LoadingSpinner } from '@/components/common/LoadingSpinner'
 import { EmptyState } from '@/components/common/EmptyState'
 import { Button } from '@/components/ui/button'
-import { ROUTES } from '@/constants/routes'
-import { Plus } from 'lucide-react'
+import { CallLibraryHeader } from '@/components/call-library'
 
 export function CallList() {
   const { calls, loading, error } = useCalls()
+
+  // Ensure calls is always an array
+  const callsArray = Array.isArray(calls) ? calls : []
 
   if (loading) {
     return (
@@ -32,32 +34,20 @@ export function CallList() {
 
   return (
     <div className="space-y-6">
+      <CallLibraryHeader />
       <PageHeader
         title="Calls"
         description="View and manage call recordings and analysis"
-        action={
-          <Button asChild>
-            <a href={ROUTES.UPLOAD}>
-              <Plus className="mr-2 h-4 w-4" />
-              Upload Audio
-            </a>
-          </Button>
-        }
       />
       <CallFilters />
-      {calls.length === 0 ? (
+      {callsArray.length === 0 ? (
         <EmptyState
           title="No calls found"
-          description="Upload audio files to see call analysis results here."
-          action={
-            <Button asChild>
-              <a href={ROUTES.UPLOAD}>Upload Audio</a>
-            </Button>
-          }
+          description="No call recordings available at this time."
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {calls.map((call) => (
+          {callsArray.map((call) => (
             <CallCard key={call.id} call={call} />
           ))}
         </div>
