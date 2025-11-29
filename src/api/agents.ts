@@ -1,0 +1,43 @@
+import { apiClient } from './client'
+import { endpoints } from './endpoints'
+import type { Agent, AgentsResponse } from '@/types'
+
+/**
+ * Get all agents
+ */
+export async function getAgents(): Promise<AgentsResponse> {
+  const response = await apiClient.get<AgentsResponse>(endpoints.agents())
+  return response.data
+}
+
+/**
+ * Get agent by ID
+ */
+export async function getAgentById(id: string): Promise<Agent> {
+  const response = await apiClient.get<Agent>(`${endpoints.agents()}/${id}`)
+  return response.data
+}
+
+/**
+ * Create a new agent
+ */
+export async function createAgent(agent: Omit<Agent, 'id'>): Promise<Agent> {
+  const response = await apiClient.post<Agent>(endpoints.agents(), agent)
+  return response.data
+}
+
+/**
+ * Update an agent
+ */
+export async function updateAgent(id: string, agent: Partial<Agent>): Promise<Agent> {
+  const response = await apiClient.put<Agent>(`${endpoints.agents()}/${id}`, agent)
+  return response.data
+}
+
+/**
+ * Delete an agent
+ */
+export async function deleteAgent(id: string): Promise<void> {
+  await apiClient.delete(`${endpoints.agents()}/${id}`)
+}
+

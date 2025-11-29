@@ -1,0 +1,33 @@
+import { API_ENDPOINTS } from '@/constants/api'
+import { getApiBaseUrl, isDotNetProvider } from '@/lib/api-helpers'
+
+/**
+ * Get full endpoint URL
+ */
+export function getEndpoint(path: string): string {
+  const baseUrl = getApiBaseUrl()
+  return `${baseUrl}${path}`
+}
+
+/**
+ * Endpoint URLs
+ */
+export const endpoints = {
+  // JSON Server endpoints
+  calls: () => getEndpoint(API_ENDPOINTS.CALLS),
+  callSummary: () => getEndpoint(API_ENDPOINTS.CALL_SUMMARY),
+  companies: () => getEndpoint(API_ENDPOINTS.COMPANIES),
+  projects: () => getEndpoint(API_ENDPOINTS.PROJECTS),
+  teams: () => getEndpoint(API_ENDPOINTS.TEAMS),
+  roles: () => getEndpoint(API_ENDPOINTS.ROLES),
+  users: () => getEndpoint(API_ENDPOINTS.USERS),
+  agents: () => getEndpoint(API_ENDPOINTS.AGENTS),
+  profiles: () => getEndpoint(API_ENDPOINTS.PROFILES),
+  notifications: () => getEndpoint(API_ENDPOINTS.NOTIFICATIONS),
+  configurations: () => getEndpoint(API_ENDPOINTS.CONFIGURATIONS),
+  
+  // .NET API endpoints
+  ingestAudio: () => getEndpoint(API_ENDPOINTS.INGEST_AUDIO),
+  audios: () => getEndpoint(API_ENDPOINTS.AUDIOS),
+} as const
+

@@ -1,0 +1,20 @@
+import { apiClient } from './client'
+import { endpoints } from './endpoints'
+import type { User, UsersResponse } from '@/types'
+
+/**
+ * Get all users
+ */
+export async function getUsers(): Promise<UsersResponse> {
+  const response = await apiClient.get<UsersResponse>(endpoints.users())
+  return response.data
+}
+
+/**
+ * Get user by ID
+ */
+export async function getUserById(id: string): Promise<User> {
+  const response = await apiClient.get<User>(`${endpoints.users()}/${id}`)
+  return response.data
+}
+
