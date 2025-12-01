@@ -32,22 +32,43 @@ export class MockApiClient {
    * @param files - Array of file paths or Buffer objects
    * @returns IngestAudioResponse with transaction details
    */
-  async ingestAudio(files: Buffer[] | string[]): Promise<IngestAudioResponse> {
+  async ingestAudio(files: Buffer[] | string[]): Promise<IngestAudioResponse>;
+  /**
+   * Ingest audio files to the .NET Mock API with file metadata
+   * @param files - Array of file objects with buffer and filename
+   * @returns IngestAudioResponse with transaction details
+   */
+  async ingestAudio(
+    files: Array<{ buffer: Buffer; filename: string }>
+  ): Promise<IngestAudioResponse>;
+  async ingestAudio(
+    files: Buffer[] | string[] | Array<{ buffer: Buffer; filename: string }>
+  ): Promise<IngestAudioResponse> {
     try {
       const formData = new FormData();
 
-      // Handle both Buffer and file path inputs
-      files.forEach((file, index) => {
-        if (Buffer.isBuffer(file)) {
-          formData.append('audioFiles', file, {
-            filename: `audio-${index}.mp3`,
+      // Handle file objects with metadata
+      if (files.length > 0 && typeof files[0] === 'object' && 'buffer' in files[0]) {
+        (files as Array<{ buffer: Buffer; filename: string }>).forEach((file) => {
+          formData.append('audioFiles', file.buffer, {
+            filename: file.filename,
             contentType: 'audio/mpeg',
           });
-        } else if (typeof file === 'string') {
-          // If it's a file path, FormData will handle it
-          formData.append('audioFiles', file);
-        }
-      });
+        });
+      } else {
+        // Handle Buffer or string inputs (legacy support)
+        files.forEach((file, index) => {
+          if (Buffer.isBuffer(file)) {
+            formData.append('audioFiles', file, {
+              filename: `audio-${index}.mp3`,
+              contentType: 'audio/mpeg',
+            });
+          } else if (typeof file === 'string') {
+            // If it's a file path, FormData will handle it
+            formData.append('audioFiles', file);
+          }
+        });
+      }
 
       const response = await this.client.post<IngestAudioResponse>(
         '/IngestAudio',

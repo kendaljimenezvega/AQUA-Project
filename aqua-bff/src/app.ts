@@ -5,6 +5,9 @@ import { logger } from './utils/logger';
 import healthRoutes from './routes/health.routes';
 import referenceRoutes from './routes/reference.routes';
 import callsRoutes from './routes/calls.routes';
+import uploadsRoutes from './routes/uploads.routes';
+import authRoutes from './routes/auth.routes';
+import { extractRoleContext } from './middleware/role.middleware';
 
 export function createApp(): Express {
   const app = express();
@@ -15,6 +18,9 @@ export function createApp(): Express {
   // Body parser middleware
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
+
+  // Role context extraction middleware (extracts x-user-id, x-role-id, etc.)
+  app.use(extractRoleContext);
 
   // HTTP logging middleware
   app.use(
@@ -30,6 +36,8 @@ export function createApp(): Express {
   app.use('/', healthRoutes);
   app.use('/', referenceRoutes);
   app.use('/', callsRoutes);
+  app.use('/', uploadsRoutes);
+  app.use('/', authRoutes);
 
   // 404 handler
   app.use((_req, res) => {

@@ -1,0 +1,224 @@
+{
+	"info": {
+		"_postman_id": "aqua-bff-collection-2024",
+		"name": "AQUA BFF API Collection",
+		"description": "Postman collection for testing AQUA BFF (Backend-for-Frontend) endpoints. The BFF runs on port 3002 and aggregates data from JSON Server (port 3001) and .NET Mock API (port 8081).",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Health Check",
+			"item": [
+				{
+					"name": "GET Health",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:3002/health",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"health"
+							]
+						},
+						"description": "Health check endpoint to verify the BFF service is running.\n\n**Response:**\n```json\n{\n  \"status\": \"ok\",\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"version\": \"1.0.0\"\n}\n```"
+					},
+					"response": []
+				}
+			],
+			"description": "Health check endpoints"
+		},
+		{
+			"name": "Reference Data",
+			"item": [
+				{
+					"name": "GET Companies",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:3002/api/v1/companies",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"companies"
+							]
+						},
+						"description": "Get all companies from the reference data service.\n\n**Endpoint:** `GET /api/v1/companies`\n\n**Response:** Returns an array of company objects.\n\n**Example Response:**\n```json\n[\n  {\n    \"id\": \"1\",\n    \"name\": \"Company A\"\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Company B\"\n  }\n]\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "GET Teams",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:3002/api/v1/teams",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"teams"
+							]
+						},
+						"description": "Get all teams from the reference data service.\n\n**Endpoint:** `GET /api/v1/teams`\n\n**Response:** Returns an array of team objects.\n\n**Example Response:**\n```json\n[\n  {\n    \"id\": \"1\",\n    \"name\": \"Team A\"\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Team B\"\n  }\n]\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "GET Projects",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:3002/api/v1/projects",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"projects"
+							]
+						},
+						"description": "Get all projects from the reference data service.\n\n**Endpoint:** `GET /api/v1/projects`\n\n**Response:** Returns an array of project objects.\n\n**Example Response:**\n```json\n[\n  {\n    \"id\": \"1\",\n    \"name\": \"Project BASE\"\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Project ONE\"\n  }\n]\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "GET Agents",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:3002/api/v1/agents",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"agents"
+							]
+						},
+						"description": "Get all agents from the reference data service.\n\n**Endpoint:** `GET /api/v1/agents`\n\n**Response:** Returns an array of agent objects with details like firstname, lastname, email, phone, role, company, and projects.\n\n**Example Response:**\n```json\n[\n  {\n    \"id\": \"1\",\n    \"firstname\": \"Sean\",\n    \"lastname\": \"Cox\",\n    \"email\": \"sean.cox@demo.com\",\n    \"phone\": \"111333444\",\n    \"role\": \"Customer Support Agent\",\n    \"company\": \"Team International\",\n    \"project\": [\"Project BASE\", \"Project ONE\"]\n  }\n]\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "GET Roles",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:3002/api/v1/roles",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"roles"
+							]
+						},
+						"description": "Get all roles from the reference data service.\n\n**Endpoint:** `GET /api/v1/roles`\n\n**Response:** Returns an array of role objects with permissions.\n\n**Example Response:**\n```json\n[\n  {\n    \"id\": \"1\",\n    \"name\": \"Entity Administrator\",\n    \"permissions\": [\"users\", \"scorecard\"]\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Super Admin\",\n    \"permissions\": [\"teams\", \"companies\", \"projects\", \"roles\"]\n  }\n]\n```"
+					},
+					"response": []
+				}
+			],
+			"description": "Reference data endpoints for companies, teams, projects, agents, and roles"
+		},
+		{
+			"name": "Calls",
+			"item": [
+				{
+					"name": "GET Call Details by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:3002/api/v1/calls/:callId",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"calls",
+								":callId"
+							],
+							"variable": [
+								{
+									"key": "callId",
+									"value": "44505f02-745a-4ad4-9e4b-280ba43ed1ae",
+									"description": "The unique identifier (UUID) for the call"
+								}
+							]
+						},
+						"description": "Get detailed call information by callId. This endpoint aggregates data from:\n- JSON Server (Calls, CallSummary)\n- .NET Mock API (Audios)\n\n**Endpoint:** `GET /api/v1/calls/:callId`\n\n**Path Parameters:**\n- `callId` (required): UUID string identifying the call\n\n**Response:** Returns a comprehensive call object with:\n- Call metadata\n- Audio information\n- Transcription with diarization\n- Sentiment analysis\n- Scorecard details\n- Process state\n- Anomaly flags\n\n**Example Response:**\n```json\n{\n  \"callId\": \"44505f02-745a-4ad4-9e4b-280ba43ed1ae\",\n  \"transactionId\": \"731e6393-1e79-4155-aae0-29d16836d8eb\",\n  \"agentName\": \"Sean Cox\",\n  \"audio\": {\n    \"fileName\": \"CallSample1.mp3\",\n    \"transactionId\": \"731e6393-1e79-4155-aae0-29d16836d8eb\"\n  },\n  \"transcription\": {\n    \"text\": \"Full transcription text...\",\n    \"diarization\": [\n      {\n        \"turnIndex\": 1,\n        \"speaker\": \"Agent\",\n        \"text\": \"Hello, how can I help you?\"\n      }\n    ]\n  },\n  \"sentiment\": {\n    \"overall\": \"positive\",\n    \"byTurn\": []\n  },\n  \"scoreCard\": 85,\n  \"flagged\": false,\n  \"issues\": []\n}\n```\n\n**Error Responses:**\n- `400 Bad Request`: Invalid callId format\n- `404 Not Found`: Call not found\n- `500 Internal Server Error`: Server error"
+					},
+					"response": []
+				},
+				{
+					"name": "GET Call Details - Example 1",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:3002/api/v1/calls/44505f02-745a-4ad4-9e4b-280ba43ed1ae",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"calls",
+								"44505f02-745a-4ad4-9e4b-280ba43ed1ae"
+							]
+						},
+						"description": "Example request with a specific callId from the sample data."
+					},
+					"response": []
+				}
+			],
+			"description": "Call-related endpoints for retrieving call details"
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:3002",
+			"type": "string"
+		},
+		{
+			"key": "callId",
+			"value": "44505f02-745a-4ad4-9e4b-280ba43ed1ae",
+			"type": "string"
+		}
+	]
+}
+
