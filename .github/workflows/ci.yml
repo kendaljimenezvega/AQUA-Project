@@ -1,0 +1,135 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+  pull_request:
+    branches:
+      - main
+      - master
+      - develop
+
+jobs:
+  bff:
+    name: BFF Build
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: aqua-bff
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: aqua-bff/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            echo "⚠️ package-lock.json not found, using npm install"
+            npm install
+          fi
+
+      - name: Type check
+        run: npm run type-check
+
+      - name: Lint
+        continue-on-error: true
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bff-build-${{ github.run_number }}
+          path: aqua-bff/dist/
+          retention-days: 7
+          if-no-files-found: error
+
+  frontend:
+    name: Frontend Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            echo "⚠️ package-lock.json not found, using npm install"
+            npm install
+          fi
+
+      - name: Type check
+        run: npm run type-check
+
+      - name: Lint
+        continue-on-error: true
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-build-${{ github.run_number }}
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error
+
+  summary:
+    name: Build Summary
+    runs-on: ubuntu-latest
+    needs: [bff, frontend]
+    if: always()
+
+    steps:
+      - name: Generate summary
+        run: |
+          echo "## 🏗️ Build Status Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### BFF Build" >> $GITHUB_STEP_SUMMARY
+          if [ "${{ needs.bff.result }}" == "success" ]; then
+            echo "✅ **Status:** Passed" >> $GITHUB_STEP_SUMMARY
+          elif [ "${{ needs.bff.result }}" == "failure" ]; then
+            echo "❌ **Status:** Failed" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "⚠️ **Status:** ${{ needs.bff.result }}" >> $GITHUB_STEP_SUMMARY
+          fi
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Frontend Build" >> $GITHUB_STEP_SUMMARY
+          if [ "${{ needs.frontend.result }}" == "success" ]; then
+            echo "✅ **Status:** Passed" >> $GITHUB_STEP_SUMMARY
+          elif [ "${{ needs.frontend.result }}" == "failure" ]; then
+            echo "❌ **Status:** Failed" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "⚠️ **Status:** ${{ needs.frontend.result }}" >> $GITHUB_STEP_SUMMARY
+          fi
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "---" >> $GITHUB_STEP_SUMMARY
+          echo "**Artifacts:** Available for 7 days" >> $GITHUB_STEP_SUMMARY
+          echo "**Workflow Run:** ${{ github.run_number }}" >> $GITHUB_STEP_SUMMARY
