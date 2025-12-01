@@ -9,6 +9,7 @@ export const ROUTES = {
   CALL_DETAIL: (id: string) => `/calls/${id}`,
   UPLOAD: '/upload',
   AGENTS: '/agents',
+  CREATE_AGENT: '/agents/create',
   COMPANIES: '/companies',
   PROJECTS: '/projects',
   TEAMS: '/teams',

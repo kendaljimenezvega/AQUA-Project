@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
-import { ChevronLeft, ChevronRight, ChevronsUpDown } from "lucide-react"
+import { ChevronLeft, ChevronRight, MoreHorizontal, ChevronsUpDown } from "lucide-react"
 import { ScoreBar } from "./score-bar"
 import { TrendIndicator } from "./trend-indicator"
 
@@ -91,44 +91,48 @@ export function TeamTable() {
   const totalPages = 10
 
   return (
-    <div>
-      <div className="rounded-md border">
+    <div className="flex flex-col items-stretch">
+      <div className="flex items-start">
         <Table>
           <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="w-[200px]">
-                <button className="flex items-center gap-1 font-medium">
+            <TableRow className="hover:bg-transparent border-b border-border">
+              <TableHead className="w-[263px] py-3 px-3">
+                <button className="flex items-center gap-2 font-bold text-sm text-muted-foreground">
                   Name
-                  <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
+                  <ChevronsUpDown className="h-4 w-4 opacity-50" />
                 </button>
               </TableHead>
-              <TableHead className="w-[120px]">Role</TableHead>
-              <TableHead className="w-[180px]">Assignments</TableHead>
-              <TableHead className="w-[320px]">Timezone</TableHead>
-              <TableHead className="w-[200px]">Score</TableHead>
-              <TableHead className="w-[80px] text-right">Trend</TableHead>
+              <TableHead className="w-[143px] py-3 px-3 font-bold text-sm text-muted-foreground">Role</TableHead>
+              <TableHead className="w-[238px] py-3 px-3 font-bold text-sm text-muted-foreground">Assignments</TableHead>
+              <TableHead className="w-[463px] py-3 px-3 font-bold text-sm text-muted-foreground">Timezone</TableHead>
+              <TableHead className="w-[299px] py-3 px-3 font-bold text-sm text-muted-foreground">Score</TableHead>
+              <TableHead className="w-[66px] py-3 px-3 font-bold text-sm text-muted-foreground">Trend</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {teamMembers.map((member) => (
-              <TableRow key={member.id}>
-                <TableCell className="font-medium">{member.name}</TableCell>
-                <TableCell>{member.role}</TableCell>
-                <TableCell>
+            {teamMembers.map((member, index) => (
+              <TableRow
+                key={member.id}
+                className={`hover:bg-transparent ${index < teamMembers.length - 1 ? 'border-b border-border' : ''}`}
+              >
+                <TableCell className="py-3 px-3 text-sm text-foreground truncate">{member.name}</TableCell>
+                <TableCell className="py-3 px-3 text-sm text-foreground">{member.role}</TableCell>
+                <TableCell className="py-3 px-3 text-sm text-foreground truncate">
                   {member.companies} Companies / {member.projects} Projects
                 </TableCell>
-                <TableCell>
-                  <span>{member.timezone}</span>
-                  <span className="text-teal-600"> — {member.timezoneLabel}</span>
+                <TableCell className="py-3 px-3 text-sm text-foreground truncate">
+                  <span className="italic">{member.timezone} — {member.timezoneLabel}</span>
                 </TableCell>
-                <TableCell>
+                <TableCell className="py-3 px-3">
                   <div className="flex items-center gap-3">
                     <ScoreBar score={member.score} />
-                    <span className="text-sm w-10 text-right">{member.score}%</span>
+                    <span className="text-sm text-muted-foreground font-medium w-10 text-right">{member.score}%</span>
                   </div>
                 </TableCell>
-                <TableCell className="text-right">
-                  <TrendIndicator trend={member.trend} />
+                <TableCell className="py-2.5 px-3">
+                  <div className="flex justify-center items-center gap-1.5">
+                    <TrendIndicator trend={member.trend} />
+                  </div>
                 </TableCell>
               </TableRow>
             ))}
@@ -136,22 +140,21 @@ export function TeamTable() {
         </Table>
       </div>
 
-      {/* Pagination */}
-      <div className="flex items-center justify-center gap-2 mt-6">
+      <div className="flex justify-center items-center gap-2 py-6 bg-background">
         <Button
           variant="ghost"
           size="sm"
-          className="flex items-center gap-1"
+          className="flex items-center gap-1 h-10 px-4 rounded-md"
           onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
         >
           <ChevronLeft className="h-4 w-4" />
-          Previous
+          <span className="font-medium text-sm text-foreground">Previous</span>
         </Button>
 
         <Button
           variant="ghost"
           size="sm"
-          className={currentPage === 1 ? "bg-muted" : ""}
+          className="w-10 h-10 rounded-md font-medium text-sm text-foreground"
           onClick={() => setCurrentPage(1)}
         >
           1
@@ -160,21 +163,25 @@ export function TeamTable() {
         <Button
           variant="ghost"
           size="sm"
-          className={currentPage === 2 ? "border border-border" : ""}
+          className={`w-10 h-10 rounded-md font-medium text-sm text-foreground ${
+            currentPage === 2 ? 'border border-border' : ''
+          }`}
           onClick={() => setCurrentPage(2)}
         >
           2
         </Button>
 
-        <span className="px-2 text-muted-foreground">...</span>
+        <div className="w-9 h-9 flex justify-center items-center">
+          <MoreHorizontal className="h-6 w-6 text-foreground" />
+        </div>
 
         <Button
           variant="ghost"
           size="sm"
-          className="flex items-center gap-1"
+          className="flex items-center gap-1 h-10 px-4 rounded-md"
           onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
         >
-          Next
+          <span className="font-medium text-sm text-foreground">Next</span>
           <ChevronRight className="h-4 w-4" />
         </Button>
       </div>

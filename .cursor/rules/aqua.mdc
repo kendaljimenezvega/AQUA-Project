@@ -1,0 +1,56 @@
+---
+alwaysApply: true
+---
+
+## Technology Choices
+
+### Core Framework
+**React 18+ with TypeScript**
+- Component-based architecture
+- Type safety throughout codebase
+- Strong ecosystem and community support
+- Excellent performance with concurrent features
+
+### State Management
+ Zustand**
+- Centralized state management
+- DevTools for debugging
+- Middleware for async operations
+- Type-safe actions and reducers
+
+### Styling
+**Tailwind CSS + shadcn/ui**
+- Utility-first CSS
+- Consistent design system
+- Pre-built accessible components
+- Dark mode support
+
+### Build Tool
+**Vite**
+- Fast HMR (Hot Module Replacement)
+- Optimized production builds
+- Plugin ecosystem
+- ESM-first approach
+
+include:
+  - src/**
+  - api/**
+  - server/**
+  - json-server/**
+  - docs/**
+  - vite.config.ts
+  - package.json
+
+ignore:
+  - node_modules/**
+  - dist/**
+  - .git/**
+  - .cursor/**
+  - coverage/**
+
+priority:
+  - docs/PRD. AQUA MVP. Hackathon Outcome.docx
+  - docs/API and Endpoints. AQUA MVP.docx
+  - docs/Backlog. AQUA MVP. Current vs wanted state.docx
+  - docs/Product Architecture Design. AQUA MVP.docx
+  - json-server/**

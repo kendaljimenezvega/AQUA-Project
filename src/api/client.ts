@@ -4,6 +4,7 @@ import { getApiBaseUrl } from '@/lib/api-helpers'
 
 /**
  * Create and configure Axios instance
+ * NOTE: Frontend API connections are currently disabled
  */
 export const apiClient: AxiosInstance = axios.create({
   baseURL: getApiBaseUrl(),
@@ -11,7 +12,7 @@ export const apiClient: AxiosInstance = axios.create({
     'Content-Type': 'application/json',
     Accept: 'application/json',
   },
-  timeout: 30000,
+  timeout: 5000, // Reduced timeout since connections are disabled
 })
 
 /**
@@ -53,13 +54,13 @@ export function handleApiError(error: unknown): ApiError {
       details: error.response?.data,
     }
   }
-  
+
   if (error instanceof Error) {
     return {
       message: error.message,
     }
   }
-  
+
   return {
     message: 'An unexpected error occurred',
     details: error,

@@ -16,13 +16,16 @@ export function buildQueryString(params: Record<string, string | number | boolea
 }
 
 export function getApiBaseUrl(): string {
-  const provider = import.meta.env.VITE_API_PROVIDER || 'json-server'
+  // Frontend API connections disabled for now
+  // Return a placeholder that will cause requests to fail gracefully
+  return import.meta.env.VITE_API_BASE_URL || 'http://localhost:0' // Port 0 = invalid, will fail connection
 
-  if (provider === 'dotnet') {
-    return import.meta.env.VITE_API_DOTNET_URL || 'http://localhost:8080'
-  }
-
-  return import.meta.env.VITE_API_JSON_SERVER_URL || 'http://localhost:3000'
+  // When ready to connect, uncomment below:
+  // const provider = import.meta.env.VITE_API_PROVIDER || 'json-server'
+  // if (provider === 'dotnet') {
+  //   return import.meta.env.VITE_API_DOTNET_URL || 'http://localhost:8081'
+  // }
+  // return import.meta.env.VITE_API_JSON_SERVER_URL || 'http://localhost:3001'
 }
 
 export function isJsonServerProvider(): boolean {

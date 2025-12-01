@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { useNotificationStore } from '@/store'
 import { Bell } from 'lucide-react'
 import { NavigationMenuItem } from './NavigationMenuItem'
+import { ThemeToggle } from '@/components/theme/ThemeToggle'
 
 export function Header() {
   const { unreadCount } = useNotificationStore()
@@ -24,6 +25,7 @@ export function Header() {
           </nav>
         </div>
         <div className="flex items-center gap-4">
+          <ThemeToggle />
           <Button variant="ghost" size="icon" className="relative">
             <Bell className="h-5 w-5" />
             {unreadCount > 0 && (

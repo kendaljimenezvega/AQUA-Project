@@ -28,8 +28,8 @@ export function AIHumanAlignment() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* AI-Human Alignment Chart */}
-        <div className="bg-background border border-[#e2e8f0] rounded-lg p-4">
-          <h3 className="font-semibold text-[#1e293b] mb-4">AI-Human Alignment Over Time</h3>
+        <div className="bg-background border border-input rounded-lg p-4">
+          <h3 className="font-semibold text-foreground mb-4">AI-Human Alignment Over Time</h3>
 
           <ChartContainer
             config={{
@@ -42,12 +42,12 @@ export function AIHumanAlignment() {
           >
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={alignmentData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
-                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#64748b", fontSize: 12 }} />
+                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }} />
                 <YAxis
                   domain={[60, 100]}
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "#64748b", fontSize: 12 }}
+                  tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
                   tickFormatter={(value) => `${value}%`}
                 />
                 <ChartTooltip content={<ChartTooltipContent />} />
@@ -62,7 +62,7 @@ export function AIHumanAlignment() {
             </ResponsiveContainer>
           </ChartContainer>
 
-          <div className="mt-4 pt-4 border-t border-[#f1f5f9] text-sm text-[#475569]">
+          <div className="mt-4 pt-4 border-t border-border text-sm text-foreground">
             <div>
               • Period: <strong>Jan → Feb → Mar</strong>
             </div>
@@ -70,22 +70,22 @@ export function AIHumanAlignment() {
               <span>
                 • Avg Alignment: <strong>89%</strong>
               </span>
-              <span className="text-[#64748b]">|</span>
+              <span className="text-muted-foreground">|</span>
               <span>
                 Trend: <span className="text-[#22c55e]">▲ +4%</span> vs Jan
               </span>
             </div>
           </div>
 
-          <div className="mt-4 bg-[#f8fafc] rounded-lg p-3 text-sm text-[#475569]">
+          <div className="mt-4 bg-muted rounded-lg p-3 text-sm text-foreground">
             <div>• Stable upward trend in alignment.</div>
             <div>• Small dips during manual QA validation.</div>
           </div>
         </div>
 
         {/* Overrides by Reviewer */}
-        <div className="bg-background border border-[#e2e8f0] rounded-lg p-4">
-          <h3 className="font-semibold text-[#1e293b] mb-4">Overrides by Reviewer</h3>
+        <div className="bg-background border border-input rounded-lg p-4">
+          <h3 className="font-semibold text-foreground mb-4">Overrides by Reviewer</h3>
 
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -98,17 +98,17 @@ export function AIHumanAlignment() {
               </thead>
               <tbody>
                 {overridesData.map((row, idx) => (
-                  <tr key={idx} className="border-t border-[#f1f5f9]">
-                    <td className="py-3 text-[#475569]">{row.reviewer}</td>
-                    <td className="py-3 text-[#475569]">{row.type}</td>
-                    <td className="py-3 text-[#475569] text-right">{row.count}</td>
+                  <tr key={idx} className="border-t border-border">
+                    <td className="py-3 text-foreground">{row.reviewer}</td>
+                    <td className="py-3 text-foreground">{row.type}</td>
+                    <td className="py-3 text-foreground text-right">{row.count}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
 
-          <div className="mt-4 pt-4 border-t border-[#f1f5f9] text-sm text-[#475569]">
+          <div className="mt-4 pt-4 border-t border-border text-sm text-foreground">
             <div>
               • Total Overrides: <strong>31</strong>
             </div>
@@ -117,7 +117,7 @@ export function AIHumanAlignment() {
             </div>
           </div>
 
-          <div className="mt-4 bg-[#f8fafc] rounded-lg p-3 text-sm text-[#475569]">
+          <div className="mt-4 bg-muted rounded-lg p-3 text-sm text-foreground">
             <div>• 65% of overrides resolved.</div>
             <div>• Common cause: tone mismatch.</div>
           </div>

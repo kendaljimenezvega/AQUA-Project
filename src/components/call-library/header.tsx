@@ -1,4 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 
 export function CallLibraryHeader() {
   const location = useLocation();
@@ -22,6 +23,8 @@ export function CallLibraryHeader() {
               location.pathname === item.to ||
               (item.to === "/calls" &&
                 location.pathname.startsWith("/calls")) ||
+              (item.to === "/teams" &&
+                location.pathname.startsWith("/teams")) ||
               (item.to === "/companies" &&
                 location.pathname.startsWith("/companies")) ||
               (item.to === "/analytics" &&
@@ -43,6 +46,7 @@ export function CallLibraryHeader() {
         </nav>
       </div>
       <div className="flex items-center gap-4">
+        <ThemeToggle />
         <div className="w-10 h-10 rounded-full bg-[#2563eb] flex items-center justify-center text-white text-sm font-semibold">
           QC
         </div>

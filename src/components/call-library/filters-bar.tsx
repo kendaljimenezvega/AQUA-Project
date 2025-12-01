@@ -1,35 +1,79 @@
-import { Search, ChevronDown } from "lucide-react"
+import { useState } from "react";
+import { Input } from "@/components/ui/input";
+import { Search } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export function FiltersBar() {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [dateFilter, setDateFilter] = useState("today");
+  const [flagFilter, setFlagFilter] = useState("all");
+  const [scoreFilter, setScoreFilter] = useState("all");
+
   return (
-    <div className="flex items-center gap-3 mb-4">
-      {/* Search Input - Using Lucide Search icon */}
-      <div className="relative flex-1 max-w-md">
-        <input
+    <div className="flex items-center self-stretch gap-4 flex-wrap">
+      {/* Search Input */}
+      <div className="relative flex-1 min-w-[300px]">
+        <Input
           type="text"
           placeholder="Search by ID, Agent, Keyword..."
-          className="w-full pl-4 pr-10 py-2.5 border border-border rounded-lg bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="pr-10 h-10"
         />
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
       </div>
 
-      {/* Date Filter - Using Lucide ChevronDown icon with 50% opacity */}
-      <button className="flex items-center gap-2 px-4 py-2.5 border border-border rounded-lg bg-background text-sm text-muted-foreground hover:bg-accent transition-colors min-w-[120px] justify-between">
-        <span>Today</span>
-        <ChevronDown className="w-4 h-4 opacity-50" />
-      </button>
+      {/* Today Filter */}
+      <div className="flex-shrink-0">
+        <Select value={dateFilter} onValueChange={setDateFilter}>
+          <SelectTrigger className="w-[140px] h-10">
+            <SelectValue placeholder="Today" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="today">Today</SelectItem>
+            <SelectItem value="yesterday">Yesterday</SelectItem>
+            <SelectItem value="week">This Week</SelectItem>
+            <SelectItem value="month">This Month</SelectItem>
+            <SelectItem value="all">All Time</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
 
-      {/* Flags Filter */}
-      <button className="flex items-center gap-2 px-4 py-2.5 border border-border rounded-lg bg-background text-sm text-muted-foreground hover:bg-accent transition-colors min-w-[120px] justify-between">
-        <span>All Flags</span>
-        <ChevronDown className="w-4 h-4 opacity-50" />
-      </button>
+      {/* All Flags Filter */}
+      <div className="flex-shrink-0">
+        <Select value={flagFilter} onValueChange={setFlagFilter}>
+          <SelectTrigger className="w-[140px] h-10">
+            <SelectValue placeholder="All Flags" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Flags</SelectItem>
+            <SelectItem value="good">Good</SelectItem>
+            <SelectItem value="warning">Warning</SelectItem>
+            <SelectItem value="critical">Critical</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
 
       {/* Score Filter */}
-      <button className="flex items-center gap-2 px-4 py-2.5 border border-border rounded-lg bg-background text-sm text-muted-foreground hover:bg-accent transition-colors min-w-[120px] justify-between">
-        <span>Score</span>
-        <ChevronDown className="w-4 h-4 opacity-50" />
-      </button>
+      <div className="flex-shrink-0">
+        <Select value={scoreFilter} onValueChange={setScoreFilter}>
+          <SelectTrigger className="w-[140px] h-10">
+            <SelectValue placeholder="Score" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Scores</SelectItem>
+            <SelectItem value="high">High (80-100)</SelectItem>
+            <SelectItem value="medium">Medium (60-79)</SelectItem>
+            <SelectItem value="low">Low (0-59)</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
     </div>
-  )
+  );
 }

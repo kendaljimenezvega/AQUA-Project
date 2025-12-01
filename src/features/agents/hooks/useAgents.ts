@@ -8,24 +8,24 @@ export function useAgents() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    const fetchAgents = async () => {
-      setLoading(true)
-      setError(null)
-      try {
-        const data = await getAgents()
-        setAgents(data)
-      } catch (err) {
-        const apiError = handleApiError(err)
-        setError(apiError.message)
-      } finally {
-        setLoading(false)
-      }
+  const fetchAgents = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const data = await getAgents()
+      setAgents(data)
+    } catch (err) {
+      const apiError = handleApiError(err)
+      setError(apiError.message)
+    } finally {
+      setLoading(false)
     }
+  }
 
+  useEffect(() => {
     fetchAgents()
   }, [])
 
-  return { agents, loading, error }
+  return { agents, loading, error, refetch: fetchAgents }
 }
 

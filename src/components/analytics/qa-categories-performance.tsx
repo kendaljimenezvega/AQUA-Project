@@ -1,4 +1,7 @@
 import { Users } from "lucide-react"
+import { SentimentIcon, sentimentConfig } from "@/components/common/SentimentIcon"
+
+type SentimentType = "Happy" | "Sad" | "Calm" | "Grateful" | "Upset"
 
 const teamPerformanceData = [
   { group: "Opening", ai: 100, weight: "10%", final: 100 },
@@ -8,14 +11,22 @@ const teamPerformanceData = [
   { group: "Interaction health", ai: 70, weight: "40%", final: 80 },
 ]
 
-const agentPerformanceData = [
+const agentPerformanceData: Array<{
+  agent: string
+  qaScore: number
+  aht: string
+  resolution: string
+  sentiment: SentimentType
+  overrides: number
+  change: string
+  positive: boolean
+}> = [
   {
     agent: "Andre Torres",
     qaScore: 100,
     aht: "178s",
     resolution: "93%",
     sentiment: "Happy",
-    sentimentIcon: "😊",
     overrides: 1,
     change: "+2%",
     positive: true,
@@ -26,7 +37,6 @@ const agentPerformanceData = [
     aht: "170s",
     resolution: "91%",
     sentiment: "Sad",
-    sentimentIcon: "😢",
     overrides: 2,
     change: "+1%",
     positive: true,
@@ -37,7 +47,6 @@ const agentPerformanceData = [
     aht: "160s",
     resolution: "87%",
     sentiment: "Calm",
-    sentimentIcon: "😐",
     overrides: 4,
     change: "-3%",
     positive: false,
@@ -48,7 +57,6 @@ const agentPerformanceData = [
     aht: "291s",
     resolution: "85%",
     sentiment: "Grateful",
-    sentimentIcon: "🤗",
     overrides: 2,
     change: "-5%",
     positive: false,
@@ -59,7 +67,6 @@ const agentPerformanceData = [
     aht: "214s",
     resolution: "88%",
     sentiment: "Upset",
-    sentimentIcon: "😠",
     overrides: 3,
     change: "-4%",
     positive: true,
@@ -76,13 +83,13 @@ export function QACategoriesPerformance() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Team Performance */}
-        <div className="bg-background border border-[#e2e8f0] rounded-lg p-4">
-          <h3 className="font-semibold text-[#1e293b] mb-4">Team Performance</h3>
+        <div className="bg-background border border-input rounded-lg p-4">
+          <h3 className="font-semibold text-foreground mb-4">Team Performance</h3>
 
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-[#64748b]">
+                <tr className="text-left text-muted-foreground">
                   <th className="pb-3 font-medium">Group</th>
                   <th className="pb-3 font-medium">AI</th>
                   <th className="pb-3 font-medium">Weight</th>
@@ -91,19 +98,19 @@ export function QACategoriesPerformance() {
               </thead>
               <tbody>
                 {teamPerformanceData.map((row, idx) => (
-                  <tr key={idx} className="border-t border-[#f1f5f9]">
-                    <td className="py-3 text-[#475569]">{row.group}</td>
-                    <td className="py-3 text-[#475569]">{row.ai}</td>
-                    <td className="py-3 text-[#475569]">{row.weight}</td>
+                  <tr key={idx} className="border-t border-border">
+                    <td className="py-3 text-foreground">{row.group}</td>
+                    <td className="py-3 text-foreground">{row.ai}</td>
+                    <td className="py-3 text-foreground">{row.weight}</td>
                     <td className="py-3">
                       <div className="flex items-center gap-2">
-                        <div className="w-20 h-2 bg-[#e2e8f0] rounded-full overflow-hidden">
+                        <div className="w-20 h-2 bg-muted rounded-full overflow-hidden">
                           <div
                             className={`h-full rounded-full ${row.final >= 90 ? "bg-[#22c55e]" : "bg-[#f97316]"}`}
                             style={{ width: `${row.final}%` }}
                           />
                         </div>
-                        <span className="text-[#475569]">{row.final}</span>
+                        <span className="text-foreground">{row.final}</span>
                       </div>
                     </td>
                   </tr>
@@ -112,12 +119,12 @@ export function QACategoriesPerformance() {
             </table>
           </div>
 
-          <div className="mt-4 pt-4 border-t border-[#f1f5f9] text-sm text-[#475569]">
+          <div className="mt-4 pt-4 border-t border-border text-sm text-foreground">
             <div className="flex items-center gap-4">
               <span>
                 • Avg Score: <strong>81%</strong>
               </span>
-              <span className="text-[#64748b]">|</span>
+              <span className="text-muted-foreground">|</span>
               <span>
                 Trend: <span className="text-[#22c55e]">▲ +2%</span> vs Jan
               </span>
@@ -131,13 +138,13 @@ export function QACategoriesPerformance() {
         </div>
 
         {/* Agent Performance */}
-        <div className="bg-background border border-[#e2e8f0] rounded-lg p-4">
-          <h3 className="font-semibold text-[#1e293b] mb-4">Agent Performance</h3>
+        <div className="bg-background border border-input rounded-lg p-4">
+          <h3 className="font-semibold text-foreground mb-4">Agent Performance</h3>
 
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-[#64748b]">
+                <tr className="text-left text-muted-foreground">
                   <th className="pb-3 font-medium">Agent</th>
                   <th className="pb-3 font-medium">QA Score</th>
                   <th className="pb-3 font-medium">AHTs</th>
@@ -148,19 +155,22 @@ export function QACategoriesPerformance() {
               </thead>
               <tbody>
                 {agentPerformanceData.map((row, idx) => (
-                  <tr key={idx} className="border-t border-[#f1f5f9]">
-                    <td className="py-3 text-[#475569]">{row.agent}</td>
-                    <td className="py-3 text-[#475569]">{row.qaScore}</td>
-                    <td className="py-3 text-[#475569]">{row.aht}</td>
-                    <td className="py-3 text-[#475569]">{row.resolution}</td>
+                  <tr key={idx} className="border-t border-border">
+                    <td className="py-3 text-foreground">{row.agent}</td>
+                    <td className="py-3 text-foreground">{row.qaScore}</td>
+                    <td className="py-3 text-foreground">{row.aht}</td>
+                    <td className="py-3 text-foreground">{row.resolution}</td>
                     <td className="py-3">
-                      <div className="flex items-center gap-1">
-                        <span>{row.sentimentIcon}</span>
-                        <span className="text-[#475569]">{row.sentiment}</span>
+                      <div className="flex items-center gap-2">
+                        <SentimentIcon
+                          type={row.sentiment}
+                          color={sentimentConfig[row.sentiment].bg}
+                        />
+                        <span className="text-foreground">{row.sentiment}</span>
                       </div>
                     </td>
                     <td className="py-3">
-                      <span className="text-[#475569]">{row.overrides} </span>
+                      <span className="text-foreground">{row.overrides} </span>
                       <span className={row.positive ? "text-[#22c55e]" : "text-[#ef4444]"}>
                         {row.positive ? "▲" : "▼"} {row.change}
                       </span>
@@ -171,7 +181,7 @@ export function QACategoriesPerformance() {
             </table>
           </div>
 
-          <div className="mt-4 pt-4 border-t border-[#f1f5f9] text-sm text-[#475569]">
+          <div className="mt-4 pt-4 border-t border-border text-sm text-foreground">
             <div>
               • Avg QA Score: <strong>89%</strong>
             </div>

@@ -14,11 +14,13 @@ Backend-for-Frontend service for AQUA MVP Hackathon project.
 ## Setup
 
 1. **Install dependencies:**
+
    ```bash
    npm install
    ```
 
 2. **Create environment file:**
+
    ```bash
    cp .env.example .env
    ```
@@ -37,6 +39,7 @@ Backend-for-Frontend service for AQUA MVP Hackathon project.
 ## Development
 
 Run the development server with hot reload:
+
 ```bash
 npm run dev
 ```
@@ -46,6 +49,7 @@ The server will start on `http://localhost:3002` (or the port specified in `.env
 ## Build
 
 Build for production:
+
 ```bash
 npm run build
 ```
@@ -55,13 +59,37 @@ The compiled JavaScript will be in the `dist/` directory.
 ## Production
 
 Start the production server:
+
 ```bash
 npm start
 ```
 
+## Testing
+
+Run tests:
+
+```bash
+npm test
+```
+
+Run tests in watch mode:
+
+```bash
+npm run test:watch
+```
+
+Run tests with coverage:
+
+```bash
+npm run test:coverage
+```
+
+See [TESTING.md](./TESTING.md) for detailed testing documentation.
+
 ## Endpoints
 
 ### Health Check
+
 - **GET** `/health`
   - Returns: `{ status: 'ok', timestamp: ISO date, version: '1.0.0' }`
 
@@ -91,14 +119,14 @@ aqua-bff/
 
 ## Environment Variables
 
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `PORT` | Server port | `3002` |
-| `NODE_ENV` | Environment (development/production/test) | `development` |
-| `LOG_LEVEL` | Logging level (fatal/error/warn/info/debug/trace) | `info` |
-| `MOCK_API_URL` | .NET Mock API base URL | `http://localhost:8081` |
-| `JSON_SERVER_URL` | JSON Server base URL | `http://localhost:3001` |
-| `API_TIMEOUT` | HTTP request timeout in milliseconds | `10000` |
+| Variable          | Description                                       | Default                 |
+| ----------------- | ------------------------------------------------- | ----------------------- |
+| `PORT`            | Server port                                       | `3002`                  |
+| `NODE_ENV`        | Environment (development/production/test)         | `development`           |
+| `LOG_LEVEL`       | Logging level (fatal/error/warn/info/debug/trace) | `info`                  |
+| `MOCK_API_URL`    | .NET Mock API base URL                            | `http://localhost:8081` |
+| `JSON_SERVER_URL` | JSON Server base URL                              | `http://localhost:3001` |
+| `API_TIMEOUT`     | HTTP request timeout in milliseconds              | `10000`                 |
 
 ## Architecture
 
@@ -111,6 +139,7 @@ Frontend (port 5173) → BFF (port 3002) → Mock APIs
 ```
 
 **Port Allocation:**
+
 - **Frontend (Vite)**: `5173`
 - **BFF**: `3002` (configurable via `PORT`)
 - **JSON Server**: `3001`
@@ -125,4 +154,3 @@ The BFF can proxy requests to either mock API provider based on the endpoint bei
 - Structured logging with Pino (pretty printed in development)
 - Graceful shutdown on SIGTERM/SIGINT
 - **Port 3002** is used to avoid conflicts with JSON Server (port 3001) and .NET API (port 8081)
-

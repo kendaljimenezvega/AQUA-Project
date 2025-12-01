@@ -1,33 +1,49 @@
+import { useNavigate } from "react-router-dom";
 import {
-  ChevronsUpDown,
-  Play,
-  Check,
-  Minus,
-  AlertCircle,
-  Copy,
-  Pencil,
-  Loader2,
-  CheckCircle2,
-  MinusCircle,
-  AlertTriangle,
-} from "lucide-react"
+  SentimentIcon,
+  sentimentConfig,
+} from "@/components/common/SentimentIcon";
+import { ROUTES } from "@/constants/routes";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
-type FlagType = "Good" | "Warning" | "Critical"
-type SentimentType = "Happy" | "Sad" | "Calm" | "Grateful" | "Upset"
+type FlagType = "Good" | "Warning" | "Critical";
+type SentimentType = "Happy" | "Sad" | "Calm" | "Grateful" | "Upset";
 
 interface CallRecord {
-  id: string
-  dateTime: string
-  agent: string
-  companyProject: string
-  aiScore: number | null
-  flag: FlagType | null
-  sentiment: SentimentType | null
-  finalScore: number | null
-  status: "complete" | "processing"
-  hasAlert?: boolean
-  hasEdit?: boolean
-  hasCopy?: boolean
+  id: string;
+  dateTime: string;
+  agent: string;
+  companyProject: string;
+  aiScore: number | null;
+  flag: FlagType | null;
+  sentiment: SentimentType | null;
+  finalScore: number | null;
+  status: "complete" | "processing";
+  hasAlert?: boolean;
+  hasEdit?: boolean;
+  hasCopy?: boolean;
+  hasAI?: boolean;
+  isOverridden?: boolean;
+  aiConfidence?: number;
+  overrideInfo?: {
+    by: string;
+    date: string;
+    reason: string;
+    notes: string;
+  };
 }
 
 const callsData: CallRecord[] = [
@@ -43,6 +59,7 @@ const callsData: CallRecord[] = [
     status: "complete",
     hasAlert: true,
     hasCopy: true,
+    hasAI: true,
   },
   {
     id: "01235",
@@ -66,6 +83,14 @@ const callsData: CallRecord[] = [
     finalScore: 85,
     status: "complete",
     hasCopy: true,
+    isOverridden: true,
+    aiConfidence: 0.86,
+    overrideInfo: {
+      by: "QC_Maria",
+      date: "2025-09-12",
+      reason: "AI missed ID verification",
+      notes: "2 feedback comments",
+    },
   },
   {
     id: "01237",
@@ -89,7 +114,6 @@ const callsData: CallRecord[] = [
     sentiment: "Grateful",
     finalScore: 80,
     status: "complete",
-    hasEdit: true,
   },
   {
     id: "01239",
@@ -101,199 +125,542 @@ const callsData: CallRecord[] = [
     sentiment: "Upset",
     finalScore: 85,
     status: "complete",
-    hasCopy: true,
+    hasAI: true,
   },
-]
+];
 
 export function CallsTable() {
+  const navigate = useNavigate();
+
+  const handleRowClick = (callId: string) => {
+    navigate(ROUTES.CALL_DETAIL(callId));
+  };
+
   return (
-    <div className="border border-border rounded-xl overflow-hidden bg-background mb-6">
-      <table className="w-full">
-        <thead>
-          <tr className="border-b border-border">
-            <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Call ID</th>
-            <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Date / Time</th>
-            <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Agent</th>
-            <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">
-              <button className="flex items-center gap-1 hover:text-foreground transition-colors">
-                Company - Project
-                <ChevronsUpDown className="w-4 h-4 opacity-50" />
-              </button>
-            </th>
-            <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">AI Score</th>
-            <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Flag</th>
-            <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Sentiment</th>
-            <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Final Score</th>
-            <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {callsData.map((call) => (
-            <tr key={call.id} className="border-b border-border last:border-b-0 hover:bg-accent/50 transition-colors">
-              <td className="px-4 py-3 text-sm text-foreground">{call.id}</td>
-              <td className="px-4 py-3 text-sm text-foreground">{call.dateTime}</td>
-              <td className="px-4 py-3 text-sm text-foreground">{call.agent}</td>
-              <td className="px-4 py-3 text-sm text-foreground">{call.companyProject}</td>
-              <td className="px-4 py-3 text-sm text-foreground">{call.aiScore ?? "-"}</td>
-              <td className="px-4 py-3">
-                <FlagBadge flag={call.flag} />
-              </td>
-              <td className="px-4 py-3">
-                <SentimentBadge sentiment={call.sentiment} />
-              </td>
-              <td className="px-4 py-3">
-                <FinalScoreCell call={call} />
-              </td>
-              <td className="px-4 py-3">
-                <button className="w-8 h-8 rounded-full border border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent transition-colors">
-                  <Play className="w-4 h-4" />
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
+    <TooltipProvider>
+      <div className="flex items-start self-stretch overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent border-b border-border">
+              <TableHead className="min-w-[100px] py-2 px-3">
+                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                  Call ID
+                </div>
+              </TableHead>
+              <TableHead className="min-w-[150px] py-2 px-3">
+                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                  Date / Time
+                </div>
+              </TableHead>
+              <TableHead className="min-w-[200px] py-2 px-3">
+                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                  Agent
+                </div>
+              </TableHead>
+              <TableHead className="min-w-[300px] py-2 px-3">
+                <div className="flex items-center gap-2">
+                  <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                    Company - Project
+                  </div>
+                  <svg
+                    className="w-4 h-4 opacity-50 flex-shrink-0"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <g opacity="0.5">
+                      <path
+                        d="M4.35355 5.35355C4.15829 5.54881 3.84178 5.54881 3.64652 5.35355C3.45126 5.15829 3.45126 4.84178 3.64652 4.64652L7.64652 0.646522C7.84178 0.45126 8.15829 0.45126 8.35355 0.646522L12.3536 4.64652C12.5488 4.84178 12.5488 5.15829 12.3536 5.35355C12.1583 5.54882 11.8418 5.54882 11.6465 5.35355L8.00004 1.70707L4.35355 5.35355Z"
+                        fill="currentColor"
+                        className="text-muted-foreground"
+                      />
+                      <path
+                        d="M11.6464 10.6464C11.8417 10.4512 12.1582 10.4512 12.3535 10.6464C12.5487 10.8417 12.5487 11.1582 12.3535 11.3535L8.35348 15.3535C8.15822 15.5487 7.84171 15.5487 7.64645 15.3535L3.64645 11.3535C3.45118 11.1582 3.45118 10.8417 3.64645 10.6464C3.84171 10.4512 4.15822 10.4512 4.35348 10.6464L7.99996 14.2929L11.6464 10.6464Z"
+                        fill="currentColor"
+                        className="text-foreground"
+                      />
+                    </g>
+                  </svg>
+                </div>
+              </TableHead>
+              <TableHead className="min-w-[100px] py-2 px-3">
+                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                  AI Score
+                </div>
+              </TableHead>
+              <TableHead className="min-w-[120px] py-2 px-3">
+                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                  Flag
+                </div>
+              </TableHead>
+              <TableHead className="min-w-[120px] py-2 px-3">
+                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                  Sentiment
+                </div>
+              </TableHead>
+              <TableHead className="min-w-[140px] py-2 px-3">
+                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                  Final Score
+                </div>
+              </TableHead>
+              <TableHead className="min-w-[90px] py-2 px-3">
+                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                  Actions
+                </div>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {callsData.map((call, idx) => (
+              <TableRow
+                key={call.id}
+                className={`hover:bg-transparent cursor-pointer ${
+                  idx < callsData.length - 1 ? "border-b border-border" : ""
+                }`}
+                onClick={() => handleRowClick(call.id)}
+              >
+                <TableCell className="py-2 px-3">
+                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+                    {call.id}
+                  </div>
+                </TableCell>
+                <TableCell className="py-2 px-3">
+                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+                    {call.dateTime}
+                  </div>
+                </TableCell>
+                <TableCell className="py-2 px-3">
+                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+                    {call.agent}
+                  </div>
+                </TableCell>
+                <TableCell className="py-2 px-3">
+                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+                    {call.companyProject}
+                  </div>
+                </TableCell>
+                <TableCell className="py-2 px-3">
+                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+                    {call.aiScore ?? "-"}
+                  </div>
+                </TableCell>
+                <TableCell className="py-2 px-3">
+                  <FlagBadge flag={call.flag} />
+                </TableCell>
+                <TableCell className="py-2 px-3">
+                  <SentimentBadge sentiment={call.sentiment} />
+                </TableCell>
+                <TableCell
+                  className="py-2 px-3"
+                  onClick={(e) => {
+                    if (!call.isOverridden) {
+                      e.stopPropagation();
+                      handleRowClick(call.id);
+                    }
+                  }}
+                >
+                  <FinalScoreCell call={call} />
+                </TableCell>
+                <TableCell
+                  className="py-2 px-3"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="flex justify-center items-center">
+                    <svg
+                      className="w-6 h-6"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="text-muted-foreground"
+                      />
+                      <path
+                        d="M10 8L16 12L10 16V8Z"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="text-muted-foreground"
+                      />
+                    </svg>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </TooltipProvider>
+  );
 }
 
 function FlagBadge({ flag }: { flag: FlagType | null }) {
-  if (!flag) return <span className="text-sm text-muted-foreground">-</span>
+  if (!flag) {
+    return (
+      <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+        -
+      </div>
+    );
+  }
 
   const config = {
     Good: {
-      bg: "bg-emerald-500",
-      icon: <Check className="w-3 h-3 text-white" strokeWidth={3} />,
+      svg: (
+        <div className="w-6 h-6 relative">
+          <svg
+            className="absolute left-0.5 top-0.5"
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M17 0C18.6569 0 20 1.34315 20 3V17C20 18.6569 18.6569 20 17 20H3C1.34315 20 0 18.6569 0 17V3C0 1.34315 1.34315 0 3 0H17ZM3 2C2.44772 2 2 2.44772 2 3V17C2 17.5523 2.44772 18 3 18H17C17.5523 18 18 17.5523 18 17V3C18 2.44772 17.5523 2 17 2H3ZM12.293 7.29297C12.6835 6.90248 13.3165 6.90246 13.707 7.29297C14.0975 7.68348 14.0975 8.31652 13.707 8.70703L9.70703 12.707C9.31652 13.0975 8.6835 13.0975 8.29297 12.707L6.29297 10.707C5.90244 10.3165 5.90244 9.68349 6.29297 9.29297C6.6835 8.90248 7.31652 8.90246 7.70703 9.29297L9 10.5859L12.293 7.29297Z"
+              fill="#009951"
+            />
+          </svg>
+        </div>
+      ),
     },
     Warning: {
-      bg: "bg-amber-400",
-      icon: <WarningIcon className="w-3 h-3 text-white" />,
+      svg: (
+        <div className="w-6 h-6 relative">
+          <svg
+            className="absolute left-0.5 top-0.5"
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M17 0C18.6569 0 20 1.34315 20 3V17C20 18.6569 18.6569 20 17 20H3C1.34315 20 0 18.6569 0 17V3C0 1.34315 1.34315 0 3 0H17ZM3 2C2.44772 2 2 2.44772 2 3V17C2 17.5523 2.44772 18 3 18H17C17.5523 18 18 17.5523 18 17V3C18 2.44772 17.5523 2 17 2H3ZM10.0098 13C10.5621 13 11.0098 13.4477 11.0098 14C11.0098 14.5523 10.5621 15 10.0098 15H10C9.44771 15 9 14.5523 9 14C9 13.4477 9.44771 13 10 13H10.0098ZM10 5C10.5523 5 11 5.44772 11 6V10C11 10.5523 10.5523 11 10 11C9.44771 11 9 10.5523 9 10V6C9 5.44772 9.44771 5 10 5Z"
+              fill="#FC8600"
+            />
+          </svg>
+        </div>
+      ),
     },
     Critical: {
-      bg: "bg-red-500",
-      icon: <Minus className="w-3 h-3 text-white" strokeWidth={3} />,
+      svg: (
+        <div className="w-6 h-6 relative">
+          <svg
+            className="absolute left-0.5 top-0.5"
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M17 0C18.6569 0 20 1.34315 20 3V17C20 18.6569 18.6569 20 17 20H3C1.34315 20 0 18.6569 0 17V3C0 1.34315 1.34315 0 3 0H17ZM3 2C2.44772 2 2 2.44772 2 3V17C2 17.5523 2.44772 18 3 18H17C17.5523 18 18 17.5523 18 17V3C18 2.44772 17.5523 2 17 2H3ZM14 9C14.5523 9 15 9.44771 15 10C15 10.5523 14.5523 11 14 11H6C5.44772 11 5 10.5523 5 10C5 9.44771 5.44772 9 6 9H14Z"
+              fill="#EC221F"
+            />
+          </svg>
+        </div>
+      ),
     },
-  }
+  };
 
   return (
-    <div className="flex items-center gap-2">
-      <div className={`w-5 h-5 rounded ${config[flag].bg} flex items-center justify-center`}>{config[flag].icon}</div>
-      <span className="text-sm text-foreground">{flag}</span>
+    <div className="flex items-center gap-1.5">
+      {config[flag].svg}
+      <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+        {flag}
+      </div>
     </div>
-  )
+  );
 }
 
 function SentimentBadge({ sentiment }: { sentiment: SentimentType | null }) {
-  if (!sentiment) return <span className="text-sm text-muted-foreground">-</span>
-
-  // Colors from Figma specs
-  const sentimentConfig = {
-    Grateful: { bg: "#2DD4BF", icon: "grateful" },
-    Happy: { bg: "#10B981", icon: "happy" },
-    Calm: { bg: "#A8A29E", icon: "calm" },
-    Sad: { bg: "#EA580C", icon: "sad" },
-    Upset: { bg: "#B91C1C", icon: "upset" },
+  if (!sentiment) {
+    return (
+      <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+        -
+      </div>
+    );
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1.5">
       <SentimentIcon type={sentiment} color={sentimentConfig[sentiment].bg} />
-      <span className="text-sm text-foreground">{sentiment}</span>
+      <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+        {sentiment}
+      </div>
     </div>
-  )
-}
-
-function SentimentIcon({ type, color }: { type: SentimentType; color: string }) {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-      {/* Circle background */}
-      <circle cx="12" cy="12" r="10" fill={color} />
-      {/* Eyes */}
-      <circle cx="8" cy="10" r="1.5" fill="black" />
-      <circle cx="16" cy="10" r="1.5" fill="black" />
-      {/* Mouth based on sentiment */}
-      {type === "Happy" && (
-        <path
-          d="M8 14C8 14 9.5 17 12 17C14.5 17 16 14 16 14"
-          stroke="black"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          fill="none"
-        />
-      )}
-      {type === "Grateful" && (
-        <path
-          d="M8 14C8 14 9.5 17 12 17C14.5 17 16 14 16 14"
-          stroke="black"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          fill="none"
-        />
-      )}
-      {type === "Calm" && (
-        <line x1="8" y1="15" x2="16" y2="15" stroke="black" strokeWidth="1.5" strokeLinecap="round" />
-      )}
-      {type === "Sad" && (
-        <path
-          d="M8 16C8 16 9.5 13 12 13C14.5 13 16 16 16 16"
-          stroke="black"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          fill="none"
-        />
-      )}
-      {type === "Upset" && (
-        <>
-          <path
-            d="M8 16C8 16 9.5 13 12 13C14.5 13 16 16 16 16"
-            stroke="black"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            fill="none"
-          />
-          {/* Angry eyebrows */}
-          <line x1="6" y1="7" x2="10" y2="8" stroke="black" strokeWidth="1.5" strokeLinecap="round" />
-          <line x1="18" y1="7" x2="14" y2="8" stroke="black" strokeWidth="1.5" strokeLinecap="round" />
-        </>
-      )}
-    </svg>
-  )
+  );
 }
 
 function FinalScoreCell({ call }: { call: CallRecord }) {
   if (call.status === "processing") {
     return (
       <div className="flex items-center gap-2">
-        <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-        <span className="text-sm text-muted-foreground">Processing</span>
+        <div className="w-6 h-6 relative">
+          <svg
+            className="absolute left-0.5 top-0.5"
+            width="22"
+            height="22"
+            viewBox="0 0 22 22"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M11 16C11.5523 16 12 16.4477 12 17V21C12 21.5523 11.5523 22 11 22C10.4477 22 10 21.5523 10 21V17C10 16.4477 10.4477 16 11 16ZM6.05273 14.5332C6.44326 14.1427 7.07628 14.1427 7.4668 14.5332C7.85727 14.9237 7.85727 15.5568 7.4668 15.9473L4.63672 18.7773C4.24618 19.1676 3.61309 19.1677 3.22266 18.7773C2.83225 18.3869 2.83243 17.7538 3.22266 17.3633L6.05273 14.5332ZM14.5332 14.5332C14.9237 14.1427 15.5567 14.1427 15.9473 14.5332L18.7773 17.3633C19.1676 17.7538 19.1678 18.3869 18.7773 18.7773C18.3869 19.1678 17.7538 19.1676 17.3633 18.7773L14.5332 15.9473C14.1427 15.5567 14.1427 14.9237 14.5332 14.5332ZM5 10C5.55228 10 6 10.4477 6 11C6 11.5523 5.55228 12 5 12H1C0.447715 12 0 11.5523 0 11C0 10.4477 0.447715 10 1 10H5ZM21 10C21.5523 10 22 10.4477 22 11C22 11.5523 21.5523 12 21 12H17C16.4477 12 16 11.5523 16 11C16 10.4477 16.4477 10 17 10H21ZM3.22266 3.22266C3.61308 2.83224 4.24617 2.83244 4.63672 3.22266L7.4668 6.05273C7.85724 6.44326 7.85728 7.0763 7.4668 7.4668C7.0763 7.8573 6.44326 7.85724 6.05273 7.4668L3.22266 4.63672C2.83243 4.24617 2.83223 3.61308 3.22266 3.22266ZM17.3633 3.22266C17.7538 2.83245 18.3869 2.83228 18.7773 3.22266C19.1677 3.61308 19.1676 4.24618 18.7773 4.63672L15.9473 7.4668C15.5568 7.85727 14.9237 7.85727 14.5332 7.4668C14.1427 7.07628 14.1427 6.44325 14.5332 6.05273L17.3633 3.22266ZM11 0C11.5523 0 12 0.447715 12 1V5C12 5.55228 11.5523 6 11 6C10.4477 6 10 5.55228 10 5V1C10 0.447715 10.4477 0 11 0Z"
+              fill="currentColor"
+              className="text-foreground"
+            />
+          </svg>
+        </div>
+        <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+          Processing
+        </div>
       </div>
-    )
+    );
   }
 
-  if (call.finalScore === null) return <span className="text-sm text-muted-foreground">-</span>
+  if (call.finalScore === null) {
+    return (
+      <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+        -
+      </div>
+    );
+  }
 
-  const getScoreStatus = (score: number) => {
-    if (score >= 80) return <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-    if (score >= 65) return <MinusCircle className="w-4 h-4 text-red-500" />
-    return <AlertTriangle className="w-4 h-4 text-amber-400" />
+  const getScoreIcon = (score: number, _isOverridden: boolean = false) => {
+    if (score >= 80) {
+      return (
+        <div className="w-6 h-6 relative">
+          <svg
+            className="absolute left-0.5 top-0.5"
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M10 0C12.6522 0 15.1959 1.05335 17.0713 2.92871C18.9467 4.80407 20 7.34784 20 10C20 11.3132 19.7418 12.6139 19.2393 13.8271C18.7367 15.0404 17.9998 16.1427 17.0713 17.0713C16.1427 17.9998 15.0404 18.7367 13.8271 19.2393C12.6139 19.7418 11.3132 20 10 20C8.68678 20 7.38611 19.7418 6.17285 19.2393C4.95964 18.7367 3.85727 17.9998 2.92871 17.0713C2.00015 16.1427 1.26329 15.0404 0.760742 13.8271C0.258195 12.6139 -1.76118e-08 11.3132 0 10C3.95203e-08 7.34784 1.05335 4.80407 2.92871 2.92871C4.80407 1.05335 7.34784 0 10 0ZM13.707 7.29297C13.3165 6.90246 12.6835 6.90248 12.293 7.29297L9 10.5859L7.70703 9.29297C7.31652 8.90246 6.6835 8.90248 6.29297 9.29297C5.90244 9.68349 5.90244 10.3165 6.29297 10.707L8.29297 12.707C8.6835 13.0975 9.31652 13.0975 9.70703 12.707L13.707 8.70703C14.0975 8.31652 14.0975 7.68348 13.707 7.29297Z"
+              fill="#009951"
+            />
+          </svg>
+        </div>
+      );
+    }
+    if (score >= 65) {
+      return (
+        <svg
+          className="w-6 h-6"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <g clipPath="url(#clip0_107_33503)">
+            <path
+              d="M12 1C18.0751 1 23 5.92487 23 12C23 18.0751 18.0751 23 12 23C5.92487 23 1 18.0751 1 12C1 5.92487 5.92487 1 12 1ZM8 11C7.44772 11 7 11.4477 7 12C7 12.5523 7.44772 13 8 13H16C16.5523 13 17 12.5523 17 12C17 11.4477 16.5523 11 16 11H8Z"
+              fill="#EC221F"
+            />
+          </g>
+          <defs>
+            <clipPath id="clip0_107_33503">
+              <rect width="24" height="24" fill="white" />
+            </clipPath>
+          </defs>
+        </svg>
+      );
+    }
+    return (
+      <svg
+        className="w-6 h-6"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M11.9899 1.98608C12.5206 1.98608 13.0421 2.12711 13.5006 2.39429C13.958 2.66084 14.3367 3.04349 14.5983 3.50366L22.5963 17.4998L22.6891 17.6736C22.8919 18.085 22.9975 18.5384 22.9977 18.9988C22.9978 19.5251 22.8602 20.0428 22.5973 20.4988C22.3344 20.9547 21.9553 21.3329 21.4996 21.5964C21.044 21.8599 20.5269 21.9992 20.0006 21.9998H3.99964V21.9988C3.47399 22.0019 2.95673 21.868 2.49964 21.6082C2.03982 21.3468 1.65677 20.9683 1.39027 20.5115C1.1239 20.0547 0.983234 19.5354 0.982063 19.0066C0.980914 18.4791 1.1193 17.9608 1.38245 17.5037L9.38148 3.50366C9.64307 3.04334 10.0226 2.66087 10.4801 2.39429C10.9385 2.12722 11.4593 1.98612 11.9899 1.98608ZM11.9899 3.98608C11.8132 3.98612 11.6396 4.03294 11.4869 4.12183C11.3341 4.21089 11.207 4.33902 11.1198 4.49292L11.1188 4.49585L3.11878 18.4958L3.11585 18.4998C3.02769 18.6524 2.98167 18.8264 2.98206 19.0027C2.98252 19.1787 3.0292 19.3516 3.11781 19.5037C3.20664 19.6559 3.33465 19.7828 3.48792 19.8699C3.64109 19.9569 3.8147 20.0013 3.99085 19.9998H19.9987C20.1741 19.9996 20.3468 19.9537 20.4987 19.866C20.6504 19.7782 20.7763 19.6516 20.8639 19.4998C20.9515 19.3478 20.9977 19.1752 20.9977 18.9998C20.9976 18.8243 20.9516 18.6517 20.8639 18.4998L20.8619 18.4958L12.8619 4.49585L12.86 4.49292C12.7728 4.3391 12.6465 4.21086 12.4938 4.12183C12.3409 4.03277 12.1668 3.98608 11.9899 3.98608Z"
+          fill="#FC8600"
+        />
+        <path
+          d="M11 13V9C11 8.44772 11.4477 8 12 8C12.5523 8 13 8.44772 13 9V13C13 13.5523 12.5523 14 12 14C11.4477 14 11 13.5523 11 13Z"
+          fill="#FC8600"
+        />
+        <path
+          d="M12.0098 16C12.5621 16 13.0098 16.4477 13.0098 17C13.0098 17.5523 12.5621 18 12.0098 18H12C11.4477 18 11 17.5523 11 17C11 16.4477 11.4477 16 12 16H12.0098Z"
+          fill="#FC8600"
+        />
+      </svg>
+    );
+  };
+
+  if (call.isOverridden && call.overrideInfo) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <div
+            className="flex items-center gap-1.5 cursor-help"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="text-foreground font-roboto text-base font-medium leading-6 tracking-[0.5px] whitespace-nowrap">
+              {call.finalScore}
+            </div>
+            {getScoreIcon(call.finalScore, true)}
+            <svg
+              className="w-6 h-6"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M20 9H11C9.89543 9 9 9.89543 9 11V20C9 21.1046 9.89543 22 11 22H20C21.1046 22 22 21.1046 22 20V11C22 9.89543 21.1046 9 20 9Z"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="text-muted-foreground"
+              />
+              <path
+                d="M5 15H4C3.46957 15 2.96086 14.7893 2.58579 14.4142C2.21071 14.0391 2 13.5304 2 13V4C2 3.46957 2.21071 2.96086 2.58579 2.58579C2.96086 2.21071 3.46957 2 4 2H13C13.5304 2 14.0391 2.21071 14.4142 2.58579C14.7893 2.96086 15 3.46957 15 4V5"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="text-muted-foreground"
+              />
+            </svg>
+          </div>
+        </TooltipTrigger>
+        <TooltipContent
+          side="bottom"
+          align="center"
+          className="bg-popover border border-border shadow-lg rounded-lg p-4 max-w-xs"
+        >
+          <div className="text-popover-foreground font-inter text-sm font-normal leading-5 tracking-0">
+            <span className="font-bold">Final Score: {call.finalScore}</span>{" "}
+            (Overridden)
+            <br />
+            AI Score: {call.aiScore} | Confidence: {call.aiConfidence}
+          </div>
+          <div className="flex items-center gap-1 mt-1">
+            <div className="text-popover-foreground font-inter text-sm font-normal leading-5 tracking-0">
+              Flag:
+            </div>
+            <div className="w-4 h-4 relative">
+              <svg
+                className="absolute left-0.5 top-0.5"
+                width="13"
+                height="13"
+                viewBox="0 0 14 14"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M11.334 0C12.4383 0.000176234 13.3338 0.895689 13.334 2V11.334C13.3338 12.4383 12.4383 13.3338 11.334 13.334H2C0.895689 13.3338 0.000176234 12.4383 0 11.334V2C0.000175783 0.895689 0.895689 0.000175784 2 0H11.334ZM2 1.33398C1.63207 1.33416 1.33416 1.63207 1.33398 2V11.334C1.33416 11.7019 1.63207 11.9998 2 12H11.334C11.7019 11.9998 11.9998 11.7019 12 11.334V2C11.9998 1.63207 11.7019 1.33416 11.334 1.33398H2ZM8.19531 4.8623C8.45566 4.60196 8.87832 4.60196 9.13867 4.8623C9.39872 5.12255 9.39861 5.54437 9.13867 5.80469L6.47168 8.47168C6.21139 8.73197 5.78966 8.73184 5.5293 8.47168L4.19531 7.13867C3.93496 6.87832 3.93496 6.45566 4.19531 6.19531C4.45566 5.93499 4.87833 5.93497 5.13867 6.19531L6 7.05762L8.19531 4.8623Z"
+                  fill="currentColor"
+                  className="text-popover-foreground"
+                />
+              </svg>
+            </div>
+            <div className="text-popover-foreground font-inter text-sm font-normal leading-5 tracking-0">
+              Good
+            </div>
+          </div>
+          <div className="text-popover-foreground font-inter text-sm font-normal leading-5 tracking-0 mt-1">
+            Overridden by: {call.overrideInfo.by} ({call.overrideInfo.date})
+            <br />
+            Reason: &quot;{call.overrideInfo.reason}&quot;
+            <br />
+            Notes: {call.overrideInfo.notes}
+          </div>
+        </TooltipContent>
+      </Tooltip>
+    );
   }
 
   return (
     <div className="flex items-center gap-1.5">
-      <span className="text-sm font-medium text-foreground">{call.finalScore}</span>
-      {getScoreStatus(call.finalScore)}
-      {call.hasAlert && <AlertCircle className="w-4 h-4 text-orange-500" />}
-      {call.hasCopy && <Copy className="w-4 h-4 text-muted-foreground" />}
-      {call.hasEdit && <Pencil className="w-4 h-4 text-muted-foreground" />}
+      <div className="text-foreground font-roboto text-base font-medium leading-6 tracking-[0.5px] whitespace-nowrap">
+        {call.finalScore}
+      </div>
+      {getScoreIcon(call.finalScore)}
+      {call.hasAlert && (
+        <div className="w-6 h-6 relative">
+          <svg
+            className="absolute left-0.5 top-0.5"
+            width="22"
+            height="22"
+            viewBox="0 0 22 22"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M11 0C17.0751 0 22 4.92487 22 11C22 17.0751 17.0751 22 11 22C4.92487 22 0 17.0751 0 11C0 4.92487 4.92487 0 11 0ZM11 14C10.4477 14 10 14.4477 10 15C10 15.5523 10.4477 16 11 16H11.0098C11.5621 16 12.0098 15.5523 12.0098 15C12.0098 14.4477 11.5621 14 11.0098 14H11ZM11 6C10.4477 6 10 6.44772 10 7V11C10 11.5523 10.4477 12 11 12C11.5523 12 12 11.5523 12 11V7C12 6.44772 11.5523 6 11 6Z"
+              fill="#FC8600"
+            />
+          </svg>
+        </div>
+      )}
+      {call.hasCopy && (
+        <svg
+          className="w-6 h-6"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M20 9H11C9.89543 9 9 9.89543 9 11V20C9 21.1046 9.89543 22 11 22H20C21.1046 22 22 21.1046 22 20V11C22 9.89543 21.1046 9 20 9Z"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="text-muted-foreground"
+          />
+          <path
+            d="M5 15H4C3.46957 15 2.96086 14.7893 2.58579 14.4142C2.21071 14.0391 2 13.5304 2 13V4C2 3.46957 2.21071 2.96086 2.58579 2.58579C2.96086 2.21071 3.46957 2 4 2H13C13.5304 2 14.0391 2.21071 14.4142 2.58579C14.7893 2.96086 15 3.46957 15 4V5"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="text-muted-foreground"
+          />
+        </svg>
+      )}
+      {call.hasAI && (
+        <svg
+          className="w-6 h-6"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M15 2V4M15 20V22M2 15H4M2 9H4M20 15H22M20 9H22M9 2V4M9 20V22M6 4H18C19.1046 4 20 4.89543 20 6V18C20 19.1046 19.1046 20 18 20H6C4.89543 20 4 19.1046 4 18V6C4 4.89543 4.89543 4 6 4ZM10 9H14C14.5523 9 15 9.44772 15 10V14C15 14.5523 14.5523 15 14 15H10C9.44772 15 9 14.5523 9 14V10C9 9.44772 9.44772 9 10 9Z"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="text-muted-foreground"
+          />
+        </svg>
+      )}
     </div>
-  )
-}
-
-function WarningIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-      <rect x="11" y="6" width="2" height="8" rx="1" />
-      <rect x="11" y="16" width="2" height="2" rx="1" />
-    </svg>
-  )
+  );
 }

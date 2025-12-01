@@ -6,12 +6,12 @@ interface TrendIndicatorProps {
 
 export function TrendIndicator({ trend }: TrendIndicatorProps) {
   if (trend === "up") {
-    return <TrendingUp className="h-5 w-5 text-emerald-500 inline-block" />
+    return <TrendingUp className="h-6 w-6 text-[#009951] dark:text-[#22c55e]" />
   }
 
   if (trend === "down") {
-    return <TrendingDown className="h-5 w-5 text-red-500 inline-block" />
+    return <TrendingDown className="h-6 w-6 text-[#EC221F] dark:text-[#ef4444]" />
   }
 
-  return <ArrowRight className="h-5 w-5 text-gray-400 inline-block" />
+  return <ArrowRight className="h-6 w-6 text-muted-foreground" />
 }

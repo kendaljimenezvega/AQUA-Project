@@ -3,6 +3,8 @@ import cors from 'cors';
 import pinoHttp from 'pino-http';
 import { logger } from './utils/logger';
 import healthRoutes from './routes/health.routes';
+import referenceRoutes from './routes/reference.routes';
+import callsRoutes from './routes/calls.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -26,6 +28,8 @@ export function createApp(): Express {
 
   // Routes
   app.use('/', healthRoutes);
+  app.use('/', referenceRoutes);
+  app.use('/', callsRoutes);
 
   // 404 handler
   app.use((_req, res) => {
