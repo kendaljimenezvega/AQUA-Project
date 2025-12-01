@@ -4,7 +4,7 @@
 
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
-import { validateRequest } from '../validation.middleware';
+import { validateRequest, paginationSchema, callIdParamSchema } from '../validation.middleware';
 
 describe('Validation Middleware', () => {
   let mockRequest: Partial<Request>;
@@ -30,32 +30,29 @@ describe('Validation Middleware', () => {
       age: z.number().positive(),
     });
 
-    it('should pass validation with valid body', () => {
+    it('should pass validation with valid body', async () => {
       mockRequest.body = { name: 'John', age: 30 };
       const middleware = validateRequest({ body: bodySchema });
 
-      middleware(mockRequest as Request, mockResponse as Response, mockNext);
+      await middleware(mockRequest as Request, mockResponse as Response, mockNext);
 
       expect(mockNext).toHaveBeenCalledTimes(1);
       expect(mockNext).toHaveBeenCalledWith();
       expect(mockResponse.status).not.toHaveBeenCalled();
     });
 
-    it('should return 400 with invalid body', () => {
+    it('should pass ZodError to error middleware with invalid body', async () => {
       mockRequest.body = { name: '', age: -5 };
       const middleware = validateRequest({ body: bodySchema });
 
-      middleware(mockRequest as Request, mockResponse as Response, mockNext);
+      await middleware(mockRequest as Request, mockResponse as Response, mockNext);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(400);
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        error: { code: 'VALIDATION_ERROR', message: 'Invalid request data' },
-        details: expect.any(Array),
-      });
-      expect(mockNext).not.toHaveBeenCalled();
+      expect(mockNext).toHaveBeenCalledTimes(1);
+      expect(mockNext).toHaveBeenCalledWith(expect.any(z.ZodError));
+      expect(mockResponse.status).not.toHaveBeenCalled();
     });
 
-    it('should transform body with valid data', () => {
+    it('should transform body with valid data', async () => {
       mockRequest.body = { name: 'John', age: '30' };
       const bodySchemaWithCoercion = z.object({
         name: z.string(),
@@ -63,7 +60,7 @@ describe('Validation Middleware', () => {
       });
       const middleware = validateRequest({ body: bodySchemaWithCoercion });
 
-      middleware(mockRequest as Request, mockResponse as Response, mockNext);
+      await middleware(mockRequest as Request, mockResponse as Response, mockNext);
 
       expect(mockRequest.body.age).toBe(30);
       expect(mockNext).toHaveBeenCalled();
@@ -76,27 +73,28 @@ describe('Validation Middleware', () => {
       limit: z.string().optional(),
     });
 
-    it('should pass validation with valid query', () => {
+    it('should pass validation with valid query', async () => {
       mockRequest.query = { page: '1', limit: '10' };
       const middleware = validateRequest({ query: querySchema });
 
-      middleware(mockRequest as Request, mockResponse as Response, mockNext);
+      await middleware(mockRequest as Request, mockResponse as Response, mockNext);
 
       expect(mockNext).toHaveBeenCalledTimes(1);
       expect(mockResponse.status).not.toHaveBeenCalled();
     });
 
-    it('should return 400 with invalid query', () => {
+    it('should pass ZodError to error middleware with invalid query', async () => {
       mockRequest.query = { page: '-1' };
-      const querySchema = z.object({
+      const invalidQuerySchema = z.object({
         page: z.string().regex(/^\d+$/),
       });
-      const middleware = validateRequest({ query: querySchema });
+      const middleware = validateRequest({ query: invalidQuerySchema });
 
-      middleware(mockRequest as Request, mockResponse as Response, mockNext);
+      await middleware(mockRequest as Request, mockResponse as Response, mockNext);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(400);
-      expect(mockNext).not.toHaveBeenCalled();
+      expect(mockNext).toHaveBeenCalledTimes(1);
+      expect(mockNext).toHaveBeenCalledWith(expect.any(z.ZodError));
+      expect(mockResponse.status).not.toHaveBeenCalled();
     });
   });
 
@@ -105,29 +103,30 @@ describe('Validation Middleware', () => {
       id: z.string().uuid(),
     });
 
-    it('should pass validation with valid params', () => {
+    it('should pass validation with valid params', async () => {
       mockRequest.params = { id: '123e4567-e89b-12d3-a456-426614174000' };
       const middleware = validateRequest({ params: paramsSchema });
 
-      middleware(mockRequest as Request, mockResponse as Response, mockNext);
+      await middleware(mockRequest as Request, mockResponse as Response, mockNext);
 
       expect(mockNext).toHaveBeenCalledTimes(1);
       expect(mockResponse.status).not.toHaveBeenCalled();
     });
 
-    it('should return 400 with invalid params', () => {
+    it('should pass ZodError to error middleware with invalid params', async () => {
       mockRequest.params = { id: 'invalid-id' };
       const middleware = validateRequest({ params: paramsSchema });
 
-      middleware(mockRequest as Request, mockResponse as Response, mockNext);
+      await middleware(mockRequest as Request, mockResponse as Response, mockNext);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(400);
-      expect(mockNext).not.toHaveBeenCalled();
+      expect(mockNext).toHaveBeenCalledTimes(1);
+      expect(mockNext).toHaveBeenCalledWith(expect.any(z.ZodError));
+      expect(mockResponse.status).not.toHaveBeenCalled();
     });
   });
 
   describe('validateRequest - multiple validations', () => {
-    it('should validate body, query, and params together', () => {
+    it('should validate body, query, and params together', async () => {
       const bodySchema = z.object({ name: z.string() });
       const querySchema = z.object({ page: z.string() });
       const paramsSchema = z.object({ id: z.string() });
@@ -142,12 +141,12 @@ describe('Validation Middleware', () => {
         params: paramsSchema,
       });
 
-      middleware(mockRequest as Request, mockResponse as Response, mockNext);
+      await middleware(mockRequest as Request, mockResponse as Response, mockNext);
 
       expect(mockNext).toHaveBeenCalledTimes(1);
     });
 
-    it('should fail if any validation fails', () => {
+    it('should pass ZodError to error middleware if any validation fails', async () => {
       const bodySchema = z.object({ name: z.string() });
       const querySchema = z.object({ page: z.string() });
 
@@ -159,31 +158,68 @@ describe('Validation Middleware', () => {
         query: querySchema,
       });
 
-      middleware(mockRequest as Request, mockResponse as Response, mockNext);
+      await middleware(mockRequest as Request, mockResponse as Response, mockNext);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(400);
-      expect(mockNext).not.toHaveBeenCalled();
+      expect(mockNext).toHaveBeenCalledTimes(1);
+      expect(mockNext).toHaveBeenCalledWith(expect.any(z.ZodError));
+      expect(mockResponse.status).not.toHaveBeenCalled();
     });
   });
 
   describe('validateRequest - error handling', () => {
-    it('should call next with non-Zod errors', () => {
+    it('should call next with non-Zod errors', async () => {
       const bodySchema = z.object({ name: z.string() });
       const middleware = validateRequest({ body: bodySchema });
 
-      // Simulate a non-Zod error by making parse throw a different error
-      const originalParse = bodySchema.parse;
-      bodySchema.parse = jest.fn().mockImplementation(() => {
+      // Simulate a non-Zod error by making parseAsync throw a different error
+      const originalParseAsync = bodySchema.parseAsync;
+      bodySchema.parseAsync = jest.fn().mockImplementation(() => {
         throw new Error('Non-Zod error');
       });
 
-      middleware(mockRequest as Request, mockResponse as Response, mockNext);
+      await middleware(mockRequest as Request, mockResponse as Response, mockNext);
 
       expect(mockNext).toHaveBeenCalledWith(expect.any(Error));
       expect(mockResponse.status).not.toHaveBeenCalled();
 
       // Restore
-      bodySchema.parse = originalParse;
+      bodySchema.parseAsync = originalParseAsync;
+    });
+  });
+
+  describe('validateRequest - reusable schemas', () => {
+    it('should validate pagination schema with defaults', async () => {
+      const middleware = validateRequest({ query: paginationSchema });
+
+      // Test with no query params (should use defaults)
+      mockRequest.query = {};
+      await middleware(mockRequest as Request, mockResponse as Response, mockNext);
+      expect(mockNext).toHaveBeenCalled();
+      expect(mockRequest.query.page).toBe(1);
+      expect(mockRequest.query.pageSize).toBe(20);
+
+      (mockNext as jest.Mock).mockClear();
+
+      // Test with valid params
+      mockRequest.query = { page: '2', pageSize: '50' };
+      await middleware(mockRequest as Request, mockResponse as Response, mockNext);
+      expect(mockNext).toHaveBeenCalled();
+      expect(mockRequest.query.page).toBe(2);
+      expect(mockRequest.query.pageSize).toBe(50);
+    });
+
+    it('should validate callId param schema', async () => {
+      const middleware = validateRequest({ params: callIdParamSchema });
+
+      mockRequest.params = { callId: 'test-call-123' };
+      await middleware(mockRequest as Request, mockResponse as Response, mockNext);
+      expect(mockNext).toHaveBeenCalled();
+
+      (mockNext as jest.Mock).mockClear();
+
+      mockRequest.params = { callId: '' };
+      await middleware(mockRequest as Request, mockResponse as Response, mockNext);
+      expect(mockNext).toHaveBeenCalledWith(expect.any(z.ZodError));
     });
   });
 });

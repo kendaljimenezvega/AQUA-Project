@@ -10,9 +10,14 @@ import authRoutes from './routes/auth.routes';
 import statisticsRoutes from './routes/statistics.routes';
 import adminRoutes from './routes/admin.routes';
 import { extractRoleContext } from './middleware/role.middleware';
+import { errorHandler, notFoundHandler } from './middleware/error.middleware';
+import { requestIdMiddleware } from './middleware/request-id.middleware';
 
 export function createApp(): Express {
   const app = express();
+
+  // Request ID middleware (must be early to track all requests)
+  app.use(requestIdMiddleware);
 
   // CORS middleware - allow all origins for hackathon
   app.use(cors());
@@ -43,16 +48,11 @@ export function createApp(): Express {
   app.use('/', statisticsRoutes);
   app.use('/', adminRoutes);
 
-  // 404 handler
-  app.use((_req, res) => {
-    res.status(404).json({ error: 'Not found' });
-  });
+  // 404 handler (must be before error handler)
+  app.use(notFoundHandler);
 
-  // Error handler
-  app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-    logger.error({ err }, 'Unhandled error');
-    res.status(500).json({ error: 'Internal server error' });
-  });
+  // Error handler (must be last)
+  app.use(errorHandler);
 
   return app;
 }

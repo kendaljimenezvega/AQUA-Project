@@ -3,12 +3,12 @@
  * BFF endpoints for audio file uploads
  */
 
-import { Router, Request, Response } from 'express';
-import { z } from 'zod';
+import { Router, Request, Response, NextFunction } from 'express';
 import { uploadMiddleware } from '../middleware/upload.middleware';
 import * as uploadsService from '../services/uploads.service';
 import { uploadMetadataSchema, transactionIdParamSchema } from '../schemas/uploads.schema';
-import { logger } from '../utils/logger';
+import { validateRequest } from '../middleware/validation.middleware';
+import { ValidationError, NotFoundError } from '../utils/errors';
 
 const router = Router();
 
@@ -24,7 +24,7 @@ const router = Router();
 router.post(
   '/api/v1/uploads',
   uploadMiddleware,
-  async (req: Request, res: Response): Promise<void> => {
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       // Get files from multer
       const files = (req.files as Express.Multer.File[]) || [];
@@ -41,41 +41,30 @@ router.post(
 
       res.status(201).json(result);
     } catch (error) {
-      if (error instanceof z.ZodError) {
-        res.status(400).json({
-          error: { code: 'VALIDATION_ERROR', message: 'Invalid request parameters' },
-          details: error.errors,
-        });
+      // Handle Zod validation errors
+      if (error instanceof Error && error.name === 'ZodError') {
+        next(error);
         return;
       }
 
+      // Handle multer/validation errors
       if (error instanceof Error && error.name === 'ValidationError') {
-        res.status(400).json({
-          error: { code: 'VALIDATION_ERROR', message: error.message },
-        });
+        next(new ValidationError(error.message));
         return;
       }
 
-      // Handle multer errors
+      // Handle multer file errors
       if (error instanceof Error && error.message.includes('Invalid file type')) {
-        res.status(400).json({
-          error: { code: 'INVALID_FILE_TYPE', message: error.message },
-        });
+        next(new ValidationError(error.message));
         return;
       }
 
       if (error instanceof Error && error.message.includes('File too large')) {
-        res.status(400).json({
-          error: { code: 'FILE_TOO_LARGE', message: 'File size exceeds limit' },
-        });
+        next(new ValidationError('File size exceeds limit'));
         return;
       }
 
-      logger.error({ err: error }, 'Failed to process upload');
-      res.status(500).json({
-        error: { code: 'UPLOAD_FAILED', message: 'Failed to process upload' },
-        message: error instanceof Error ? error.message : 'Unknown error',
-      });
+      next(error);
     }
   }
 );
@@ -86,36 +75,21 @@ router.post(
  */
 router.get(
   '/api/v1/uploads/:transactionId',
-  async (req: Request, res: Response): Promise<void> => {
+  validateRequest({ params: transactionIdParamSchema }),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      // Validate path parameters
-      const params = transactionIdParamSchema.parse(req.params);
-      const { transactionId } = params;
+      const { transactionId } = req.params;
 
       const status = await uploadsService.getUploadStatus(transactionId);
       res.json(status);
     } catch (error) {
-      if (error instanceof z.ZodError) {
-        res.status(400).json({
-          error: { code: 'INVALID_PARAMS', message: 'Invalid path parameters' },
-          details: error.errors,
-        });
-        return;
-      }
-
       // Check if it's a "not found" error
       if (error instanceof Error && error.message.includes('not found')) {
-        res.status(404).json({
-          error: { code: 'NOT_FOUND', message: error.message },
-        });
+        next(new NotFoundError(error.message));
         return;
       }
 
-      logger.error({ err: error, transactionId: req.params.transactionId }, 'Failed to get upload status');
-      res.status(500).json({
-        error: { code: 'STATUS_FETCH_FAILED', message: 'Failed to retrieve upload status' },
-        message: error instanceof Error ? error.message : 'Unknown error',
-      });
+      next(error);
     }
   }
 );

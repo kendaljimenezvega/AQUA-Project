@@ -2,51 +2,53 @@
  * Tests for Calls Routes
  */
 
-import request from 'supertest';
-import { createApp } from '../../app';
-import * as callsService from '../../services/calls.service';
-import type { CallDetailsResponse } from '../../types/calls.types';
+import request from "supertest";
+import { createApp } from "../../app";
+import * as callsService from "../../services/calls.service";
+import type { CallDetailsResponse } from "../../types/calls.types";
 
 // Mock the calls service
-jest.mock('../../services/calls.service', () => ({
+jest.mock("../../services/calls.service", () => ({
   getCallDetails: jest.fn(),
 }));
 
 const mockCallsService = callsService as jest.Mocked<typeof callsService>;
 
-describe('Calls Routes', () => {
+describe("Calls Routes", () => {
   const app = createApp();
 
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  describe('GET /api/v1/calls/:callId', () => {
+  describe("GET /api/v1/calls/:callId", () => {
     const mockCallDetails: CallDetailsResponse = {
-      id: 'call-1',
-      transactionId: 'txn-123',
-      callId: 'call-123',
-      status: 'done',
-      dateTime: '2024-01-01T00:00:00Z',
+      id: "call-1",
+      transactionId: "txn-123",
+      callId: "call-123",
+      status: "done",
+      dateTime: "2024-01-01T00:00:00Z",
       duration: 300,
-      company: { id: '1', name: 'Company A' },
-      project: { id: '1', name: 'Project A' },
-      agent: { id: '1', name: 'John Doe', email: 'john@example.com' },
-      summary: 'Test summary',
+      company: { id: "1", name: "Company A" },
+      project: { id: "1", name: "Project A" },
+      agent: { id: "1", name: "John Doe", email: "john@example.com" },
+      summary: "Test summary",
       scores: {
         aiScore: 80,
         finalScore: 85,
         isOverridden: true,
-        sections: [{ name: 'Quality', score: 8, weight: 10 }],
+        sections: [{ name: "Quality", score: 8, weight: 10 }],
       },
       flags: [
-        { code: 'ISSUE_1', severity: 'medium', description: 'Issue description' },
+        {
+          code: "ISSUE_1",
+          severity: "medium",
+          description: "Issue description",
+        },
       ],
       transcripts: {
-        diarized: [
-          { speaker: 'Agent', text: 'Hello', timestamp: 0 },
-        ],
-        raw: 'Full transcript',
+        diarized: [{ speaker: "Agent", text: "Hello", timestamp: 0 }],
+        raw: "Full transcript",
       },
       sentiment: {
         overall: 75,
@@ -57,60 +59,61 @@ describe('Calls Routes', () => {
         lastUpdatedBy: null,
         lastUpdatedAt: null,
       },
-      audioUrl: 'https://example.com/audio.mp3',
+      audioUrl: "https://example.com/audio.mp3",
     };
 
-    it('should return call details successfully', async () => {
+    it("should return call details successfully", async () => {
       mockCallsService.getCallDetails.mockResolvedValue(mockCallDetails);
 
       const response = await request(app)
-        .get('/api/v1/calls/call-123')
+        .get("/api/v1/calls/call-123")
         .expect(200);
 
       expect(response.body).toEqual(mockCallDetails);
-      expect(mockCallsService.getCallDetails).toHaveBeenCalledWith('call-123');
+      expect(mockCallsService.getCallDetails).toHaveBeenCalledWith("call-123");
       expect(mockCallsService.getCallDetails).toHaveBeenCalledTimes(1);
     });
 
-    it('should return 404 when call is not found', async () => {
-      mockCallsService.getCallDetails.mockRejectedValue(new Error('Call with callId call-123 not found'));
+    it("should return 404 when call is not found", async () => {
+      mockCallsService.getCallDetails.mockRejectedValue(
+        new Error("Call with callId call-123 not found")
+      );
 
       const response = await request(app)
-        .get('/api/v1/calls/call-123')
+        .get("/api/v1/calls/call-123")
         .expect(404);
 
-      expect(response.body.error).toBe('Call not found');
-      expect(response.body.message).toContain('call-123');
+      expect(response.body.error).toBe("Call not found");
+      expect(response.body.message).toContain("call-123");
     });
 
-    it('should handle empty callId', async () => {
+    it("should handle empty callId", async () => {
       // Express routing handles empty path params as 404
-      await request(app)
-        .get('/api/v1/calls/')
-        .expect(404);
+      await request(app).get("/api/v1/calls/").expect(404);
     });
 
-    it('should handle service errors', async () => {
-      mockCallsService.getCallDetails.mockRejectedValue(new Error('Internal service error'));
+    it("should handle service errors", async () => {
+      mockCallsService.getCallDetails.mockRejectedValue(
+        new Error("Internal service error")
+      );
 
       const response = await request(app)
-        .get('/api/v1/calls/call-123')
+        .get("/api/v1/calls/call-123")
         .expect(500);
 
-      expect(response.body.error).toBe('Internal server error');
+      expect(response.body.error).toBe("Internal server error");
     });
 
-    it('should validate callId parameter', async () => {
+    it("should validate callId parameter", async () => {
       // This test ensures Zod validation works
       // Empty callId should be caught by Express routing, but we test the validation
       mockCallsService.getCallDetails.mockResolvedValue(mockCallDetails);
 
       const response = await request(app)
-        .get('/api/v1/calls/valid-call-id')
+        .get("/api/v1/calls/valid-call-id")
         .expect(200);
 
       expect(response.body).toBeDefined();
     });
   });
 });
-

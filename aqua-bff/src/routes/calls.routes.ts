@@ -3,30 +3,21 @@
  * BFF endpoints for call data
  */
 
-import { Router, Request, Response } from "express";
-import { z } from "zod";
+import { Router, Request, Response, NextFunction } from "express";
 import * as callsService from "../services/calls.service";
 import { jsonServerClient } from "../clients/json-server.client";
 import { mockApiClient } from "../clients/mock-api.client";
 import { logger } from "../utils/logger";
-import { validateRequest } from "../middleware/validation.middleware";
+import {
+  validateRequest,
+  callIdParamSchema,
+} from "../middleware/validation.middleware";
 import { requireRole } from "../middleware/role.middleware";
 import { feedbackSchema, scoreOverrideSchema } from "../schemas/calls.schema";
-import {
-  WriteNotSupportedError,
-  NotFoundError,
-  ValidationError,
-} from "../utils/errors";
+import { NotFoundError, UpstreamError } from "../utils/errors";
 import type { AuthenticatedRequest } from "../middleware/role.middleware";
 
 const router = Router();
-
-/**
- * Path parameter validation schema
- */
-const callIdParamSchema = z.object({
-  callId: z.string().min(1, "callId is required"),
-});
 
 /**
  * GET /api/v1/calls/:callId/audio
@@ -35,11 +26,10 @@ const callIdParamSchema = z.object({
  */
 router.get(
   "/api/v1/calls/:callId/audio",
-  async (req: Request, res: Response): Promise<void> => {
+  validateRequest({ params: callIdParamSchema }),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      // Validate path parameters
-      const params = callIdParamSchema.parse(req.params);
-      const { callId } = params;
+      const { callId } = req.params;
 
       // 1. Get call to find transactionId
       let call;
@@ -50,33 +40,18 @@ router.get(
         try {
           const summaries = await jsonServerClient.getCallSummary({ callId });
           if (summaries.length === 0) {
-            res.status(404).json({
-              error: { code: "NOT_FOUND", message: "Call not found" },
-            });
-            return;
+            throw new NotFoundError("Call not found");
           }
           // Use transactionId from summary
           const transactionId = summaries[0].transactionId;
           if (!transactionId) {
-            res.status(404).json({
-              error: {
-                code: "AUDIO_NOT_FOUND",
-                message: "Audio not available - no transaction ID",
-              },
-            });
-            return;
+            throw new NotFoundError("Audio not available - no transaction ID");
           }
 
           // Get audio from Mock API
           const audioData = await mockApiClient.getAudios(transactionId);
           if (!audioData || audioData.length === 0) {
-            res.status(404).json({
-              error: {
-                code: "AUDIO_NOT_FOUND",
-                message: "Audio not available",
-              },
-            });
-            return;
+            throw new NotFoundError("Audio not available");
           }
 
           // Process audio (same logic as below)
@@ -85,38 +60,26 @@ router.get(
           handleAudioResponse(req, res, audioBuffer, audio.fileName);
           return;
         } catch (summaryError) {
-          res.status(404).json({
-            error: { code: "NOT_FOUND", message: "Call not found" },
-          });
-          return;
+          if (summaryError instanceof NotFoundError) {
+            throw summaryError;
+          }
+          throw new NotFoundError("Call not found");
         }
       }
 
       if (!call) {
-        res.status(404).json({
-          error: { code: "NOT_FOUND", message: "Call not found" },
-        });
-        return;
+        throw new NotFoundError("Call not found");
       }
 
       // 2. Get audio from Mock API
       const transactionId = call.transactionId;
       if (!transactionId) {
-        res.status(404).json({
-          error: {
-            code: "AUDIO_NOT_FOUND",
-            message: "Audio not available - no transaction ID",
-          },
-        });
-        return;
+        throw new NotFoundError("Audio not available - no transaction ID");
       }
 
       const audioData = await mockApiClient.getAudios(transactionId);
       if (!audioData || audioData.length === 0) {
-        res.status(404).json({
-          error: { code: "AUDIO_NOT_FOUND", message: "Audio not available" },
-        });
-        return;
+        throw new NotFoundError("Audio not available");
       }
 
       // 3. Audio is base64 encoded in the response
@@ -126,11 +89,8 @@ router.get(
       // 4. Handle Range requests or send full audio
       handleAudioResponse(req, res, audioBuffer, audio.fileName);
     } catch (error) {
-      if (error instanceof z.ZodError) {
-        res.status(400).json({
-          error: { code: "INVALID_PARAMS", message: "Invalid path parameters" },
-          details: error.errors,
-        });
+      if (error instanceof NotFoundError) {
+        next(error);
         return;
       }
 
@@ -138,12 +98,7 @@ router.get(
         { err: error, callId: req.params.callId },
         "Failed to fetch audio"
       );
-      res.status(502).json({
-        error: {
-          code: "AUDIO_FETCH_FAILED",
-          message: "Unable to retrieve audio file",
-        },
-      });
+      next(new UpstreamError("Unable to retrieve audio file"));
     }
   }
 );
@@ -172,7 +127,8 @@ function handleAudioResponse(
       end >= audioBuffer.length ||
       start > end
     ) {
-      res.status(416).json({
+      res.status(416);
+      res.json({
         error: {
           code: "RANGE_NOT_SATISFIABLE",
           message: "Range not satisfiable",
@@ -215,40 +171,21 @@ function handleAudioResponse(
  */
 router.get(
   "/api/v1/calls/:callId",
-  async (req: Request, res: Response): Promise<void> => {
+  validateRequest({ params: callIdParamSchema }),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      // Validate path parameters
-      const params = callIdParamSchema.parse(req.params);
-      const { callId } = params;
+      const { callId } = req.params;
 
       const result = await callsService.getCallDetails(callId);
       res.json(result);
     } catch (error) {
-      if (error instanceof z.ZodError) {
-        res.status(400).json({
-          error: "Invalid path parameters",
-          details: error.errors,
-        });
-        return;
-      }
-
       // Check if it's a "not found" error
       if (error instanceof Error && error.message.includes("not found")) {
-        res.status(404).json({
-          error: "Call not found",
-          message: error.message,
-        });
+        next(new NotFoundError(error.message));
         return;
       }
 
-      logger.error(
-        { err: error, callId: req.params.callId },
-        "Failed to get call details"
-      );
-      res.status(500).json({
-        error: "Internal server error",
-        message: error instanceof Error ? error.message : "Unknown error",
-      });
+      next(error);
     }
   }
 );
@@ -265,7 +202,7 @@ router.post(
     params: callIdParamSchema,
     body: feedbackSchema,
   }),
-  async (req: Request, res: Response): Promise<void> => {
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       // Validation is handled by middleware, so params and body are already validated
       const { callId } = req.params;
@@ -278,40 +215,8 @@ router.post(
         data: result,
       });
     } catch (error) {
-      if (error instanceof z.ZodError) {
-        res.status(400).json({
-          error: { code: "VALIDATION_ERROR", message: "Invalid request data" },
-          details: error.errors,
-        });
-        return;
-      }
-
-      if (error instanceof WriteNotSupportedError) {
-        res.status(501).json({
-          success: false,
-          error: {
-            code: "WRITE_NOT_SUPPORTED",
-            message: "QC feedback saving is not available in this environment",
-          },
-        });
-        return;
-      }
-
-      if (error instanceof NotFoundError) {
-        res.status(404).json({
-          error: { code: "NOT_FOUND", message: error.message },
-        });
-        return;
-      }
-
-      logger.error(
-        { err: error, callId: req.params.callId },
-        "Failed to save QC feedback"
-      );
-      res.status(500).json({
-        error: "Internal server error",
-        message: error instanceof Error ? error.message : "Unknown error",
-      });
+      // Custom errors are already properly typed, just pass them through
+      next(error);
     }
   }
 );
@@ -328,7 +233,7 @@ router.put(
     params: callIdParamSchema,
     body: scoreOverrideSchema,
   }),
-  async (req: Request, res: Response): Promise<void> => {
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { callId } = req.params;
       const { finalScore, reason } = req.body;
@@ -345,47 +250,8 @@ router.put(
         data: result,
       });
     } catch (error) {
-      if (error instanceof z.ZodError) {
-        res.status(400).json({
-          error: { code: "VALIDATION_ERROR", message: "Invalid request data" },
-          details: error.errors,
-        });
-        return;
-      }
-
-      if (error instanceof ValidationError) {
-        res.status(400).json({
-          error: { code: "VALIDATION_ERROR", message: error.message },
-        });
-        return;
-      }
-
-      if (error instanceof NotFoundError) {
-        res.status(404).json({
-          error: { code: "NOT_FOUND", message: error.message },
-        });
-        return;
-      }
-
-      if (error instanceof WriteNotSupportedError) {
-        res.status(501).json({
-          success: false,
-          error: {
-            code: "WRITE_NOT_SUPPORTED",
-            message: "Score override is not available in this environment",
-          },
-        });
-        return;
-      }
-
-      logger.error(
-        { err: error, callId: req.params.callId },
-        "Failed to override score"
-      );
-      res.status(500).json({
-        error: "Internal server error",
-        message: error instanceof Error ? error.message : "Unknown error",
-      });
+      // Custom errors are already properly typed, just pass them through
+      next(error);
     }
   }
 );
