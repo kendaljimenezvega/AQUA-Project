@@ -94,6 +94,25 @@ export class JsonServerClient {
     }
   }
 
+  /**
+   * Patch/update a call by ID
+   * Note: JSON Server supports PATCH if the resource exists
+   */
+  async patchCall(id: string, data: Partial<Call> & Record<string, unknown>): Promise<Call> {
+    try {
+      const response = await this.client.patch<Call>(`/Calls/${id}`, data);
+      return response.data;
+    } catch (error: unknown) {
+      const axiosError = error as { response?: { status?: number } };
+      if (axiosError.response?.status === 404 || axiosError.response?.status === 405) {
+        throw new Error('PATCH_NOT_SUPPORTED');
+      }
+      throw new Error(
+        `Failed to update call ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
   // ============================================================================
   // Call Summary
   // ============================================================================

@@ -9,6 +9,11 @@ import * as callsService from "../services/calls.service";
 import { jsonServerClient } from "../clients/json-server.client";
 import { mockApiClient } from "../clients/mock-api.client";
 import { logger } from "../utils/logger";
+import { validateRequest } from "../middleware/validation.middleware";
+import { requireRole } from "../middleware/role.middleware";
+import { feedbackSchema } from "../schemas/calls.schema";
+import { WriteNotSupportedError, NotFoundError } from "../utils/errors";
+import type { AuthenticatedRequest } from "../middleware/role.middleware";
 
 const router = Router();
 
@@ -235,6 +240,69 @@ router.get(
       logger.error(
         { err: error, callId: req.params.callId },
         "Failed to get call details"
+      );
+      res.status(500).json({
+        error: "Internal server error",
+        message: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  }
+);
+
+/**
+ * POST /api/v1/calls/:callId/feedback
+ * Save QC feedback for a call
+ * Only Quality Control role can save feedback
+ */
+router.post(
+  "/api/v1/calls/:callId/feedback",
+  requireRole("Quality Control"),
+  validateRequest({
+    params: callIdParamSchema,
+    body: feedbackSchema,
+  }),
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      // Validation is handled by middleware, so params and body are already validated
+      const { callId } = req.params;
+      const { summary } = req.body;
+      const userId = (req as AuthenticatedRequest).userId;
+
+      const result = await callsService.saveQCFeedback(callId, summary, userId);
+      res.json({
+        success: true,
+        data: result,
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({
+          error: { code: "VALIDATION_ERROR", message: "Invalid request data" },
+          details: error.errors,
+        });
+        return;
+      }
+
+      if (error instanceof WriteNotSupportedError) {
+        res.status(501).json({
+          success: false,
+          error: {
+            code: "WRITE_NOT_SUPPORTED",
+            message: "QC feedback saving is not available in this environment",
+          },
+        });
+        return;
+      }
+
+      if (error instanceof NotFoundError) {
+        res.status(404).json({
+          error: { code: "NOT_FOUND", message: error.message },
+        });
+        return;
+      }
+
+      logger.error(
+        { err: error, callId: req.params.callId },
+        "Failed to save QC feedback"
       );
       res.status(500).json({
         error: "Internal server error",

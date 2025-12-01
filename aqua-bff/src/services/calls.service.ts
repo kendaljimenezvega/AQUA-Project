@@ -17,6 +17,7 @@ import type {
   CallSentiment,
 } from '../types/calls.types';
 import { logger } from '../utils/logger';
+import { WriteNotSupportedError, NotFoundError } from '../utils/errors';
 
 /**
  * Map processState to status
@@ -341,5 +342,91 @@ export async function getCallDetails(callId: string): Promise<CallDetailsRespons
   };
 
   return response;
+}
+
+/**
+ * QC Feedback result type
+ */
+export interface QCFeedbackResult {
+  callId: string;
+  summary: string;
+  savedAt: string;
+  savedBy: string;
+}
+
+/**
+ * Save QC feedback for a call
+ * Only Quality Control role can save feedback
+ */
+export async function saveQCFeedback(
+  callId: string,
+  summary: string,
+  userId?: string
+): Promise<QCFeedbackResult> {
+  // 1. Verify call exists
+  let call: Call | null = null;
+  try {
+    const calls = await jsonServerClient.getCalls({ callId });
+    call = calls.length > 0 ? calls[0] : null;
+  } catch (error) {
+    logger.warn({ err: error, callId }, 'Failed to fetch call for QC feedback');
+  }
+
+  // Also check CallSummary if call not found
+  if (!call) {
+    try {
+      const summaries = await jsonServerClient.getCallSummary({ callId });
+      if (summaries.length === 0) {
+        throw new NotFoundError(`Call not found: ${callId}`);
+      }
+    } catch (error) {
+      if (error instanceof NotFoundError) {
+        throw error;
+      }
+      logger.warn({ err: error, callId }, 'Failed to verify call exists');
+    }
+  }
+
+  // 2. Try to save to JSON Server using PATCH
+  // Note: JSON Server supports PATCH if the resource exists
+  try {
+    const qcFeedback = {
+      summary,
+      lastUpdatedBy: userId || 'unknown',
+      lastUpdatedAt: new Date().toISOString(),
+    };
+
+    // Try to patch the Call record
+    // Note: We use Record<string, unknown> to allow adding qcFeedback field
+    if (call) {
+      await jsonServerClient.patchCall(call.id, {
+        qcFeedback,
+      } as Partial<Call> & Record<string, unknown>);
+    } else {
+      // If call doesn't exist in Calls, we can't save feedback
+      // JSON Server doesn't support creating new resources via PATCH
+      throw new WriteNotSupportedError('QC feedback saving is not available - call record not found');
+    }
+
+    return {
+      callId,
+      summary,
+      savedAt: new Date().toISOString(),
+      savedBy: userId || 'unknown',
+    };
+  } catch (error: unknown) {
+    // If PATCH not supported or resource not found, throw specific error
+    if (error instanceof Error) {
+      if (error.message === 'PATCH_NOT_SUPPORTED' || error.message.includes('404')) {
+        throw new WriteNotSupportedError('QC feedback endpoint not available');
+      }
+      if (error instanceof WriteNotSupportedError || error instanceof NotFoundError) {
+        throw error;
+      }
+    }
+
+    logger.error({ err: error, callId }, 'Failed to save QC feedback');
+    throw new WriteNotSupportedError('QC feedback saving is not available in this environment');
+  }
 }
 
