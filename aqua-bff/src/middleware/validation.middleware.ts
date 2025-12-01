@@ -4,40 +4,71 @@
  */
 
 import { Request, Response, NextFunction } from 'express';
-import { z, ZodSchema } from 'zod';
+import { ZodSchema, ZodError, z } from 'zod';
 
-interface ValidationOptions {
+interface ValidationSchemas {
   body?: ZodSchema;
   query?: ZodSchema;
   params?: ZodSchema;
 }
 
-/**
- * Middleware factory to validate request data
- */
-export function validateRequest(options: ValidationOptions) {
-  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+export const validateRequest = (schemas: ValidationSchemas) => {
+  return async (req: Request, _res: Response, next: NextFunction) => {
     try {
-      if (options.body) {
-        req.body = options.body.parse(req.body);
+      // Validate body
+      if (schemas.body) {
+        req.body = await schemas.body.parseAsync(req.body);
       }
-      if (options.query) {
-        req.query = options.query.parse(req.query);
+
+      // Validate query params
+      if (schemas.query) {
+        req.query = await schemas.query.parseAsync(req.query);
       }
-      if (options.params) {
-        req.params = options.params.parse(req.params);
+
+      // Validate URL params
+      if (schemas.params) {
+        req.params = await schemas.params.parseAsync(req.params);
       }
+
       next();
     } catch (error) {
-      if (error instanceof z.ZodError) {
-        res.status(400).json({
-          error: { code: 'VALIDATION_ERROR', message: 'Invalid request data' },
-          details: error.errors,
-        });
-        return;
+      if (error instanceof ZodError) {
+        // Let error middleware handle it
+        next(error);
+      } else {
+        next(error);
       }
-      next(error);
     }
   };
-}
+};
+
+// Common reusable schemas
+
+export const paginationSchema = z.object({
+  page: z.coerce.number().min(1).default(1),
+  pageSize: z.coerce.number().min(1).max(100).default(20),
+});
+
+export const idParamSchema = z.object({
+  id: z.string().min(1),
+});
+
+export const callIdParamSchema = z.object({
+  callId: z.string().min(1),
+});
+
+export const dateRangeSchema = z
+  .object({
+    dateFrom: z.string().datetime().optional(),
+    dateTo: z.string().datetime().optional(),
+  })
+  .refine(
+    (data) => {
+      if (data.dateFrom && data.dateTo) {
+        return new Date(data.dateFrom) <= new Date(data.dateTo);
+      }
+      return true;
+    },
+    { message: 'dateFrom must be before or equal to dateTo' }
+  );
 

@@ -17,7 +17,7 @@ import type {
   CallSentiment,
 } from '../types/calls.types';
 import { logger } from '../utils/logger';
-import { WriteNotSupportedError, NotFoundError } from '../utils/errors';
+import { WriteNotSupportedError, NotFoundError, ValidationError } from '../utils/errors';
 
 /**
  * Map processState to status
@@ -427,6 +427,127 @@ export async function saveQCFeedback(
 
     logger.error({ err: error, callId }, 'Failed to save QC feedback');
     throw new WriteNotSupportedError('QC feedback saving is not available in this environment');
+  }
+}
+
+/**
+ * Score Override result type
+ */
+export interface ScoreOverrideResult {
+  callId: string;
+  aiScore: number;
+  finalScore: number;
+  isOverridden: boolean;
+  overriddenAt: string;
+  overriddenBy: string;
+}
+
+/**
+ * Calculate AI score from call's scoreCard
+ */
+export function calculateAiScore(call: Call | null): number {
+  if (!call?.scoreCard?.groups) {
+    return 0;
+  }
+
+  let totalScore = 0;
+  let totalWeight = 0;
+
+  call.scoreCard.groups.forEach((group) => {
+    group.questions.forEach((question) => {
+      const weight = question.maxPoint || 1;
+      totalScore += question.score;
+      totalWeight += weight;
+    });
+  });
+
+  return totalWeight > 0 ? Math.round((totalScore / totalWeight) * 100) : 0;
+}
+
+/**
+ * Override AI score with final score
+ * Only Quality Control role can override scores
+ */
+export async function overrideScore(
+  callId: string,
+  finalScore: number,
+  reason?: string,
+  userId?: string
+): Promise<ScoreOverrideResult> {
+  // 1. Verify call exists
+  let call: Call | null = null;
+  let callSummary: CallSummary | null = null;
+
+  try {
+    const calls = await jsonServerClient.getCalls({ callId });
+    call = calls.length > 0 ? calls[0] : null;
+  } catch (error) {
+    logger.warn({ err: error, callId }, 'Failed to fetch call for score override');
+  }
+
+  // Also check CallSummary
+  try {
+    const summaries = await jsonServerClient.getCallSummary({ callId });
+    callSummary = summaries && summaries.length > 0 ? summaries[0] : null;
+  } catch (error) {
+    logger.warn({ err: error, callId }, 'Failed to fetch call summary for score override');
+  }
+
+  if (!call && !callSummary) {
+    throw new NotFoundError(`Call not found: ${callId}`);
+  }
+
+  // 2. Validate score range
+  if (finalScore < 0 || finalScore > 100) {
+    throw new ValidationError('Score must be between 0 and 100');
+  }
+
+  // 3. Calculate AI score
+  const aiScore = call ? calculateAiScore(call) : (callSummary?.scoreCard || 0);
+
+  // 4. Try to save score override
+  try {
+    const scoreOverride = {
+      originalAiScore: aiScore,
+      finalScore,
+      reason: reason || null,
+      overriddenBy: userId || 'unknown',
+      overriddenAt: new Date().toISOString(),
+    };
+
+    // Try to patch the Call record if it exists
+    if (call) {
+      await jsonServerClient.patchCall(call.id, {
+        finalScore,
+        scoreOverride,
+      } as Partial<Call> & Record<string, unknown>);
+    } else {
+      // If call doesn't exist in Calls, we can't save score override
+      // JSON Server doesn't support creating new resources via PATCH
+      throw new WriteNotSupportedError('Score override is not available - call record not found in Calls');
+    }
+
+    return {
+      callId,
+      aiScore,
+      finalScore,
+      isOverridden: true,
+      overriddenAt: new Date().toISOString(),
+      overriddenBy: userId || 'unknown',
+    };
+  } catch (error: unknown) {
+    // If PATCH not supported or resource not found, throw specific error
+    if (error instanceof Error) {
+      if (error.message === 'PATCH_NOT_SUPPORTED' || error.message.includes('404') || error.message.includes('405')) {
+        throw new WriteNotSupportedError('Score override endpoint not available');
+      }
+      if (error instanceof WriteNotSupportedError || error instanceof NotFoundError || error instanceof ValidationError) {
+        throw error;
+      }
+    }
+
+    logger.error({ err: error, callId }, 'Failed to override score');
+    throw new WriteNotSupportedError('Score override is not available in this environment');
   }
 }
 

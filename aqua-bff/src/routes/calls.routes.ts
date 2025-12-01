@@ -11,8 +11,12 @@ import { mockApiClient } from "../clients/mock-api.client";
 import { logger } from "../utils/logger";
 import { validateRequest } from "../middleware/validation.middleware";
 import { requireRole } from "../middleware/role.middleware";
-import { feedbackSchema } from "../schemas/calls.schema";
-import { WriteNotSupportedError, NotFoundError } from "../utils/errors";
+import { feedbackSchema, scoreOverrideSchema } from "../schemas/calls.schema";
+import {
+  WriteNotSupportedError,
+  NotFoundError,
+  ValidationError,
+} from "../utils/errors";
 import type { AuthenticatedRequest } from "../middleware/role.middleware";
 
 const router = Router();
@@ -303,6 +307,80 @@ router.post(
       logger.error(
         { err: error, callId: req.params.callId },
         "Failed to save QC feedback"
+      );
+      res.status(500).json({
+        error: "Internal server error",
+        message: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  }
+);
+
+/**
+ * PUT /api/v1/calls/:callId/score
+ * Override AI score with final score
+ * Only Quality Control role can override scores
+ */
+router.put(
+  "/api/v1/calls/:callId/score",
+  requireRole("Quality Control"),
+  validateRequest({
+    params: callIdParamSchema,
+    body: scoreOverrideSchema,
+  }),
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { callId } = req.params;
+      const { finalScore, reason } = req.body;
+      const userId = (req as AuthenticatedRequest).userId;
+
+      const result = await callsService.overrideScore(
+        callId,
+        finalScore,
+        reason,
+        userId
+      );
+      res.json({
+        success: true,
+        data: result,
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({
+          error: { code: "VALIDATION_ERROR", message: "Invalid request data" },
+          details: error.errors,
+        });
+        return;
+      }
+
+      if (error instanceof ValidationError) {
+        res.status(400).json({
+          error: { code: "VALIDATION_ERROR", message: error.message },
+        });
+        return;
+      }
+
+      if (error instanceof NotFoundError) {
+        res.status(404).json({
+          error: { code: "NOT_FOUND", message: error.message },
+        });
+        return;
+      }
+
+      if (error instanceof WriteNotSupportedError) {
+        res.status(501).json({
+          success: false,
+          error: {
+            code: "WRITE_NOT_SUPPORTED",
+            message: "Score override is not available in this environment",
+          },
+        });
+        return;
+      }
+
+      logger.error(
+        { err: error, callId: req.params.callId },
+        "Failed to override score"
       );
       res.status(500).json({
         error: "Internal server error",

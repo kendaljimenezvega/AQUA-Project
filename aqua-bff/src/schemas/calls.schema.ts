@@ -11,3 +11,10 @@ export const feedbackSchema = z.object({
     .max(2000, 'Summary must be 2000 characters or less'),
 });
 
+export const scoreOverrideSchema = z.object({
+  finalScore: z.number()
+    .min(0, 'Score must be at least 0')
+    .max(100, 'Score must be at most 100'),
+  reason: z.string().max(500).optional(),
+});
+
