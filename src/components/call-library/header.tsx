@@ -6,7 +6,7 @@ export function CallLibraryHeader() {
 
   const navItems = [
     { label: "Call Library", to: "/calls" },
-    { label: "Team", to: "/teams" },
+    { label: "Team", to: "/team" },
     { label: "Companies", to: "/companies" },
     { label: "Analytics", to: "/analytics" },
   ];
@@ -23,8 +23,7 @@ export function CallLibraryHeader() {
               location.pathname === item.to ||
               (item.to === "/calls" &&
                 location.pathname.startsWith("/calls")) ||
-              (item.to === "/teams" &&
-                location.pathname.startsWith("/teams")) ||
+              (item.to === "/team" && location.pathname.startsWith("/team")) ||
               (item.to === "/companies" &&
                 location.pathname.startsWith("/companies")) ||
               (item.to === "/analytics" &&

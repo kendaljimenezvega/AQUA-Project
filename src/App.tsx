@@ -7,8 +7,8 @@ import { AgentList } from "./features/agents/components/AgentList";
 import { CompanyList } from "./features/companies/components/CompanyList";
 import { CompaniesPage } from "./components/companies-page";
 import { ProjectList } from "./features/projects/components/ProjectList";
-import { TeamList } from "./features/teams/components/TeamList";
 import { TeamPage } from "./features/teams/components/TeamPage";
+import { TeamMemberDetail } from "./features/teams/components/TeamMemberDetail";
 import { AnalyticsPage } from "./features/analytics/components/AnalyticsPage";
 import { UserList } from "./features/users/components/UserList";
 import { Intro } from "./features/intro/components/Intro";
@@ -47,15 +47,17 @@ function App() {
             <Route path="agents" element={<AgentList />} />
             <Route path="companies" element={<CompanyList />} />
             <Route path="projects" element={<ProjectList />} />
-            <Route path="teams" element={<TeamList />} />
             <Route path="users" element={<UserList />} />
           </Route>
           <Route path="/calls" element={<ProtectedCallLibraryLayout />}>
             <Route index element={<CallLibrary />} />
             <Route path=":id" element={<CallDetail />} />
           </Route>
-          <Route path="/teams" element={<ProtectedCallLibraryLayout />}>
+          <Route path="/team" element={<ProtectedCallLibraryLayout />}>
             <Route index element={<TeamPage />} />
+          </Route>
+          <Route path="/team-member" element={<ProtectedCallLibraryLayout />}>
+            <Route path=":id" element={<TeamMemberDetail />} />
           </Route>
           <Route path="/companies" element={<ProtectedCallLibraryLayout />}>
             <Route index element={<CompaniesPage />} />
