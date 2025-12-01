@@ -145,6 +145,33 @@ export class JsonServerClient {
     }
   }
 
+  /**
+   * Create a new company
+   */
+  async createCompany(company: Company): Promise<Company> {
+    try {
+      const response = await this.client.post<Company>('/Companies', company);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to create company: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Delete a company by ID
+   */
+  async deleteCompany(id: string): Promise<void> {
+    try {
+      await this.client.delete(`/Companies/${id}`);
+    } catch (error) {
+      throw new Error(
+        `Failed to delete company ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
   // ============================================================================
   // Projects
   // ============================================================================
@@ -173,6 +200,33 @@ export class JsonServerClient {
     } catch (error) {
       throw new Error(
         `Failed to retrieve project ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Create a new project
+   */
+  async createProject(project: Project): Promise<Project> {
+    try {
+      const response = await this.client.post<Project>('/Projects', project);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to create project: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Delete a project by ID
+   */
+  async deleteProject(id: string): Promise<void> {
+    try {
+      await this.client.delete(`/Projects/${id}`);
+    } catch (error) {
+      throw new Error(
+        `Failed to delete project ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
       );
     }
   }
@@ -209,6 +263,33 @@ export class JsonServerClient {
     }
   }
 
+  /**
+   * Create a new team
+   */
+  async createTeam(team: Team): Promise<Team> {
+    try {
+      const response = await this.client.post<Team>('/Teams', team);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to create team: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Delete a team by ID
+   */
+  async deleteTeam(id: string): Promise<void> {
+    try {
+      await this.client.delete(`/Teams/${id}`);
+    } catch (error) {
+      throw new Error(
+        `Failed to delete team ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
   // ============================================================================
   // Agents
   // ============================================================================
@@ -237,6 +318,33 @@ export class JsonServerClient {
     } catch (error) {
       throw new Error(
         `Failed to retrieve agent ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Create a new agent
+   */
+  async createAgent(agent: Agent): Promise<Agent> {
+    try {
+      const response = await this.client.post<Agent>('/Agents', agent);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to create agent: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Delete an agent by ID
+   */
+  async deleteAgent(id: string): Promise<void> {
+    try {
+      await this.client.delete(`/Agents/${id}`);
+    } catch (error) {
+      throw new Error(
+        `Failed to delete agent ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
       );
     }
   }

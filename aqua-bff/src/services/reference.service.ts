@@ -62,6 +62,19 @@ class ReferenceCache {
 const cache = new ReferenceCache();
 
 /**
+ * Clear cache for a specific key or all cache
+ */
+export function clearCache(key?: string): void {
+  if (key) {
+    // Note: ReferenceCache doesn't have delete by key, so we'll need to add it
+    // For now, we'll clear all cache when a key is specified
+    cache.clear();
+  } else {
+    cache.clear();
+  }
+}
+
+/**
  * Transform array response to standardized format
  */
 function transformResponse<T>(

@@ -8,6 +8,7 @@ import callsRoutes from './routes/calls.routes';
 import uploadsRoutes from './routes/uploads.routes';
 import authRoutes from './routes/auth.routes';
 import statisticsRoutes from './routes/statistics.routes';
+import adminRoutes from './routes/admin.routes';
 import { extractRoleContext } from './middleware/role.middleware';
 
 export function createApp(): Express {
@@ -40,6 +41,7 @@ export function createApp(): Express {
   app.use('/', uploadsRoutes);
   app.use('/', authRoutes);
   app.use('/', statisticsRoutes);
+  app.use('/', adminRoutes);
 
   // 404 handler
   app.use((_req, res) => {
