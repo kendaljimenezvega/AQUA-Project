@@ -4,3 +4,6 @@ export interface HealthResponse {
   version: string;
 }
 
+// Export all API types
+export * from './api.types';
+

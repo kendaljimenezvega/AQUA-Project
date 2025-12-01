@@ -1,0 +1,409 @@
+/**
+ * Client for JSON Server
+ * Handles all data endpoints: calls, companies, teams, projects, agents, roles, users, profiles, callSummary, configurations, notifications
+ */
+
+import { AxiosInstance } from 'axios';
+import { createBaseClient, ClientConfig } from './base.client';
+import { getConfig } from '../config';
+import type {
+  CallsResponse,
+  Call,
+  CallFilters,
+  CallSummaryResponse,
+  CompaniesResponse,
+  Company,
+  ProjectsResponse,
+  Project,
+  TeamsResponse,
+  Team,
+  AgentsResponse,
+  Agent,
+  RolesResponse,
+  Role,
+  UsersResponse,
+  User,
+  ProfilesResponse,
+  Profile,
+  NotificationsResponse,
+  Notification,
+  ConfigurationsResponse,
+  Configuration,
+} from '../types/api.types';
+
+export class JsonServerClient {
+  private client: AxiosInstance;
+
+  constructor(config?: Partial<ClientConfig>) {
+    const appConfig = getConfig();
+    const baseConfig: ClientConfig = {
+      baseURL: config?.baseURL || appConfig.JSON_SERVER_URL,
+      timeout: config?.timeout || appConfig.API_TIMEOUT,
+      ...config,
+    };
+
+    this.client = createBaseClient(baseConfig);
+  }
+
+  /**
+   * Build query string from filters object
+   */
+  private buildQueryString(params: Record<string, unknown>): string {
+    const searchParams = new URLSearchParams();
+
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== null && value !== undefined && value !== '') {
+        searchParams.append(key, String(value));
+      }
+    });
+
+    const queryString = searchParams.toString();
+    return queryString ? `?${queryString}` : '';
+  }
+
+  // ============================================================================
+  // Calls
+  // ============================================================================
+
+  /**
+   * Get calls with optional filters
+   */
+  async getCalls(filters?: CallFilters): Promise<CallsResponse> {
+    try {
+      const queryString = filters ? this.buildQueryString(filters as Record<string, unknown>) : '';
+      const response = await this.client.get<CallsResponse>(`/Calls${queryString}`);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to retrieve calls: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Get a single call by ID
+   */
+  async getCallById(id: string): Promise<Call> {
+    try {
+      const response = await this.client.get<Call>(`/Calls/${id}`);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to retrieve call ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  // ============================================================================
+  // Call Summary
+  // ============================================================================
+
+  /**
+   * Get call summaries with optional filters
+   */
+  async getCallSummary(filters?: CallFilters): Promise<CallSummaryResponse> {
+    try {
+      const queryString = filters ? this.buildQueryString(filters as Record<string, unknown>) : '';
+      const response = await this.client.get<CallSummaryResponse>(`/CallSummary${queryString}`);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to retrieve call summaries: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  // ============================================================================
+  // Companies
+  // ============================================================================
+
+  /**
+   * Get all companies
+   */
+  async getCompanies(): Promise<CompaniesResponse> {
+    try {
+      const response = await this.client.get<CompaniesResponse>('/Companies');
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to retrieve companies: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Get a single company by ID
+   */
+  async getCompanyById(id: string): Promise<Company> {
+    try {
+      const response = await this.client.get<Company>(`/Companies/${id}`);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to retrieve company ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  // ============================================================================
+  // Projects
+  // ============================================================================
+
+  /**
+   * Get all projects
+   */
+  async getProjects(): Promise<ProjectsResponse> {
+    try {
+      const response = await this.client.get<ProjectsResponse>('/Projects');
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to retrieve projects: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Get a single project by ID
+   */
+  async getProjectById(id: string): Promise<Project> {
+    try {
+      const response = await this.client.get<Project>(`/Projects/${id}`);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to retrieve project ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  // ============================================================================
+  // Teams
+  // ============================================================================
+
+  /**
+   * Get all teams
+   */
+  async getTeams(): Promise<TeamsResponse> {
+    try {
+      const response = await this.client.get<TeamsResponse>('/Teams');
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to retrieve teams: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Get a single team by ID
+   */
+  async getTeamById(id: string): Promise<Team> {
+    try {
+      const response = await this.client.get<Team>(`/Teams/${id}`);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to retrieve team ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  // ============================================================================
+  // Agents
+  // ============================================================================
+
+  /**
+   * Get all agents
+   */
+  async getAgents(): Promise<AgentsResponse> {
+    try {
+      const response = await this.client.get<AgentsResponse>('/Agents');
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to retrieve agents: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Get a single agent by ID
+   */
+  async getAgentById(id: string): Promise<Agent> {
+    try {
+      const response = await this.client.get<Agent>(`/Agents/${id}`);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to retrieve agent ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  // ============================================================================
+  // Roles
+  // ============================================================================
+
+  /**
+   * Get all roles
+   */
+  async getRoles(): Promise<RolesResponse> {
+    try {
+      const response = await this.client.get<RolesResponse>('/Roles');
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to retrieve roles: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Get a single role by ID
+   */
+  async getRoleById(id: string): Promise<Role> {
+    try {
+      const response = await this.client.get<Role>(`/Roles/${id}`);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to retrieve role ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  // ============================================================================
+  // Users
+  // ============================================================================
+
+  /**
+   * Get all users
+   */
+  async getUsers(): Promise<UsersResponse> {
+    try {
+      const response = await this.client.get<UsersResponse>('/Users');
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to retrieve users: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Get a single user by ID
+   */
+  async getUserById(id: string): Promise<User> {
+    try {
+      const response = await this.client.get<User>(`/Users/${id}`);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to retrieve user ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  // ============================================================================
+  // Profiles
+  // ============================================================================
+
+  /**
+   * Get all profiles
+   */
+  async getProfiles(): Promise<ProfilesResponse> {
+    try {
+      const response = await this.client.get<ProfilesResponse>('/Profiles');
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to retrieve profiles: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Get a single profile by ID
+   */
+  async getProfileById(id: string): Promise<Profile> {
+    try {
+      const response = await this.client.get<Profile>(`/Profiles/${id}`);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to retrieve profile ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  // ============================================================================
+  // Notifications
+  // ============================================================================
+
+  /**
+   * Get all notifications
+   */
+  async getNotifications(): Promise<NotificationsResponse> {
+    try {
+      const response = await this.client.get<NotificationsResponse>('/Notifications');
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to retrieve notifications: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Get a single notification by ID
+   */
+  async getNotificationById(id: string): Promise<Notification> {
+    try {
+      const response = await this.client.get<Notification>(`/Notifications/${id}`);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to retrieve notification ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  // ============================================================================
+  // Configurations
+  // ============================================================================
+
+  /**
+   * Get all configurations
+   */
+  async getConfigurations(): Promise<ConfigurationsResponse> {
+    try {
+      const response = await this.client.get<ConfigurationsResponse>('/Configurations');
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to retrieve configurations: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Get a single configuration by ID
+   */
+  async getConfigurationById(id: string): Promise<Configuration> {
+    try {
+      const response = await this.client.get<Configuration>(`/Configurations/${id}`);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to retrieve configuration ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+}
+
+/**
+ * Default instance using config from environment
+ */
+export const jsonServerClient = new JsonServerClient();
+
