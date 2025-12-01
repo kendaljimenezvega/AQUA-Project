@@ -1,0 +1,43 @@
+import express, { Express } from 'express';
+import cors from 'cors';
+import pinoHttp from 'pino-http';
+import { logger } from './utils/logger';
+import healthRoutes from './routes/health.routes';
+
+export function createApp(): Express {
+  const app = express();
+
+  // CORS middleware - allow all origins for hackathon
+  app.use(cors());
+
+  // Body parser middleware
+  app.use(express.json());
+  app.use(express.urlencoded({ extended: true }));
+
+  // HTTP logging middleware
+  app.use(
+    pinoHttp({
+      logger,
+      autoLogging: {
+        ignore: (req) => req.url === '/health',
+      },
+    })
+  );
+
+  // Routes
+  app.use('/', healthRoutes);
+
+  // 404 handler
+  app.use((_req, res) => {
+    res.status(404).json({ error: 'Not found' });
+  });
+
+  // Error handler
+  app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    logger.error({ err }, 'Unhandled error');
+    res.status(500).json({ error: 'Internal server error' });
+  });
+
+  return app;
+}
+

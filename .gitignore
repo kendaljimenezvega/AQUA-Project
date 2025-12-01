@@ -76,3 +76,9 @@ temp/
 
 
 act/
+
+# BFF
+aqua-bff/node_modules
+aqua-bff/dist
+aqua-bff/.env
+aqua-bff/*.log
