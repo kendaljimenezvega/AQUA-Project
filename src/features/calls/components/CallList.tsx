@@ -1,24 +1,24 @@
-import { useCalls } from '../hooks/useCalls'
-import { CallCard } from './CallCard'
-import { CallFilters } from './CallFilters'
-import { PageHeader } from '@/components/common/PageHeader'
-import { LoadingSpinner } from '@/components/common/LoadingSpinner'
-import { EmptyState } from '@/components/common/EmptyState'
-import { Button } from '@/components/ui/button'
-import { CallLibraryHeader } from '@/components/call-library'
+import { useCalls } from "../hooks/useCalls";
+import { CallCard } from "./CallCard";
+import { CallFilters } from "./CallFilters";
+import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { EmptyState } from "@/components/common/EmptyState";
+import { Button } from "@/components/ui/button";
+import { CallLibraryHeader } from "@/components/call-library";
 
 export function CallList() {
-  const { calls, loading, error } = useCalls()
+  const { calls, loading, error } = useCalls();
 
   // Ensure calls is always an array
-  const callsArray = Array.isArray(calls) ? calls : []
+  const callsArray = Array.isArray(calls) ? calls : [];
 
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <LoadingSpinner size="lg" />
       </div>
-    )
+    );
   }
 
   if (error) {
@@ -29,7 +29,7 @@ export function CallList() {
           <Button onClick={() => window.location.reload()}>Retry</Button>
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -48,11 +48,13 @@ export function CallList() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {callsArray.map((call) => (
-            <CallCard key={call.id} call={call as unknown as import('@/types').Call} />
+            <CallCard
+              key={call.id}
+              call={call as unknown as import("@/types").Call}
+            />
           ))}
         </div>
       )}
     </div>
-  )
+  );
 }
-

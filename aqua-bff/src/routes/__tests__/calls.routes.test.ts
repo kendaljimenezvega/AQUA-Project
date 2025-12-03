@@ -2,23 +2,26 @@
  * Tests for Calls Routes
  */
 
+import { describe, it, expect, beforeEach, vi, type MockedFunction } from 'vitest';
 import request from "supertest";
 import { createApp } from "../../app";
 import * as callsService from "../../services/calls.service";
 import type { CallDetailsResponse } from "../../types/calls.types";
 
 // Mock the calls service
-jest.mock("../../services/calls.service", () => ({
-  getCallDetails: jest.fn(),
+vi.mock("../../services/calls.service", () => ({
+  getCallDetails: vi.fn(),
 }));
 
-const mockCallsService = callsService as jest.Mocked<typeof callsService>;
+const mockCallsService = callsService as {
+  getCallDetails: MockedFunction<typeof callsService.getCallDetails>;
+};
 
 describe("Calls Routes", () => {
   const app = createApp();
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe("GET /api/v1/calls/:callId", () => {
@@ -77,7 +80,7 @@ describe("Calls Routes", () => {
     it("should return 404 when call is not found", async () => {
       const { NotFoundError } = require('../../utils/errors');
       mockCallsService.getCallDetails.mockRejectedValue(
-        new NotFoundError("Call with callId call-123 not found")
+        new NotFoundError("Call with ID call-123 not found")
       );
 
       const response = await request(app)

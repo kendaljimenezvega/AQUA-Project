@@ -39,6 +39,20 @@ export default defineConfig({
         'dist/',
       ],
     },
+    // Use node environment for backend tests
+    environmentMatchGlobs: [
+      ['aqua-bff/**', 'node'],
+    ],
+    // Handle CommonJS modules for backend tests
+    server: {
+      deps: {
+        inline: ['pino', 'pino-http', 'supertest', 'uuid'],
+      },
+    },
+  },
+  // Optimize dependencies for Node.js modules
+  optimizeDeps: {
+    exclude: ['pino', 'pino-http', 'supertest'],
   },
 })
 

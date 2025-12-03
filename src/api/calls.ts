@@ -1,7 +1,12 @@
-import { apiClient } from './client'
-import { endpoints } from './endpoints'
-import { buildQueryString } from '@/lib/api-helpers'
-import type { Call, CallFilters, CallListItem, CallsListResponse } from '@/types'
+import { apiClient } from "./client";
+import { endpoints } from "./endpoints";
+import { buildQueryString } from "@/lib/api-helpers";
+import type {
+  Call,
+  CallFilters,
+  CallListItem,
+  CallsListResponse,
+} from "@/types";
 
 /**
  * Get calls with optional filters from BFF
@@ -9,32 +14,189 @@ import type { Call, CallFilters, CallListItem, CallsListResponse } from '@/types
  */
 export async function getCalls(filters?: CallFilters): Promise<CallListItem[]> {
   // Build query params matching BFF expectations (OpenAPI convention)
-  const params: Record<string, string | number> = {}
+  const params: Record<string, string | number> = {};
 
-  if (filters?.companyId) params.companyId = filters.companyId
-  if (filters?.projectId) params.projectId = filters.projectId
-  if (filters?.agentId) params.agentId = filters.agentId
-  if (filters?.date_from) params.dateFrom = filters.date_from
-  if (filters?.date_to) params.dateTo = filters.date_to
-  if (filters?.flagged) params.flagged = filters.flagged
-  if (filters?.page) params.page = filters.page
-  if (filters?.page_size) params.pageSize = filters.page_size
+  if (filters?.companyId) params.companyId = filters.companyId;
+  if (filters?.projectId) params.projectId = filters.projectId;
+  if (filters?.agentId) params.agentId = filters.agentId;
+  if (filters?.date_from) params.dateFrom = filters.date_from;
+  if (filters?.date_to) params.dateTo = filters.date_to;
+  if (filters?.flagged) params.flagged = filters.flagged;
+  if (filters?.page) params.page = filters.page;
+  if (filters?.page_size) params.pageSize = filters.page_size;
 
-  const queryString = buildQueryString(params)
+  const queryString = buildQueryString(params);
 
   // Call BFF endpoint - response is wrapped in { data, meta }
-  const response = await apiClient.get<CallsListResponse>(`${endpoints.calls()}${queryString}`)
+  const response = await apiClient.get<CallsListResponse>(
+    `${endpoints.calls()}${queryString}`
+  );
 
   // Extract data from BFF response wrapper
-  return response.data.data
+  return response.data.data;
+}
+
+/**
+ * BFF CallDetailsResponse type (matches BFF response structure)
+ */
+interface CallDetailsResponse {
+  id: string;
+  transactionId: string;
+  callId: string;
+  status: "queued" | "processing" | "done" | "failed";
+  dateTime: string;
+  duration: number;
+  company: { id: string; name: string } | null;
+  project: { id: string; name: string } | null;
+  agent: { id: string; name: string; email?: string } | null;
+  summary: string;
+  scores: {
+    aiScore: number;
+    finalScore: number | null;
+    confidence: number;
+  };
+  flags: Array<{
+    code: string;
+    severity: "high" | "medium" | "low";
+    description: string;
+  }>;
+  transcripts: {
+    diarized: Array<{
+      speaker: "Customer" | "Agent";
+      text: string;
+      timestamp?: number;
+      turnIndex?: number;
+      sentiment?: "Positive" | "Negative" | "Neutral";
+    }>;
+    raw: string;
+  };
+  sentiment: {
+    summary: string;
+    sentiment: Array<{
+      speaker: "Customer" | "Agent";
+      averageScore: number;
+      trend: "improving" | "stable" | "declining";
+      evidences: Array<{
+        turnIndex: number;
+        quote: string;
+        score: number;
+        justification: string;
+      }>;
+    }>;
+  };
+  qcFeedback: {
+    summary: string | null;
+    lastUpdatedBy: string | null;
+    lastUpdatedAt: string | null;
+  };
+  audioUrl: string;
+}
+
+/**
+ * Map BFF CallDetailsResponse to frontend Call type
+ */
+function mapCallDetailsToCall(details: CallDetailsResponse): Call {
+  // Convert duration from seconds to "MM:SS" format
+  const minutes = Math.floor(details.duration / 60);
+  const seconds = details.duration % 60;
+  const durationFormatted = `${minutes.toString().padStart(2, "0")}:${seconds
+    .toString()
+    .padStart(2, "0")}`;
+
+  // Map flags to anomaly
+  const hasHighSeverity = details.flags.some((f) => f.severity === "high");
+  const hasMediumSeverity = details.flags.some((f) => f.severity === "medium");
+  const anomalyFlag = hasHighSeverity
+    ? "Red"
+    : hasMediumSeverity
+    ? "Yellow"
+    : "Green";
+  const anomalyJustification = details.flags.map((f) => f.description);
+
+  // Build baseCallDetails from company/project
+  const baseCallDetails = [
+    { name: "Company", value: details.company?.name || null },
+    { name: "Project", value: details.project?.name || null },
+    { name: "Duration", value: durationFormatted },
+  ];
+
+  // Map scores to scoreCard structure
+  // Note: BFF doesn't return full scoreCard, so we create a minimal structure
+  const scoreCard = {
+    groups: [] as Array<{
+      groupId: number;
+      groupName: string;
+      questions: Array<{
+        id: number;
+        text: string;
+        score: number;
+        maxPoint: number;
+        evidences: Array<{
+          speaker: "Customer" | "Agent";
+          turnIndex: number;
+          quote: string;
+        }>;
+        justification: string;
+        tag: string;
+        result: "Pass" | "Fail";
+      }>;
+    }>,
+  };
+
+  return {
+    id: details.id,
+    transactionId: details.transactionId,
+    callId: details.callId,
+    companyId: details.company?.id ? parseInt(details.company.id) : 0,
+    projectId: details.project?.id ? parseInt(details.project.id) : 0,
+    agentName: details.agent?.name || "",
+    audio: details.audioUrl || null,
+    audioName: `${details.callId}.mp3`, // Default audio name
+    audioSize: 0, // Not available from BFF
+    fileExtension: "mp3", // Default
+    transcription: {
+      transcriptionText: details.transcripts.raw || "",
+      diarization: details.transcripts.diarized.map(
+        (
+          item: {
+            speaker: "Customer" | "Agent";
+            text: string;
+            turnIndex?: number;
+            sentiment?: "Positive" | "Negative" | "Neutral";
+          },
+          index: number
+        ) => ({
+          turnIndex: item.turnIndex ?? index,
+          speaker: item.speaker,
+          text: item.text,
+          sentiment: item.sentiment || "Neutral",
+        })
+      ),
+    },
+    processState: details.status,
+    processDate: details.dateTime,
+    baseCallDetails,
+    scoreCard,
+    sentimentAnalisys: {
+      summary: details.sentiment.summary || "",
+      sentiment: details.sentiment.sentiment || [],
+    },
+    anomaly: {
+      flag: anomalyFlag,
+      justification: anomalyJustification,
+    },
+  };
 }
 
 /**
  * Get a single call by ID
+ * BFF returns { data: CallDetailsResponse }
  */
 export async function getCallById(id: string): Promise<Call> {
-  const response = await apiClient.get<Call>(`${endpoints.calls()}/${id}`)
-  return response.data
+  const response = await apiClient.get<{ data: CallDetailsResponse }>(
+    `${endpoints.calls()}/${id}`
+  );
+  return mapCallDetailsToCall(response.data.data);
 }
 
 /**
@@ -42,15 +204,16 @@ export async function getCallById(id: string): Promise<Call> {
  * Note: This function may not work correctly with BFF as transactionId filtering
  * may not be supported. Consider using getCallById with callId instead.
  */
-export async function getCallByTransactionId(transactionId: string): Promise<Call | null> {
+export async function getCallByTransactionId(
+  transactionId: string
+): Promise<Call | null> {
   // BFF doesn't support transactionId filter directly
   // This would need to be implemented in BFF or use a different approach
-  const calls = await getCalls()
-  const found = calls.find(call => call.transactionId === transactionId)
-  if (!found) return null
-  
+  const calls = await getCalls();
+  const found = calls.find((call) => call.transactionId === transactionId);
+  if (!found) return null;
+
   // CallListItem doesn't match Call type, need to fetch full call details
   // For now, return null as this endpoint needs BFF support
-  return null
+  return null;
 }
-

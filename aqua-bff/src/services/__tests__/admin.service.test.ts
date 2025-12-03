@@ -2,41 +2,57 @@
  * Tests for Admin Service
  */
 
+import { describe, it, expect, beforeEach, vi, type MockedFunction } from 'vitest';
 import { adminService, ConflictError } from '../admin.service';
 import { jsonServerClient } from '../../clients/json-server.client';
 import { clearCache } from '../reference.service';
 import type { Company, Team, Project, Agent, CallSummary } from '../../types/api.types';
 
 // Mock the clients and services
-jest.mock('../../clients/json-server.client', () => ({
+vi.mock('../../clients/json-server.client', () => ({
   jsonServerClient: {
-    getCompanies: jest.fn(),
-    createCompany: jest.fn(),
-    deleteCompany: jest.fn(),
-    getTeams: jest.fn(),
-    createTeam: jest.fn(),
-    deleteTeam: jest.fn(),
-    getProjects: jest.fn(),
-    createProject: jest.fn(),
-    deleteProject: jest.fn(),
-    getAgents: jest.fn(),
-    createAgent: jest.fn(),
-    deleteAgent: jest.fn(),
-    getAgentById: jest.fn(),
-    getCallSummary: jest.fn(),
+    getCompanies: vi.fn(),
+    createCompany: vi.fn(),
+    deleteCompany: vi.fn(),
+    getTeams: vi.fn(),
+    createTeam: vi.fn(),
+    deleteTeam: vi.fn(),
+    getProjects: vi.fn(),
+    createProject: vi.fn(),
+    deleteProject: vi.fn(),
+    getAgents: vi.fn(),
+    createAgent: vi.fn(),
+    deleteAgent: vi.fn(),
+    getAgentById: vi.fn(),
+    getCallSummary: vi.fn(),
   },
 }));
 
-jest.mock('../reference.service', () => ({
-  clearCache: jest.fn(),
+vi.mock('../reference.service', () => ({
+  clearCache: vi.fn(),
 }));
 
-const mockJsonServerClient = jsonServerClient as jest.Mocked<typeof jsonServerClient>;
-const mockClearCache = clearCache as jest.MockedFunction<typeof clearCache>;
+const mockJsonServerClient = jsonServerClient as {
+  getCompanies: MockedFunction<typeof jsonServerClient.getCompanies>;
+  createCompany: MockedFunction<typeof jsonServerClient.createCompany>;
+  deleteCompany: MockedFunction<typeof jsonServerClient.deleteCompany>;
+  getTeams: MockedFunction<typeof jsonServerClient.getTeams>;
+  createTeam: MockedFunction<typeof jsonServerClient.createTeam>;
+  deleteTeam: MockedFunction<typeof jsonServerClient.deleteTeam>;
+  getProjects: MockedFunction<typeof jsonServerClient.getProjects>;
+  createProject: MockedFunction<typeof jsonServerClient.createProject>;
+  deleteProject: MockedFunction<typeof jsonServerClient.deleteProject>;
+  getAgents: MockedFunction<typeof jsonServerClient.getAgents>;
+  createAgent: MockedFunction<typeof jsonServerClient.createAgent>;
+  deleteAgent: MockedFunction<typeof jsonServerClient.deleteAgent>;
+  getAgentById: MockedFunction<typeof jsonServerClient.getAgentById>;
+  getCallSummary: MockedFunction<typeof jsonServerClient.getCallSummary>;
+};
+const mockClearCache = clearCache as MockedFunction<typeof clearCache>;
 
 describe('Admin Service', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('Companies', () => {

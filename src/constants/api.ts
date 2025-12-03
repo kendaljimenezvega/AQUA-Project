@@ -3,22 +3,21 @@
  */
 export const API_ENDPOINTS = {
   // BFF endpoints (port 3002)
-  CALLS: '/api/v1/calls',
-  CALL_SUMMARY: '/CallSummary', // TODO: Update to BFF endpoint when available
-  COMPANIES: '/api/v1/companies',
-  PROJECTS: '/api/v1/projects',
-  TEAMS: '/api/v1/teams',
-  ROLES: '/api/v1/roles',
-  USERS: '/Users', // TODO: Update to BFF endpoint when available
-  AGENTS: '/api/v1/agents',
-  PROFILES: '/Profiles', // TODO: Update to BFF endpoint when available
-  NOTIFICATIONS: '/Notifications', // TODO: Update to BFF endpoint when available
-  CONFIGURATIONS: '/Configurations', // TODO: Update to BFF endpoint when available
+  CALLS: "/api/v1/calls",
+  CALL_SUMMARY: "/CallSummary", // TODO: Update to BFF endpoint when available
+  COMPANIES: "/api/v1/companies",
+  PROJECTS: "/api/v1/projects",
+  TEAMS: "/api/v1/teams",
+  ROLES: "/api/v1/roles",
+  USERS: "/Users", // TODO: Update to BFF endpoint when available
+  AGENTS: "/api/v1/agents",
+  PROFILES: "/Profiles", // TODO: Update to BFF endpoint when available
+  NOTIFICATIONS: "/Notifications", // TODO: Update to BFF endpoint when available
+  CONFIGURATIONS: "/Configurations", // TODO: Update to BFF endpoint when available
 
   // BFF upload endpoints (port 3002)
-  UPLOADS: '/api/v1/uploads',
+  UPLOADS: "/api/v1/uploads",
   // .NET API endpoints (port 8080) - legacy, use UPLOADS for BFF
-  INGEST_AUDIO: '/IngestAudio',
-  AUDIOS: '/Audios',
-} as const
-
+  INGEST_AUDIO: "/IngestAudio",
+  AUDIOS: "/Audios",
+} as const;

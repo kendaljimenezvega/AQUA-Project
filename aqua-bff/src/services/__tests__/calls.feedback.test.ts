@@ -2,25 +2,30 @@
  * Tests for Calls Service - QC Feedback
  */
 
+import { describe, it, expect, beforeEach, vi, type MockedFunction } from 'vitest';
 import { saveQCFeedback } from '../calls.service';
 import { jsonServerClient } from '../../clients/json-server.client';
 import { WriteNotSupportedError, NotFoundError } from '../../utils/errors';
 import type { Call, CallSummary } from '../../types/api.types';
 
 // Mock the clients
-jest.mock('../../clients/json-server.client', () => ({
+vi.mock('../../clients/json-server.client', () => ({
   jsonServerClient: {
-    getCalls: jest.fn(),
-    getCallSummary: jest.fn(),
-    patchCall: jest.fn(),
+    getCalls: vi.fn(),
+    getCallSummary: vi.fn(),
+    patchCall: vi.fn(),
   },
 }));
 
-const mockJsonServerClient = jsonServerClient as jest.Mocked<typeof jsonServerClient>;
+const mockJsonServerClient = jsonServerClient as {
+  getCalls: MockedFunction<typeof jsonServerClient.getCalls>;
+  getCallSummary: MockedFunction<typeof jsonServerClient.getCallSummary>;
+  patchCall: MockedFunction<typeof jsonServerClient.patchCall>;
+};
 
 describe('Calls Service - QC Feedback', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   const mockCall: Call = {

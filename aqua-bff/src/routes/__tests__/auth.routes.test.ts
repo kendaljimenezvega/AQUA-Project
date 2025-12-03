@@ -2,18 +2,19 @@
  * Tests for Auth Routes
  */
 
+import { describe, it, expect, beforeEach, vi, type MockedFunction } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../../app';
 import { authService, NotFoundError, ForbiddenError } from '../../services/auth.service';
 import type { Session, RoleInfo, UserProfile } from '../../types/auth.types';
 
 // Mock the auth service
-jest.mock('../../services/auth.service', () => ({
+vi.mock('../../services/auth.service', () => ({
   authService: {
-    getAvailableRoles: jest.fn(),
-    selectRole: jest.fn(),
-    getProfile: jest.fn(),
-    getUsers: jest.fn(),
+    getAvailableRoles: vi.fn(),
+    selectRole: vi.fn(),
+    getProfile: vi.fn(),
+    getUsers: vi.fn(),
   },
   NotFoundError: class NotFoundError extends Error {
     constructor(message: string) {
@@ -29,13 +30,18 @@ jest.mock('../../services/auth.service', () => ({
   },
 }));
 
-const mockAuthService = authService as jest.Mocked<typeof authService>;
+const mockAuthService = authService as {
+  getAvailableRoles: MockedFunction<typeof authService.getAvailableRoles>;
+  selectRole: MockedFunction<typeof authService.selectRole>;
+  getProfile: MockedFunction<typeof authService.getProfile>;
+  getUsers: MockedFunction<typeof authService.getUsers>;
+};
 
 describe('Auth Routes', () => {
   const app = createApp();
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('GET /api/v1/auth/roles', () => {

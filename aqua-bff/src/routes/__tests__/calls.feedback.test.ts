@@ -2,25 +2,32 @@
  * Tests for Calls Feedback Routes
  */
 
+import { describe, it, expect, beforeEach, vi, type MockedFunction } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../../app';
 import * as callsService from '../../services/calls.service';
 import type { QCFeedbackResult } from '../../services/calls.service';
 
 // Mock the calls service
-jest.mock('../../services/calls.service', () => ({
-  ...jest.requireActual('../../services/calls.service'),
-  saveQCFeedback: jest.fn(),
-  getCallDetails: jest.fn(),
-}));
+vi.mock('../../services/calls.service', async () => {
+  const actual = await vi.importActual('../../services/calls.service');
+  return {
+    ...actual,
+    saveQCFeedback: vi.fn(),
+    getCallDetails: vi.fn(),
+  };
+});
 
-const mockCallsService = callsService as jest.Mocked<typeof callsService>;
+const mockCallsService = callsService as {
+  saveQCFeedback: MockedFunction<typeof callsService.saveQCFeedback>;
+  getCallDetails: MockedFunction<typeof callsService.getCallDetails>;
+};
 
 describe('Calls Feedback Routes', () => {
   const app = createApp();
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   // Helper to set QC role headers

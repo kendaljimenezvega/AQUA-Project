@@ -1,6 +1,6 @@
-import axios, { AxiosInstance, AxiosError } from 'axios'
-import type { ApiError } from '@/types'
-import { getApiBaseUrl } from '@/lib/api-helpers'
+import axios, { AxiosInstance, AxiosError } from "axios";
+import type { ApiError } from "@/types";
+import { getApiBaseUrl } from "@/lib/api-helpers";
 
 /**
  * Create and configure Axios instance
@@ -8,11 +8,11 @@ import { getApiBaseUrl } from '@/lib/api-helpers'
 export const apiClient: AxiosInstance = axios.create({
   baseURL: getApiBaseUrl(),
   headers: {
-    'Content-Type': 'application/json',
-    Accept: 'application/json',
+    "Content-Type": "application/json",
+    Accept: "application/json",
   },
   timeout: 15000, // Increased timeout for BFF
-})
+});
 
 /**
  * Request interceptor
@@ -20,12 +20,12 @@ export const apiClient: AxiosInstance = axios.create({
 apiClient.interceptors.request.use(
   (config) => {
     // Add any auth tokens or headers here if needed
-    return config
+    return config;
   },
   (error) => {
-    return Promise.reject(error)
+    return Promise.reject(error);
   }
-)
+);
 
 /**
  * Response interceptor for error handling
@@ -34,34 +34,61 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
     // Handle BFF error format: { error: { code, message }, requestId }
-    if (error.response?.data && typeof error.response.data === 'object' && 'error' in error.response.data) {
-      const bffError = (error.response.data as { error: { code?: string; message?: string } }).error
+    if (
+      error.response?.data &&
+      typeof error.response.data === "object" &&
+      "error" in error.response.data
+    ) {
+      const bffError = (
+        error.response.data as { error: { code?: string; message?: string } }
+      ).error;
       const apiError: ApiError = {
-        message: bffError.message || error.message || 'An unexpected error occurred',
+        message:
+          bffError.message || error.message || "An unexpected error occurred",
         code: bffError.code || error.code,
         details: error.response.data,
-      }
-      return Promise.reject(apiError)
+      };
+      return Promise.reject(apiError);
     }
 
-    // Handle 404 Not Found
+    // Handle 404 Not Found - check if it's a BFF error response first
     if (error.response?.status === 404) {
+      // Check if response has BFF error format
+      if (
+        error.response.data &&
+        typeof error.response.data === "object" &&
+        "error" in error.response.data
+      ) {
+        const bffError = (
+          error.response.data as { error: { code?: string; message?: string } }
+        ).error;
+        const apiError: ApiError = {
+          message: bffError.message || "Resource not found",
+          code: bffError.code || "NOT_FOUND",
+          details: error.response.data,
+        };
+        return Promise.reject(apiError);
+      }
+
+      // Generic 404 for endpoint not found
       const apiError: ApiError = {
-        message: `Endpoint not found: ${error.config?.url || 'Unknown endpoint'}. Please check if the BFF service is running and the route is correct.`,
+        message: `Endpoint not found: ${
+          error.config?.url || "Unknown endpoint"
+        }. Please check if the BFF service is running and the route is correct.`,
         code: error.code,
         details: error.response?.data,
-      }
-      return Promise.reject(apiError)
+      };
+      return Promise.reject(apiError);
     }
 
     const apiError: ApiError = {
-      message: error.message || 'An unexpected error occurred',
+      message: error.message || "An unexpected error occurred",
       code: error.code,
       details: error.response?.data,
-    }
-    return Promise.reject(apiError)
+    };
+    return Promise.reject(apiError);
   }
-)
+);
 
 /**
  * Helper function to handle API errors
@@ -69,87 +96,135 @@ apiClient.interceptors.response.use(
 export function handleApiError(error: unknown): ApiError {
   if (axios.isAxiosError(error)) {
     // Network error (connection refused, timeout, etc.)
-    if (error.code === 'ECONNREFUSED' || error.code === 'ERR_NETWORK') {
+    if (error.code === "ECONNREFUSED" || error.code === "ERR_NETWORK") {
       return {
-        message: 'Unable to connect to server. Please ensure the BFF service is running on port 3002.',
+        message:
+          "Unable to connect to server. Please ensure the BFF service is running on port 3002.",
         code: error.code,
         details: error.response?.data,
-      }
+      };
     }
 
     // Timeout error
-    if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
+    if (error.code === "ECONNABORTED" || error.message.includes("timeout")) {
       return {
-        message: 'Request timed out. The server may be slow or unavailable.',
+        message: "Request timed out. The server may be slow or unavailable.",
         code: error.code,
         details: error.response?.data,
-      }
+      };
     }
 
-    // BFF error format
-    if (error.response?.data && typeof error.response.data === 'object') {
-      const data = error.response.data as any
-      if (data.error?.message) {
+    // BFF error format: { error: { code, message }, requestId? }
+    if (error.response?.data && typeof error.response.data === "object") {
+      const data = error.response.data as Record<string, unknown>;
+
+      // Check for BFF error format first
+      if (data.error && typeof data.error === "object" && data.error !== null) {
+        const errorObj = data.error as { code?: string; message?: string };
         return {
-          message: data.error.message,
-          code: data.error.code || error.code,
+          message: errorObj.message || "An error occurred",
+          code: errorObj.code || error.code,
           details: data,
-        }
+        };
       }
-      if (data.message) {
+
+      // Fallback to direct message property
+      if (typeof data.message === "string") {
         return {
           message: data.message,
           code: error.code,
           details: data,
-        }
+        };
       }
     }
 
     // HTTP error status
     if (error.response) {
-      const status = error.response.status
-      const statusText = error.response.statusText
-      const responseData = error.response.data as unknown
-      
-      // 404 Not Found
+      const status = error.response.status;
+      const statusText = error.response.statusText;
+      const responseData = error.response.data as unknown;
+
+      // 404 Not Found - check if it's a BFF error response first
       if (status === 404) {
+        // Check if response has BFF error format
+        if (
+          responseData &&
+          typeof responseData === "object" &&
+          "error" in responseData
+        ) {
+          const errorData = responseData as {
+            error?: { code?: string; message?: string };
+          };
+          if (errorData.error?.message) {
+            return {
+              message: errorData.error.message,
+              code: errorData.error.code || "NOT_FOUND",
+              details: responseData,
+            };
+          }
+        }
+
+        // Generic 404 for endpoint not found
         return {
-          message: `Endpoint not found: ${error.config?.url || 'Unknown endpoint'}. Please check if the BFF service is running and the route is correct.`,
+          message: `Endpoint not found: ${
+            error.config?.url || "Unknown endpoint"
+          }. Please check if the BFF service is running and the route is correct.`,
           code: error.code,
           details: responseData,
-        }
+        };
       }
-      
-      const errorMessage = (responseData && typeof responseData === 'object' && 'message' in responseData)
-        ? String((responseData as { message?: unknown }).message)
-        : 'Please try again later.'
-      
+
+      const errorMessage =
+        responseData &&
+        typeof responseData === "object" &&
+        "message" in responseData
+          ? String((responseData as { message?: unknown }).message)
+          : "Please try again later.";
+
       return {
         message: `Server error (${status} ${statusText}). ${errorMessage}`,
         code: error.code,
         details: responseData,
-      }
+      };
     }
 
     // Other axios errors
     return {
-      message: error.message || 'An error occurred while making the request',
+      message: error.message || "An error occurred while making the request",
       code: error.code || undefined,
       details: undefined,
-    }
+    };
   }
 
   if (error instanceof Error) {
     return {
       message: error.message,
-    }
+    };
   }
 
   // Log unexpected errors for debugging
-  console.error('Unexpected error type:', error)
-  return {
-    message: 'An unexpected error occurred. Please check the browser console for details.',
-    details: error,
-  }
-}
+  console.error("Unexpected error type:", error);
 
+  // Try to extract any useful information from the error
+  let errorMessage = "An unexpected error occurred";
+  if (error && typeof error === "object") {
+    // Check if error has a message property
+    if ("message" in error && typeof error.message === "string") {
+      errorMessage = error.message;
+    } else if (
+      "error" in error &&
+      typeof error.error === "object" &&
+      error.error !== null
+    ) {
+      const err = error.error as { message?: string };
+      if (err.message) {
+        errorMessage = err.message;
+      }
+    }
+  }
+
+  return {
+    message: errorMessage,
+    details: error,
+  };
+}

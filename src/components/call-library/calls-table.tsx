@@ -114,7 +114,10 @@ export function CallsTable() {
           <TableBody>
             {callsData.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={9} className="py-8 text-center text-muted-foreground">
+                <TableCell
+                  colSpan={9}
+                  className="py-8 text-center text-muted-foreground"
+                >
                   No calls found
                 </TableCell>
               </TableRow>
@@ -125,83 +128,83 @@ export function CallsTable() {
                   className={`hover:bg-transparent cursor-pointer ${
                     idx < callsData.length - 1 ? "border-b border-border" : ""
                   }`}
-                  onClick={() => handleRowClick(call.id)}
+                  onClick={() => handleRowClick(call.callId)}
                 >
-                <TableCell className="py-2 px-3">
-                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                    {call.id}
-                  </div>
-                </TableCell>
-                <TableCell className="py-2 px-3">
-                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                    {call.dateTime}
-                  </div>
-                </TableCell>
-                <TableCell className="py-2 px-3">
-                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                    {call.agent}
-                  </div>
-                </TableCell>
-                <TableCell className="py-2 px-3">
-                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                    {call.companyProject}
-                  </div>
-                </TableCell>
-                <TableCell className="py-2 px-3">
-                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                    {call.aiScore ?? "-"}
-                  </div>
-                </TableCell>
-                <TableCell className="py-2 px-3">
-                  <FlagBadge flag={call.flag} />
-                </TableCell>
-                <TableCell className="py-2 px-3">
-                  <SentimentBadge sentiment={call.sentiment} />
-                </TableCell>
-                <TableCell
-                  className="py-2 px-3"
-                  onClick={(e) => {
-                    if (!call.isOverridden) {
-                      e.stopPropagation();
-                      handleRowClick(call.id);
-                    }
-                  }}
-                >
-                  <FinalScoreCell call={call} />
-                </TableCell>
-                <TableCell
-                  className="py-2 px-3"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className="flex justify-center items-center">
-                    <svg
-                      className="w-6 h-6"
-                      width="24"
-                      height="24"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <path
-                        d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="text-muted-foreground"
-                      />
-                      <path
-                        d="M10 8L16 12L10 16V8Z"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="text-muted-foreground"
-                      />
-                    </svg>
-                  </div>
-                </TableCell>
-              </TableRow>
+                  <TableCell className="py-2 px-3">
+                    <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+                      {call.callId}
+                    </div>
+                  </TableCell>
+                  <TableCell className="py-2 px-3">
+                    <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+                      {call.dateTime}
+                    </div>
+                  </TableCell>
+                  <TableCell className="py-2 px-3">
+                    <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+                      {call.agent}
+                    </div>
+                  </TableCell>
+                  <TableCell className="py-2 px-3">
+                    <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+                      {call.companyProject}
+                    </div>
+                  </TableCell>
+                  <TableCell className="py-2 px-3">
+                    <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+                      {call.aiScore ?? "-"}
+                    </div>
+                  </TableCell>
+                  <TableCell className="py-2 px-3">
+                    <FlagBadge flag={call.flag} />
+                  </TableCell>
+                  <TableCell className="py-2 px-3">
+                    <SentimentBadge sentiment={call.sentiment} />
+                  </TableCell>
+                  <TableCell
+                    className="py-2 px-3"
+                    onClick={(e) => {
+                      if (!call.isOverridden) {
+                        e.stopPropagation();
+                        handleRowClick(call.callId);
+                      }
+                    }}
+                  >
+                    <FinalScoreCell call={call} />
+                  </TableCell>
+                  <TableCell
+                    className="py-2 px-3"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="flex justify-center items-center">
+                      <svg
+                        className="w-6 h-6"
+                        width="24"
+                        height="24"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <path
+                          d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="text-muted-foreground"
+                        />
+                        <path
+                          d="M10 8L16 12L10 16V8Z"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="text-muted-foreground"
+                        />
+                      </svg>
+                    </div>
+                  </TableCell>
+                </TableRow>
               ))
             )}
           </TableBody>

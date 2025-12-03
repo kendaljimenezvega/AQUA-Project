@@ -42,6 +42,8 @@ export interface DiarizedTranscript {
   speaker: 'Customer' | 'Agent';
   text: string;
   timestamp?: number;
+  turnIndex?: number;
+  sentiment?: 'Positive' | 'Negative' | 'Neutral';
 }
 
 export interface Transcripts {

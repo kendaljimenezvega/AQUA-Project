@@ -19,21 +19,22 @@ export function CallLibrary() {
 
   const handleUpload = async (
     files: File[],
-    metadata: { agentId: string | null; companyId: string | null; projectId: string | null }
+    metadata: {
+      agentId: string | null;
+      companyId: string | null;
+      projectId: string | null;
+    }
   ) => {
     // Validate metadata (should already be validated in modal, but double-check)
     if (!metadata.agentId || !metadata.companyId || !metadata.projectId) {
-      throw new Error('Metadata is required for upload')
+      throw new Error("Metadata is required for upload");
     }
 
-    await ingestAudio(
-      files,
-      {
-        agentId: metadata.agentId,
-        companyId: metadata.companyId,
-        projectId: metadata.projectId,
-      }
-    )
+    await ingestAudio(files, {
+      agentId: metadata.agentId,
+      companyId: metadata.companyId,
+      projectId: metadata.projectId,
+    });
   };
 
   return (
@@ -88,7 +89,10 @@ export function CallLibrary() {
       )}
 
       <div className="self-stretch text-muted-foreground font-inter text-sm font-normal leading-5">
-        Showing {meta?.count ?? calls.length} {meta?.count === 1 || (meta?.count === undefined && calls.length === 1) ? 'record' : 'records'}
+        Showing {meta?.count ?? calls.length}{" "}
+        {meta?.count === 1 || (meta?.count === undefined && calls.length === 1)
+          ? "record"
+          : "records"}
       </div>
 
       {loading ? (

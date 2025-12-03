@@ -2,25 +2,28 @@
  * Tests for Statistics Routes
  */
 
+import { describe, it, expect, beforeEach, vi, type MockedFunction } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../../app';
 import { statisticsService } from '../../services/statistics.service';
 import type { StatisticsResponse } from '../../types/statistics.types';
 
 // Mock the statistics service
-jest.mock('../../services/statistics.service', () => ({
+vi.mock('../../services/statistics.service', () => ({
   statisticsService: {
-    getStatistics: jest.fn(),
+    getStatistics: vi.fn(),
   },
 }));
 
-const mockStatisticsService = statisticsService as jest.Mocked<typeof statisticsService>;
+const mockStatisticsService = statisticsService as {
+  getStatistics: MockedFunction<typeof statisticsService.getStatistics>;
+};
 
 describe('Statistics Routes', () => {
   const app = createApp();
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('GET /api/v1/statistics', () => {

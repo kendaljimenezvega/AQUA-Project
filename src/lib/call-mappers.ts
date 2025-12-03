@@ -8,7 +8,8 @@ type FlagType = 'Good' | 'Warning' | 'Critical'
 type SentimentType = 'Happy' | 'Sad' | 'Calm' | 'Grateful' | 'Upset'
 
 export interface CallRecord {
-  id: string
+  id: string // Keep for backward compatibility, but use callId for display/navigation
+  callId: string // The actual call ID to use for display and navigation
   dateTime: string
   agent: string
   companyProject: string
@@ -60,7 +61,8 @@ export function mapCallListItemToCallRecord(item: CallListItem): CallRecord {
   const isOverridden = item.finalScore !== null && item.finalScore !== item.aiScore
 
   return {
-    id: item.id,
+    id: item.id, // Keep for backward compatibility
+    callId: item.callId, // Use callId for display and navigation
     dateTime: item.dateTime,
     agent: item.agent?.name || 'Unknown',
     companyProject,

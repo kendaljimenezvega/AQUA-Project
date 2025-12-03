@@ -2,36 +2,50 @@
  * Tests for Admin Routes
  */
 
+import { describe, it, expect, beforeEach, vi, type MockedFunction } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../../app';
 import { adminService } from '../../services/admin.service';
 import type { Company, Team, Project, Agent } from '../../types/api.types';
 
 // Mock the admin service
-jest.mock('../../services/admin.service', () => ({
+vi.mock('../../services/admin.service', () => ({
   adminService: {
-    getCompanies: jest.fn(),
-    createCompany: jest.fn(),
-    deleteCompany: jest.fn(),
-    getTeams: jest.fn(),
-    createTeam: jest.fn(),
-    deleteTeam: jest.fn(),
-    getProjects: jest.fn(),
-    createProject: jest.fn(),
-    deleteProject: jest.fn(),
-    getAgents: jest.fn(),
-    createAgent: jest.fn(),
-    deleteAgent: jest.fn(),
+    getCompanies: vi.fn(),
+    createCompany: vi.fn(),
+    deleteCompany: vi.fn(),
+    getTeams: vi.fn(),
+    createTeam: vi.fn(),
+    deleteTeam: vi.fn(),
+    getProjects: vi.fn(),
+    createProject: vi.fn(),
+    deleteProject: vi.fn(),
+    getAgents: vi.fn(),
+    createAgent: vi.fn(),
+    deleteAgent: vi.fn(),
   },
 }));
 
-const mockAdminService = adminService as jest.Mocked<typeof adminService>;
+const mockAdminService = adminService as {
+  getCompanies: MockedFunction<typeof adminService.getCompanies>;
+  createCompany: MockedFunction<typeof adminService.createCompany>;
+  deleteCompany: MockedFunction<typeof adminService.deleteCompany>;
+  getTeams: MockedFunction<typeof adminService.getTeams>;
+  createTeam: MockedFunction<typeof adminService.createTeam>;
+  deleteTeam: MockedFunction<typeof adminService.deleteTeam>;
+  getProjects: MockedFunction<typeof adminService.getProjects>;
+  createProject: MockedFunction<typeof adminService.createProject>;
+  deleteProject: MockedFunction<typeof adminService.deleteProject>;
+  getAgents: MockedFunction<typeof adminService.getAgents>;
+  createAgent: MockedFunction<typeof adminService.createAgent>;
+  deleteAgent: MockedFunction<typeof adminService.deleteAgent>;
+};
 
 describe('Admin Routes', () => {
   const app = createApp();
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   // Helper to set admin role headers

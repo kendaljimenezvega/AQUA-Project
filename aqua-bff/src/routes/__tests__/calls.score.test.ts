@@ -2,25 +2,32 @@
  * Tests for Calls Score Override Routes
  */
 
+import { describe, it, expect, beforeEach, vi, type MockedFunction } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../../app';
 import * as callsService from '../../services/calls.service';
 import type { ScoreOverrideResult } from '../../services/calls.service';
 
 // Mock the calls service
-jest.mock('../../services/calls.service', () => ({
-  ...jest.requireActual('../../services/calls.service'),
-  overrideScore: jest.fn(),
-  getCallDetails: jest.fn(),
-}));
+vi.mock('../../services/calls.service', async () => {
+  const actual = await vi.importActual('../../services/calls.service');
+  return {
+    ...actual,
+    overrideScore: vi.fn(),
+    getCallDetails: vi.fn(),
+  };
+});
 
-const mockCallsService = callsService as jest.Mocked<typeof callsService>;
+const mockCallsService = callsService as {
+  overrideScore: MockedFunction<typeof callsService.overrideScore>;
+  getCallDetails: MockedFunction<typeof callsService.getCallDetails>;
+};
 
 describe('Calls Score Override Routes', () => {
   const app = createApp();
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   // Helper to set QC role headers

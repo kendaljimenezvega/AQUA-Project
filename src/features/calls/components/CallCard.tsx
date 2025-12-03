@@ -22,7 +22,7 @@ export function CallCard({ call }: CallCardProps) {
   )
 
   return (
-    <Link to={ROUTES.CALL_DETAIL(call.id)}>
+    <Link to={ROUTES.CALL_DETAIL(call.callId)}>
       <Card className="hover:shadow-lg transition-shadow cursor-pointer">
         <CardHeader>
           <div className="flex items-center justify-between">

@@ -138,6 +138,8 @@ function extractTranscripts(call: Call | null): Transcripts {
   const diarized = call.transcription.diarization?.map((item) => ({
     speaker: item.speaker,
     text: item.text,
+    turnIndex: item.turnIndex,
+    sentiment: item.sentiment,
     // Note: timestamp not available in current schema, can be derived from turnIndex if needed
   })) || [];
 
@@ -307,7 +309,7 @@ export async function getCallDetails(callId: string): Promise<CallDetailsRespons
 
   // If no call found, return minimal response
   if (!call && !callSummary) {
-    throw new Error(`Call with callId ${callId} not found`);
+    throw new Error(`Call with ID ${callId} not found`);
   }
 
   // Get reference data (company, project, agent)
@@ -333,11 +335,17 @@ export async function getCallDetails(callId: string): Promise<CallDetailsRespons
     flags: extractFlags(call, callSummary),
     transcripts: extractTranscripts(call),
     sentiment: extractSentiment(call),
-    qcFeedback: {
-      summary: null, // QC feedback not available in current schema
-      lastUpdatedBy: null,
-      lastUpdatedAt: null,
-    },
+    qcFeedback: call?.qcFeedback
+      ? {
+          summary: call.qcFeedback.summary,
+          lastUpdatedBy: call.qcFeedback.lastUpdatedBy,
+          lastUpdatedAt: call.qcFeedback.lastUpdatedAt,
+        }
+      : {
+          summary: null,
+          lastUpdatedBy: null,
+          lastUpdatedAt: null,
+        },
     audioUrl,
   };
 

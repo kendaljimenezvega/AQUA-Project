@@ -2,27 +2,34 @@
  * Tests for Reference Routes
  */
 
+import { describe, it, expect, beforeEach, vi, type MockedFunction } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../../app';
 import * as referenceService from '../../services/reference.service';
 import type { Company, Team, Project, Agent, Role } from '../../types/api.types';
 
 // Mock the reference service
-jest.mock('../../services/reference.service', () => ({
-  getCompanies: jest.fn(),
-  getTeams: jest.fn(),
-  getProjects: jest.fn(),
-  getAgents: jest.fn(),
-  getRoles: jest.fn(),
+vi.mock('../../services/reference.service', () => ({
+  getCompanies: vi.fn(),
+  getTeams: vi.fn(),
+  getProjects: vi.fn(),
+  getAgents: vi.fn(),
+  getRoles: vi.fn(),
 }));
 
-const mockReferenceService = referenceService as jest.Mocked<typeof referenceService>;
+const mockReferenceService = referenceService as {
+  getCompanies: MockedFunction<typeof referenceService.getCompanies>;
+  getTeams: MockedFunction<typeof referenceService.getTeams>;
+  getProjects: MockedFunction<typeof referenceService.getProjects>;
+  getAgents: MockedFunction<typeof referenceService.getAgents>;
+  getRoles: MockedFunction<typeof referenceService.getRoles>;
+};
 
 describe('Reference Routes', () => {
   const app = createApp();
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('GET /api/v1/companies', () => {

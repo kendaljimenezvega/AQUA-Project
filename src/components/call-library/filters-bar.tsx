@@ -13,33 +13,36 @@ import { useCallStore } from "@/store/useCallStore";
 /**
  * Convert UI date filter to dateFrom/dateTo range
  */
-function convertDateFilterToRange(value: string): { from?: string; to?: string } {
+function convertDateFilterToRange(value: string): {
+  from?: string;
+  to?: string;
+} {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
   switch (value) {
     case "today": {
-      const todayStr = today.toISOString().split('T')[0];
+      const todayStr = today.toISOString().split("T")[0];
       return { from: todayStr, to: todayStr };
     }
     case "yesterday": {
       const yesterday = new Date(today);
       yesterday.setDate(yesterday.getDate() - 1);
-      const yesterdayStr = yesterday.toISOString().split('T')[0];
+      const yesterdayStr = yesterday.toISOString().split("T")[0];
       return { from: yesterdayStr, to: yesterdayStr };
     }
     case "week": {
       const weekAgo = new Date(today);
       weekAgo.setDate(weekAgo.getDate() - 7);
-      const weekAgoStr = weekAgo.toISOString().split('T')[0];
-      const todayStr = today.toISOString().split('T')[0];
+      const weekAgoStr = weekAgo.toISOString().split("T")[0];
+      const todayStr = today.toISOString().split("T")[0];
       return { from: weekAgoStr, to: todayStr };
     }
     case "month": {
       const monthAgo = new Date(today);
       monthAgo.setMonth(monthAgo.getMonth() - 1);
-      const monthAgoStr = monthAgo.toISOString().split('T')[0];
-      const todayStr = today.toISOString().split('T')[0];
+      const monthAgoStr = monthAgo.toISOString().split("T")[0];
+      const todayStr = today.toISOString().split("T")[0];
       return { from: monthAgoStr, to: todayStr };
     }
     case "all":
@@ -51,7 +54,9 @@ function convertDateFilterToRange(value: string): { from?: string; to?: string }
 /**
  * Convert UI flag filter to BFF format
  */
-function convertFlagFilterToBFF(value: string): 'high' | 'medium' | 'low' | undefined {
+function convertFlagFilterToBFF(
+  value: string
+): "high" | "medium" | "low" | undefined {
   switch (value) {
     case "critical":
       return "high";

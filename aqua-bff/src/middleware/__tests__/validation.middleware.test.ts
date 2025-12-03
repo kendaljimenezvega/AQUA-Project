@@ -2,6 +2,7 @@
  * Tests for Validation Middleware
  */
 
+import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { validateRequest, paginationSchema, callIdParamSchema } from '../validation.middleware';
@@ -18,10 +19,10 @@ describe('Validation Middleware', () => {
       params: {},
     };
     mockResponse = {
-      status: jest.fn().mockReturnThis(),
-      json: jest.fn().mockReturnThis(),
+      status: vi.fn().mockReturnThis(),
+      json: vi.fn().mockReturnThis(),
     };
-    mockNext = jest.fn();
+    mockNext = vi.fn();
   });
 
   describe('validateRequest - body validation', () => {
@@ -173,9 +174,9 @@ describe('Validation Middleware', () => {
 
       // Simulate a non-Zod error by making parseAsync throw a different error
       const originalParseAsync = bodySchema.parseAsync;
-      bodySchema.parseAsync = jest.fn().mockImplementation(() => {
+      bodySchema.parseAsync = vi.fn().mockImplementation(() => {
         throw new Error('Non-Zod error');
-      });
+      }) as typeof bodySchema.parseAsync;
 
       await middleware(mockRequest as Request, mockResponse as Response, mockNext);
 
@@ -198,7 +199,7 @@ describe('Validation Middleware', () => {
       expect(mockRequest.query.page).toBe(1);
       expect(mockRequest.query.pageSize).toBe(20);
 
-      (mockNext as jest.Mock).mockClear();
+      (mockNext as Mock).mockClear();
 
       // Test with valid params
       mockRequest.query = { page: '2', pageSize: '50' };
@@ -215,7 +216,7 @@ describe('Validation Middleware', () => {
       await middleware(mockRequest as Request, mockResponse as Response, mockNext);
       expect(mockNext).toHaveBeenCalled();
 
-      (mockNext as jest.Mock).mockClear();
+      (mockNext as Mock).mockClear();
 
       mockRequest.params = { callId: '' };
       await middleware(mockRequest as Request, mockResponse as Response, mockNext);

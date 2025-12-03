@@ -101,6 +101,11 @@ export interface Call {
   sentimentAnalisys: SentimentAnalysisData;
   anomaly: Anomaly;
   id: string;
+  qcFeedback?: {
+    summary: string;
+    lastUpdatedBy: string;
+    lastUpdatedAt: string;
+  };
 }
 
 export interface CallSummary {

@@ -2,24 +2,29 @@
  * Tests for Auth Service
  */
 
+import { describe, it, expect, beforeEach, vi, type MockedFunction } from 'vitest';
 import { authService, NotFoundError, ForbiddenError } from '../auth.service';
 import { jsonServerClient } from '../../clients/json-server.client';
 import type { Role, User, Profile } from '../../types/api.types';
 
 // Mock the JSON Server client
-jest.mock('../../clients/json-server.client', () => ({
+vi.mock('../../clients/json-server.client', () => ({
   jsonServerClient: {
-    getRoles: jest.fn(),
-    getUsers: jest.fn(),
-    getProfiles: jest.fn(),
+    getRoles: vi.fn(),
+    getUsers: vi.fn(),
+    getProfiles: vi.fn(),
   },
 }));
 
-const mockJsonServerClient = jsonServerClient as jest.Mocked<typeof jsonServerClient>;
+const mockJsonServerClient = jsonServerClient as {
+  getRoles: MockedFunction<typeof jsonServerClient.getRoles>;
+  getUsers: MockedFunction<typeof jsonServerClient.getUsers>;
+  getProfiles: MockedFunction<typeof jsonServerClient.getProfiles>;
+};
 
 describe('Auth Service', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('getAvailableRoles', () => {

@@ -2,30 +2,37 @@
  * Tests for Statistics Service
  */
 
+import { describe, it, expect, beforeEach, vi, type MockedFunction } from 'vitest';
 import { statisticsService } from '../statistics.service';
 import { jsonServerClient } from '../../clients/json-server.client';
 import * as referenceService from '../reference.service';
 import type { CallSummary, Agent, Company } from '../../types/api.types';
 
 // Mock the clients and services
-jest.mock('../../clients/json-server.client', () => ({
+vi.mock('../../clients/json-server.client', () => ({
   jsonServerClient: {
-    getCallSummary: jest.fn(),
-    getAgentById: jest.fn(),
-    getAgents: jest.fn(),
+    getCallSummary: vi.fn(),
+    getAgentById: vi.fn(),
+    getAgents: vi.fn(),
   },
 }));
 
-jest.mock('../reference.service', () => ({
-  getCompanies: jest.fn(),
+vi.mock('../reference.service', () => ({
+  getCompanies: vi.fn(),
 }));
 
-const mockJsonServerClient = jsonServerClient as jest.Mocked<typeof jsonServerClient>;
-const mockReferenceService = referenceService as jest.Mocked<typeof referenceService>;
+const mockJsonServerClient = jsonServerClient as {
+  getCallSummary: MockedFunction<typeof jsonServerClient.getCallSummary>;
+  getAgentById: MockedFunction<typeof jsonServerClient.getAgentById>;
+  getAgents: MockedFunction<typeof jsonServerClient.getAgents>;
+};
+const mockReferenceService = referenceService as {
+  getCompanies: MockedFunction<typeof referenceService.getCompanies>;
+};
 
 describe('Statistics Service', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   const mockCallSummaries: CallSummary[] = [

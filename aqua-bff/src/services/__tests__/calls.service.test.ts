@@ -2,6 +2,7 @@
  * Tests for Calls Service
  */
 
+import { describe, it, expect, beforeEach, vi, type MockedFunction } from 'vitest';
 import * as callsService from '../calls.service';
 import { jsonServerClient } from '../../clients/json-server.client';
 import { mockApiClient } from '../../clients/mock-api.client';
@@ -9,28 +10,36 @@ import type { Call, CallSummary } from '../../types/api.types';
 import type { AudioResponse } from '../../types/api.types';
 
 // Mock the clients
-jest.mock('../../clients/json-server.client', () => ({
+vi.mock('../../clients/json-server.client', () => ({
   jsonServerClient: {
-    getCalls: jest.fn(),
-    getCallSummary: jest.fn(),
-    getCompanies: jest.fn(),
-    getProjects: jest.fn(),
-    getAgents: jest.fn(),
+    getCalls: vi.fn(),
+    getCallSummary: vi.fn(),
+    getCompanies: vi.fn(),
+    getProjects: vi.fn(),
+    getAgents: vi.fn(),
   },
 }));
 
-jest.mock('../../clients/mock-api.client', () => ({
+vi.mock('../../clients/mock-api.client', () => ({
   mockApiClient: {
-    getAudioByTransactionId: jest.fn(),
+    getAudioByTransactionId: vi.fn(),
   },
 }));
 
-const mockJsonServerClient = jsonServerClient as jest.Mocked<typeof jsonServerClient>;
-const mockMockApiClient = mockApiClient as jest.Mocked<typeof mockApiClient>;
+const mockJsonServerClient = jsonServerClient as {
+  getCalls: MockedFunction<typeof jsonServerClient.getCalls>;
+  getCallSummary: MockedFunction<typeof jsonServerClient.getCallSummary>;
+  getCompanies: MockedFunction<typeof jsonServerClient.getCompanies>;
+  getProjects: MockedFunction<typeof jsonServerClient.getProjects>;
+  getAgents: MockedFunction<typeof jsonServerClient.getAgents>;
+};
+const mockMockApiClient = mockApiClient as {
+  getAudioByTransactionId: MockedFunction<typeof mockApiClient.getAudioByTransactionId>;
+};
 
 describe('Calls Service', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   const mockCall: Call = {
@@ -264,6 +273,90 @@ describe('Calls Service', () => {
       expect(result.flags.length).toBeGreaterThan(2);
       expect(result.flags.some((f) => f.code === 'ANOMALY')).toBe(true);
       expect(result.flags.some((f) => f.code === 'ISSUE_1')).toBe(true);
+    });
+
+    it('should extract QC feedback when present in call', async () => {
+      const callWithFeedback: Call = {
+        ...mockCall,
+        qcFeedback: {
+          summary: 'Great job handling the customer concern',
+          lastUpdatedBy: 'user-123',
+          lastUpdatedAt: '2024-01-02T10:00:00Z',
+        },
+      };
+
+      mockJsonServerClient.getCalls.mockResolvedValue([callWithFeedback]);
+      mockJsonServerClient.getCallSummary.mockResolvedValue([mockCallSummary]);
+      mockMockApiClient.getAudioByTransactionId.mockResolvedValue(mockAudio);
+      mockJsonServerClient.getCompanies.mockResolvedValue([mockCompany]);
+      mockJsonServerClient.getProjects.mockResolvedValue([mockProject]);
+      mockJsonServerClient.getAgents.mockResolvedValue([mockAgent]);
+
+      const result = await callsService.getCallDetails('call-123');
+
+      expect(result.qcFeedback).toEqual({
+        summary: 'Great job handling the customer concern',
+        lastUpdatedBy: 'user-123',
+        lastUpdatedAt: '2024-01-02T10:00:00Z',
+      });
+    });
+
+    it('should return null QC feedback when not present in call', async () => {
+      mockJsonServerClient.getCalls.mockResolvedValue([mockCall]);
+      mockJsonServerClient.getCallSummary.mockResolvedValue([mockCallSummary]);
+      mockMockApiClient.getAudioByTransactionId.mockResolvedValue(mockAudio);
+      mockJsonServerClient.getCompanies.mockResolvedValue([mockCompany]);
+      mockJsonServerClient.getProjects.mockResolvedValue([mockProject]);
+      mockJsonServerClient.getAgents.mockResolvedValue([mockAgent]);
+
+      const result = await callsService.getCallDetails('call-123');
+
+      expect(result.qcFeedback).toEqual({
+        summary: null,
+        lastUpdatedBy: null,
+        lastUpdatedAt: null,
+      });
+    });
+
+    it('should return null QC feedback when only CallSummary is available', async () => {
+      mockJsonServerClient.getCalls.mockResolvedValue([]);
+      mockJsonServerClient.getCallSummary.mockResolvedValue([mockCallSummary]);
+      mockMockApiClient.getAudioByTransactionId.mockResolvedValue(null);
+      mockJsonServerClient.getCompanies.mockResolvedValue([mockCompany]);
+      mockJsonServerClient.getProjects.mockResolvedValue([mockProject]);
+      mockJsonServerClient.getAgents.mockResolvedValue([mockAgent]);
+
+      const result = await callsService.getCallDetails('call-123');
+
+      expect(result.qcFeedback).toEqual({
+        summary: null,
+        lastUpdatedBy: null,
+        lastUpdatedAt: null,
+      });
+    });
+
+    it('should handle partial QC feedback data gracefully', async () => {
+      const callWithPartialFeedback: Call = {
+        ...mockCall,
+        qcFeedback: {
+          summary: 'Partial feedback',
+          lastUpdatedBy: '',
+          lastUpdatedAt: '',
+        },
+      };
+
+      mockJsonServerClient.getCalls.mockResolvedValue([callWithPartialFeedback]);
+      mockJsonServerClient.getCallSummary.mockResolvedValue([mockCallSummary]);
+      mockMockApiClient.getAudioByTransactionId.mockResolvedValue(mockAudio);
+      mockJsonServerClient.getCompanies.mockResolvedValue([mockCompany]);
+      mockJsonServerClient.getProjects.mockResolvedValue([mockProject]);
+      mockJsonServerClient.getAgents.mockResolvedValue([mockAgent]);
+
+      const result = await callsService.getCallDetails('call-123');
+
+      expect(result.qcFeedback.summary).toBe('Partial feedback');
+      expect(result.qcFeedback.lastUpdatedBy).toBe('');
+      expect(result.qcFeedback.lastUpdatedAt).toBe('');
     });
   });
 });

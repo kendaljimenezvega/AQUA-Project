@@ -114,6 +114,7 @@ function getCallsForAgent(agentName: string) {
   const allCalls = [
     {
       id: "01234",
+      callId: "01234",
       dateTime: "2025-09-12 10:34",
       agent: "David Kim",
       company: "Acme Corp",
@@ -126,6 +127,7 @@ function getCallsForAgent(agentName: string) {
     },
     {
       id: "01235",
+      callId: "01235",
       dateTime: "2025-09-12 11:05",
       agent: "David Kim",
       company: "Acme Corp",
@@ -138,6 +140,7 @@ function getCallsForAgent(agentName: string) {
     },
     {
       id: "01236",
+      callId: "01236",
       dateTime: "2025-09-11 16:47",
       agent: "David Kim",
       company: "Acme Corp",
@@ -150,6 +153,7 @@ function getCallsForAgent(agentName: string) {
     },
     {
       id: "01237",
+      callId: "01237",
       dateTime: "2025-09-11 09:22",
       agent: "Aisha Mohamed",
       company: "Softline Solutions",
@@ -162,6 +166,7 @@ function getCallsForAgent(agentName: string) {
     },
     {
       id: "01238",
+      callId: "01238",
       dateTime: "2025-09-10 14:15",
       agent: "Aisha Mohamed",
       company: "Softline Solutions",
@@ -554,11 +559,11 @@ function CallsTableForAgent({ agentName }: { agentName: string }) {
               className={`hover:bg-transparent cursor-pointer ${
                 idx < filteredCalls.length - 1 ? "border-b border-border" : ""
               }`}
-              onClick={() => handleRowClick(call.id)}
+              onClick={() => handleRowClick(call.callId)}
             >
               <TableCell className="py-2 px-3">
                 <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                  {call.id}
+                  {call.callId}
                 </div>
               </TableCell>
               <TableCell className="py-2 px-3">

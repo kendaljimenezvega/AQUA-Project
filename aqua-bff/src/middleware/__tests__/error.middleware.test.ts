@@ -2,6 +2,7 @@
  * Tests for Error Middleware
  */
 
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
 import { errorHandler, notFoundHandler } from '../error.middleware';
@@ -16,16 +17,16 @@ import {
 } from '../../utils/errors';
 
 // Mock the config
-jest.mock('../../config', () => ({
-  getConfig: jest.fn(() => ({
+vi.mock('../../config', () => ({
+  getConfig: vi.fn(() => ({
     NODE_ENV: 'test',
   })),
 }));
 
 // Mock the logger
-jest.mock('../../utils/logger', () => ({
+vi.mock('../../utils/logger', () => ({
   logger: {
-    error: jest.fn(),
+    error: vi.fn(),
   },
 }));
 
@@ -43,10 +44,10 @@ describe('Error Middleware', () => {
       },
     };
     mockResponse = {
-      status: jest.fn().mockReturnThis(),
-      json: jest.fn().mockReturnThis(),
+      status: vi.fn().mockReturnThis(),
+      json: vi.fn().mockReturnThis(),
     };
-    mockNext = jest.fn();
+    mockNext = vi.fn();
   });
 
   describe('errorHandler', () => {

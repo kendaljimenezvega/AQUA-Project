@@ -2,6 +2,7 @@
  * Tests for Role Middleware
  */
 
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Response, NextFunction } from 'express';
 import {
   extractRoleContext,
@@ -20,10 +21,10 @@ describe('Role Middleware', () => {
       headers: {},
     };
     mockResponse = {
-      status: jest.fn().mockReturnThis(),
-      json: jest.fn().mockReturnThis(),
+      status: vi.fn().mockReturnThis(),
+      json: vi.fn().mockReturnThis(),
     };
-    mockNext = jest.fn();
+    mockNext = vi.fn();
   });
 
   describe('extractRoleContext', () => {
