@@ -1,4 +1,4 @@
-import { apiClient } from "./client";
+import { apiClient, handleApiError } from "./client";
 import { endpoints } from "./endpoints";
 import { buildQueryString } from "@/lib/api-helpers";
 import type {
@@ -221,4 +221,58 @@ export async function getCallByTransactionId(
   // CallListItem doesn't match Call type, need to fetch full call details
   // For now, return null as this endpoint needs BFF support
   return null;
+}
+
+/**
+ * QC Feedback Result type (matches BFF response)
+ */
+export interface QCFeedbackResult {
+  callId: string;
+  summary: string;
+  savedAt: string;
+  savedBy: string;
+}
+
+/**
+ * BFF response wrapper for QC feedback
+ */
+interface QCFeedbackResponse {
+  success: boolean;
+  data: QCFeedbackResult;
+}
+
+/**
+ * Save QC feedback (manual summary) for a call
+ * Only Quality Control role can save feedback
+ *
+ * @param callId - The call ID to save feedback for
+ * @param summary - Plain text summary with coaching pointers (max 2000 characters)
+ * @returns Promise resolving to QCFeedbackResult with saved feedback details
+ * @throws ApiError if the call is not found, user lacks permissions, or save fails
+ */
+export async function saveQCFeedback(
+  callId: string,
+  summary: string
+): Promise<QCFeedbackResult> {
+  // Validate summary length client-side (matches BFF validation)
+  if (!summary || summary.trim().length === 0) {
+    throw new Error("Summary is required");
+  }
+  if (summary.length > 2000) {
+    throw new Error("Summary must be 2000 characters or less");
+  }
+
+  try {
+    // Call BFF endpoint - response is wrapped in { success, data }
+    const response = await apiClient.post<QCFeedbackResponse>(
+      `${endpoints.calls()}/${callId}/feedback`,
+      { summary: summary.trim() }
+    );
+
+    // Extract data from BFF response wrapper
+    return response.data.data;
+  } catch (error) {
+    // Use handleApiError to convert to ApiError format
+    throw handleApiError(error);
+  }
 }
