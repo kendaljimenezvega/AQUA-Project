@@ -28,7 +28,7 @@ import {
 } from "lucide-react";
 import { ImportCallsModal } from "./ImportCallsModal";
 import { cn } from "@/lib/utils";
-import { formatDuration } from "@/lib/formatters";
+import { formatDuration, formatFileSize } from "@/lib/formatters";
 import {
   validateFile,
   validateFiles,
@@ -38,13 +38,14 @@ import {
 import { getAgents } from "@/api/agents";
 import { getCompanies } from "@/api/companies";
 import { getProjects } from "@/api/projects";
+import { ingestAudio } from "@/api/audio";
 import type { Agent, Company, Project } from "@/types";
 
 type FileStatus =
-  | "pending"
+  | "queued"
   | "validating"
-  | "uploading"
-  | "completed"
+  | "processing"
+  | "done"
   | "failed";
 
 interface SelectedFile {
@@ -54,6 +55,7 @@ interface SelectedFile {
   duration: number | null; // in seconds
   status: FileStatus;
   progress: number; // 0-100
+  callId?: string; // File ID returned from server after upload
 }
 
 interface MetadataValues {
@@ -67,6 +69,16 @@ interface UploadModalProps {
   onOpenChange: (open: boolean) => void;
   onUpload?: (files: File[], metadata: MetadataValues) => Promise<void>;
 }
+
+type ImportCallsModalFile = {
+  id: string;
+  callDate: string;
+  duration: string;
+  agent: string;
+  project: string;
+  status: "Ready" | "Queued";
+  fileId?: string;
+};
 
 /**
  * Get audio duration from file
@@ -91,7 +103,7 @@ async function getAudioDuration(file: File): Promise<number> {
   });
 }
 
-export function UploadModal({ open, onOpenChange }: UploadModalProps) {
+export function UploadModal({ open, onOpenChange, onUpload }: UploadModalProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<SelectedFile[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -116,6 +128,9 @@ export function UploadModal({ open, onOpenChange }: UploadModalProps) {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [loadingMetadata, setLoadingMetadata] = useState(false);
+
+  // Files for ImportCallsModal
+  const [importFiles, setImportFiles] = useState<ImportCallsModalFile[]>([]);
 
   // Load metadata options
   useEffect(() => {
@@ -152,6 +167,7 @@ export function UploadModal({ open, onOpenChange }: UploadModalProps) {
       setApplyMetadataToAll(true);
       setGlobalMetadata({ agentId: null, companyId: null, projectId: null });
       setFileMetadata({});
+      setImportFiles([]);
     }
   }, [open]);
 
@@ -184,7 +200,7 @@ export function UploadModal({ open, onOpenChange }: UploadModalProps) {
         id: fileId,
         validation,
         duration,
-        status: validation.valid ? "pending" : "failed",
+        status: validation.valid ? "queued" : "failed",
         progress: 0,
       });
     }
@@ -288,7 +304,7 @@ export function UploadModal({ open, onOpenChange }: UploadModalProps) {
         f.id === id
           ? {
               ...f,
-              status: "pending" as FileStatus,
+              status: "queued" as FileStatus,
               progress: 0,
               validation: validateFile(f.file),
             }
@@ -299,6 +315,57 @@ export function UploadModal({ open, onOpenChange }: UploadModalProps) {
 
   const handleCancel = () => {
     onOpenChange(false);
+  };
+
+  /**
+   * Transform selected files to ImportCallsModal format
+   */
+  const transformFilesForImportModal = (
+    files: SelectedFile[],
+    metadata: MetadataValues,
+    agentsList: Agent[],
+    projectsList: Project[]
+  ): ImportCallsModalFile[] => {
+    // Only include files that are done and have a callId
+    const completedFiles = files.filter(
+      (f) => f.status === "done" && f.callId
+    );
+
+    return completedFiles.map((selectedFile) => {
+      // Find agent by ID
+      const agent = agentsList.find((a) => a.id === metadata.agentId);
+      const agentName = agent
+        ? `${agent.firstname} ${agent.lastname}`
+        : metadata.agentId || "Unknown";
+
+      // Find project by ID
+      const project = projectsList.find((p) => p.id === metadata.projectId);
+      const projectName = project?.name || metadata.projectId || "Unknown";
+
+      // Format duration
+      const durationStr =
+        selectedFile.duration !== null && selectedFile.duration !== undefined
+          ? formatDuration(selectedFile.duration)
+          : "-";
+
+      // Format call date (use current date/time)
+      const now = new Date();
+      const callDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+
+      // Map status
+      const status: "Ready" | "Queued" =
+        selectedFile.status === "done" ? "Ready" : "Queued";
+
+      return {
+        id: selectedFile.id,
+        callDate,
+        duration: durationStr,
+        agent: agentName,
+        project: projectName,
+        status,
+        fileId: selectedFile.callId,
+      };
+    });
   };
 
   const handleUpload = async () => {
@@ -320,57 +387,148 @@ export function UploadModal({ open, onOpenChange }: UploadModalProps) {
     }
 
     // Validate metadata
-    // const metadata = applyMetadataToAll
-    //   ? globalMetadata
-    //   : fileMetadata[validFiles[0]?.id] || globalMetadata
+    const metadata = applyMetadataToAll
+      ? globalMetadata
+      : fileMetadata[validFiles[0]?.id] || globalMetadata;
 
-    // Temporarily disabled - metadata validation
-    // if (!metadata.agentId || !metadata.companyId || !metadata.projectId) {
-    //   setUploadError('Please select Company, Project, and Agent metadata.')
-    //   return
-    // }
+    if (!metadata.agentId || !metadata.companyId || !metadata.projectId) {
+      setUploadError('Please select Company, Project, and Agent metadata.');
+      return;
+    }
 
-    // Open Import Calls Modal instead of uploading directly
-    setIsImportModalOpen(true);
+    // Start upload
+    setUploading(true);
+    setUploadError(null);
+    setSelectedFiles((prev) =>
+      prev.map((f) =>
+        validFiles.some((vf) => vf.id === f.id)
+          ? { ...f, status: 'processing' as FileStatus, progress: 0 }
+          : f
+      )
+    );
 
-    // Original upload logic (dead code for now, but kept for future use)
-    // setUploading(true)
-    // setUploadError(null)
-    // setSelectedFiles((prev) =>
-    //   prev.map((f) =>
-    //     validFiles.some((vf) => vf.id === f.id)
-    //       ? { ...f, status: 'uploading' as FileStatus, progress: 0 }
-    //       : f
-    //   )
-    // )
-    // try {
-    //   if (onUpload) {
-    //     await onUpload(files, metadata)
-    //   }
-    //   setSelectedFiles((prev) =>
-    //     prev.map((f) =>
-    //       validFiles.some((vf) => vf.id === f.id)
-    //         ? { ...f, status: 'completed' as FileStatus, progress: 100 }
-    //         : f
-    //     )
-    //   )
-    //   setTimeout(() => {
-    //     onOpenChange(false)
-    //   }, 1500)
-    // } catch (error) {
-    //   setUploadError(
-    //     error instanceof Error ? error.message : 'Upload failed. Please try again.'
-    //   )
-    //   setSelectedFiles((prev) =>
-    //     prev.map((f) =>
-    //       validFiles.some((vf) => vf.id === f.id)
-    //         ? { ...f, status: 'failed' as FileStatus }
-    //         : f
-    //     )
-    //   )
-    // } finally {
-    //   setUploading(false)
-    // }
+    try {
+      // Create a map of file names to file IDs for matching responses
+      const fileNameToFileIdMap = new Map<string, string>();
+      validFiles.forEach((vf) => {
+        fileNameToFileIdMap.set(vf.file.name, vf.id);
+      });
+
+      // Call ingestAudio with progress tracking
+      const response = await ingestAudio(
+        files,
+        {
+          agentId: metadata.agentId!,
+          companyId: metadata.companyId!,
+          projectId: metadata.projectId!,
+        },
+        {
+          onProgress: (fileIndex, progress) => {
+            if (fileIndex < validFiles.length) {
+              const fileId = validFiles[fileIndex].id;
+              setSelectedFiles((prev) =>
+                prev.map((f) =>
+                  f.id === fileId
+                    ? { ...f, progress }
+                    : f
+                )
+              );
+            }
+          },
+          onFileStart: (fileIndex) => {
+            if (fileIndex < validFiles.length) {
+              const fileId = validFiles[fileIndex].id;
+              setSelectedFiles((prev) =>
+                prev.map((f) =>
+                  f.id === fileId
+                    ? { ...f, status: 'processing' as FileStatus, progress: 0 }
+                    : f
+                )
+              );
+            }
+          },
+          onFileComplete: (fileIndex, callId) => {
+            if (fileIndex < validFiles.length) {
+              const fileId = validFiles[fileIndex].id;
+              setSelectedFiles((prev) =>
+                prev.map((f) =>
+                  f.id === fileId
+                    ? { ...f, status: 'done' as FileStatus, progress: 100, callId }
+                    : f
+                )
+              );
+            }
+          },
+          onFileError: (fileIndex, _error) => {
+            if (fileIndex < validFiles.length) {
+              const fileId = validFiles[fileIndex].id;
+              setSelectedFiles((prev) =>
+                prev.map((f) =>
+                  f.id === fileId
+                    ? { ...f, status: 'failed' as FileStatus }
+                    : f
+                )
+              );
+            }
+          },
+        }
+      );
+
+      // Also update callIds from response results (in case callbacks didn't fire)
+      response.results.forEach((result) => {
+        const fileId = fileNameToFileIdMap.get(result.fileName);
+        if (fileId) {
+          setSelectedFiles((prev) =>
+            prev.map((f) =>
+              f.id === fileId
+                ? { ...f, callId: result.callId, status: 'done' as FileStatus, progress: 100 }
+                : f
+            )
+          );
+        }
+      });
+
+      // Call onUpload callback if provided (for backward compatibility)
+      if (onUpload) {
+        await onUpload(files, metadata);
+      }
+
+      // Transform files for ImportCallsModal using response data
+      // Build a map of updated files with callIds from response
+      const filesWithCallIds = validFiles.map((vf) => {
+        const result = response.results.find((r) => r.fileName === vf.file.name);
+        return {
+          ...vf,
+          callId: result?.callId || vf.callId,
+          status: result ? ('done' as FileStatus) : vf.status,
+          progress: result ? 100 : vf.progress,
+        };
+      });
+
+      const transformedFiles = transformFilesForImportModal(
+        filesWithCallIds,
+        metadata,
+        agents,
+        projects
+      );
+      setImportFiles(transformedFiles);
+
+      // Open Import Calls Modal after successful upload
+      setIsImportModalOpen(true);
+    } catch (error) {
+      setUploadError(
+        error instanceof Error ? error.message : 'Upload failed. Please try again.'
+      );
+      setSelectedFiles((prev) =>
+        prev.map((f) =>
+          validFiles.some((vf) => vf.id === f.id)
+            ? { ...f, status: 'failed' as FileStatus }
+            : f
+        )
+      );
+    } finally {
+      setUploading(false);
+    }
   };
 
   // const getStatusIcon = (status: FileStatus) => {
@@ -390,23 +548,32 @@ export function UploadModal({ open, onOpenChange }: UploadModalProps) {
 
   const getStatusText = (status: FileStatus) => {
     switch (status) {
-      case "completed":
-        return "Completed";
-      case "uploading":
-        return "Uploading";
+      case "done":
+        return "Done";
+      case "processing":
+        return "Processing";
       case "validating":
         return "Validating";
       case "failed":
         return "Failed";
+      case "queued":
+        return "Queued";
       default:
-        return "Pending";
+        return "Queued";
     }
   };
 
   const validFiles = selectedFiles.filter(
     (sf) => sf.validation.valid && sf.status !== "failed"
   );
-  const canUpload = validFiles.length > 0 && !uploading;
+
+  // Check metadata is complete
+  const metadata = applyMetadataToAll
+    ? globalMetadata
+    : fileMetadata[validFiles[0]?.id] || globalMetadata;
+  const hasCompleteMetadata = metadata.agentId && metadata.companyId && metadata.projectId;
+
+  const canUpload = validFiles.length > 0 && !uploading && hasCompleteMetadata;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -506,6 +673,25 @@ export function UploadModal({ open, onOpenChange }: UploadModalProps) {
                   ))}
                 </div>
 
+                {/* File Size Column */}
+                <div className="w-24 inline-flex flex-col justify-start items-start">
+                  <div className="self-stretch h-12 p-3 border-b border-border inline-flex justify-start items-center gap-2">
+                    <div className="flex-1 justify-start text-muted-foreground text-sm font-bold leading-5 line-clamp-1">
+                      File Size
+                    </div>
+                  </div>
+                  {selectedFiles.map((selectedFile) => (
+                    <div
+                      key={selectedFile.id}
+                      className="self-stretch p-3 border-b border-border inline-flex justify-start items-center gap-2"
+                    >
+                      <div className="flex-1 justify-start text-foreground text-sm font-normal leading-5 line-clamp-1">
+                        {formatFileSize(selectedFile.file.size)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
                 {/* Duration Column */}
                 <div className="w-20 inline-flex flex-col justify-start items-start">
                   <div className="self-stretch h-12 p-3 border-b border-border inline-flex justify-start items-center gap-2">
@@ -541,16 +727,19 @@ export function UploadModal({ open, onOpenChange }: UploadModalProps) {
                       className="self-stretch px-3 py-2.5 border-b border-border inline-flex justify-start items-center gap-1.5"
                     >
                       <div className="size-6 relative overflow-hidden">
-                        {selectedFile.status === "completed" && (
+                        {selectedFile.status === "done" && (
                           <CheckCircle2 className="w-4 h-3 left-[3px] top-[5px] absolute text-emerald-600 dark:text-emerald-500" />
                         )}
-                        {selectedFile.status === "uploading" && (
+                        {selectedFile.status === "processing" && (
                           <Loader2 className="size-5 left-[2px] top-[2px] absolute text-slate-500 animate-spin" />
                         )}
                         {selectedFile.status === "failed" && (
                           <X className="size-6 text-red-500" />
                         )}
                         {selectedFile.status === "validating" && (
+                          <Hourglass className="size-6 text-slate-500" />
+                        )}
+                        {selectedFile.status === "queued" && (
                           <Hourglass className="size-6 text-slate-500" />
                         )}
                       </div>
@@ -639,6 +828,15 @@ export function UploadModal({ open, onOpenChange }: UploadModalProps) {
                   ))}
                 </div>
               </div>
+
+              {/* Total Batch Size */}
+              {selectedFiles.length > 0 && (
+                <div className="text-sm font-medium text-foreground">
+                  Total batch size: {formatFileSize(
+                    selectedFiles.reduce((sum, sf) => sum + sf.file.size, 0)
+                  )}
+                </div>
+              )}
 
               {/* Metadata Section */}
               <div className="space-y-4">
@@ -791,6 +989,7 @@ export function UploadModal({ open, onOpenChange }: UploadModalProps) {
       <ImportCallsModal
         open={isImportModalOpen}
         onOpenChange={setIsImportModalOpen}
+        files={importFiles.length > 0 ? importFiles : undefined}
       />
     </Dialog>
   );

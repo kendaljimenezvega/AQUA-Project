@@ -34,6 +34,7 @@ interface ImportCallsModalProps {
     agent: string;
     project: string;
     status: "Ready" | "Queued";
+    fileId?: string; // File ID (callId) from upload
   }>;
 }
 
@@ -217,6 +218,11 @@ export function ImportCallsModal({
                         Status
                       </div>
                     </TableHead>
+                    <TableHead className="w-48 h-12 p-3">
+                      <div className="text-sm font-bold text-muted-foreground">
+                        File ID
+                      </div>
+                    </TableHead>
                     <TableHead className="w-20 h-12 p-3">
                       <div className="text-sm font-bold text-muted-foreground">
                         Actions
@@ -272,6 +278,11 @@ export function ImportCallsModal({
                               </div>
                             </>
                           )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="p-3">
+                        <div className="text-sm font-normal text-foreground">
+                          {file.fileId || "-"}
                         </div>
                       </TableCell>
                       <TableCell className="px-3 py-2.5">
