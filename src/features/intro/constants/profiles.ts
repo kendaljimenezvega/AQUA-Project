@@ -40,5 +40,11 @@ export const PROFILES: ProfileOption[] = [
     initials: 'CO',
     color: 'blue',
   },
+  {
+    id: 'csa',
+    label: 'Customer Support Agent',
+    initials: 'CSA',
+    color: 'blue',
+  },
 ]
 
