@@ -61,14 +61,14 @@ function CallDetailContent({
 }) {
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
   const isReadOnly = selectedProfile?.id === "csa";
-  
+
   // Redirect CSA users away from overrides tab if selected
   useEffect(() => {
     if (isReadOnly && activeTab === "overrides") {
       setActiveTab("summary");
     }
   }, [isReadOnly, activeTab, setActiveTab]);
-  
+
   // Calculate scores with null checks - prefer scores from API, fallback to calculation
   const scoreCard = call.scoreCard || { groups: [] };
   const groups = scoreCard.groups || [];
@@ -286,7 +286,7 @@ function CallDetailContent({
           <div className="flex flex-col gap-4 w-full">
             {/* Audio Player - right below transcript tab */}
             <AudioPlayer audioUrl={call.audio} callId={call.callId || call.id} />
-            <TranscriptTab call={call} />
+            <TranscriptTab call={call} isReadOnly={isReadOnly} />
           </div>
         )}
         {!isReadOnly && activeTab === "overrides" && <OverridesTab call={call} />}
@@ -353,6 +353,11 @@ function SummaryTab({
 
       {/* Right Column */}
       <div className="flex flex-col gap-5 w-full">
+        {/* QC Feedback Card - shown if QC manual summary exists */}
+        {call.qcFeedback?.summary && (
+          <QCFeedbackSection qcFeedback={call.qcFeedback} />
+        )}
+
         {/* Customer Sentiment Overview Card */}
         <CustomerSentimentOverview call={call} sentimentData={sentimentData} />
 
@@ -362,6 +367,38 @@ function SummaryTab({
         {/* Related Context Card */}
         <RelatedContext call={call} />
       </div>
+    </div>
+  );
+}
+
+function QCFeedbackSection({
+  qcFeedback,
+}: {
+  qcFeedback: NonNullable<Call["qcFeedback"]>;
+}) {
+  if (!qcFeedback?.summary) {
+    return null;
+  }
+
+  return (
+    <div className="p-6 rounded-lg border border-primary/30 bg-card">
+      <div className="flex items-center gap-2 mb-4">
+        <CheckCircle2 className="w-6 h-6 text-primary" />
+        <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px]">
+          QC Feedback
+        </h2>
+      </div>
+      <div className="text-base text-primary leading-7 whitespace-pre-wrap">
+        {qcFeedback.summary}
+      </div>
+      {qcFeedback.lastUpdatedBy && (
+        <div className="mt-4 text-sm text-muted-foreground">
+          Last updated by {qcFeedback.lastUpdatedBy}
+          {qcFeedback.lastUpdatedAt && (
+            <> on {formatDate(qcFeedback.lastUpdatedAt)}</>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -720,7 +757,7 @@ function RelatedContext({ call: _call }: { call: Call }) {
   );
 }
 
-function TranscriptTab({ call }: { call: Call }) {
+function TranscriptTab({ call, isReadOnly = false }: { call: Call; isReadOnly?: boolean }) {
   const [transcriptTab, setTranscriptTab] = useState<"diarized" | "raw">("diarized");
   const transcription = call.transcription || {
     transcriptionText: "",
@@ -811,26 +848,28 @@ function TranscriptTab({ call }: { call: Call }) {
                 {transcriptTab === "diarized" ? "Diarization" : "Raw Transcript"}
               </h2>
             </div>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                onClick={handleDownloadJson}
-                className="px-4 py-2 bg-white rounded-md border border-slate-200"
-              >
-                <span className="text-sm font-medium text-slate-900">
-                  Download .json
-                </span>
-              </Button>
-              <Button
-                variant="outline"
-                onClick={handleExportCsv}
-                className="px-4 py-2 bg-white rounded-md border border-slate-200"
-              >
-                <span className="text-sm font-medium text-slate-900">
-                  Export to CSV
-                </span>
-              </Button>
-            </div>
+            {!isReadOnly && (
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  onClick={handleDownloadJson}
+                  className="px-4 py-2 bg-white rounded-md border border-slate-200"
+                >
+                  <span className="text-sm font-medium text-slate-900">
+                    Download .json
+                  </span>
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={handleExportCsv}
+                  className="px-4 py-2 bg-white rounded-md border border-slate-200"
+                >
+                  <span className="text-sm font-medium text-slate-900">
+                    Export to CSV
+                  </span>
+                </Button>
+              </div>
+            )}
           </div>
 
           {/* Content */}
@@ -927,7 +966,7 @@ function TranscriptTab({ call }: { call: Call }) {
       {/* Right Column */}
       <div className="flex flex-col gap-5 w-full">
         {/* Conversation Notes Section */}
-        <ConversationNotesSection />
+        <ConversationNotesSection isReadOnly={isReadOnly} />
 
         {/* Flags Section */}
         <FlagsSection />
@@ -942,7 +981,7 @@ function TranscriptTab({ call }: { call: Call }) {
   );
 }
 
-function ConversationNotesSection() {
+function ConversationNotesSection({ isReadOnly = false }: { isReadOnly?: boolean }) {
   const handleAddNote = () => {
     // Placeholder functionality
     console.log("Add note clicked");
@@ -954,18 +993,22 @@ function ConversationNotesSection() {
         <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px]">
           Conversation Notes
         </h2>
-        <Button variant="outline" onClick={handleAddNote} className="text-sm">
-          + Add Note
-        </Button>
+        {!isReadOnly && (
+          <Button variant="outline" onClick={handleAddNote} className="text-sm">
+            + Add Note
+          </Button>
+        )}
       </div>
       <div className="flex flex-col items-center justify-center py-8 text-center">
         <p className="text-muted-foreground mb-2">No notes yet</p>
         <p className="text-sm text-muted-foreground mb-4">
           Start capturing key observations from the call
         </p>
-        <Button variant="outline" onClick={handleAddNote} className="text-sm">
-          + Add your first note
-        </Button>
+        {!isReadOnly && (
+          <Button variant="outline" onClick={handleAddNote} className="text-sm">
+            + Add your first note
+          </Button>
+        )}
       </div>
     </div>
   );
