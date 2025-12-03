@@ -969,7 +969,7 @@ function TranscriptTab({ call, isReadOnly = false }: { call: Call; isReadOnly?: 
         <ConversationNotesSection isReadOnly={isReadOnly} />
 
         {/* Flags Section */}
-        <FlagsSection />
+        <FlagsSection isReadOnly={isReadOnly} />
 
         {/* Detected Anomalies Section */}
         <DetectedAnomaliesSection />
@@ -1014,7 +1014,7 @@ function ConversationNotesSection({ isReadOnly = false }: { isReadOnly?: boolean
   );
 }
 
-function FlagsSection() {
+function FlagsSection({ isReadOnly = false }: { isReadOnly?: boolean }) {
   const handleOpenQAReview = () => {
     // Placeholder functionality
     console.log("Open QA Review clicked");
@@ -1059,18 +1059,20 @@ function FlagsSection() {
           </div>
 
           {/* Suggested Next Step */}
-          <div>
-            <p className="text-sm font-semibold text-foreground mb-2">
-              Suggested Next Step:
-            </p>
-            <Button
-              variant="outline"
-              onClick={handleOpenQAReview}
-              className="text-sm"
-            >
-              Open QA Review → Assign Reviewer
-            </Button>
-          </div>
+          {!isReadOnly && (
+            <div>
+              <p className="text-sm font-semibold text-foreground mb-2">
+                Suggested Next Step:
+              </p>
+              <Button
+                variant="outline"
+                onClick={handleOpenQAReview}
+                className="text-sm"
+              >
+                Open QA Review → Assign Reviewer
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     </div>
