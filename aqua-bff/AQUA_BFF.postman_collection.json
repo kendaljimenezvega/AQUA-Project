@@ -1,168 +1,1000 @@
 {
   "info": {
-    "_postman_id": "aqua-bff-collection-2024",
-    "name": "AQUA BFF API Collection",
-    "description": "Postman collection for testing AQUA BFF (Backend-for-Frontend) endpoints. The BFF runs on port 3002 and aggregates data from JSON Server (port 3001) and .NET Mock API (port 8081).",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    "_postman_id": "aqua-bff-collection",
+    "name": "AQUA BFF API",
+    "description": "Complete API collection for AQUA BFF (Backend for Frontend) layer",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "aqua-bff"
   },
   "item": [
     {
-      "name": "Health Check",
+      "name": "Health",
       "item": [
         {
-          "name": "GET Health",
+          "name": "Health Check",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:3002/health",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3002",
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
               "path": ["health"]
             },
-            "description": "Health check endpoint to verify the BFF service is running.\n\n**Response:**\n```json\n{\n  \"status\": \"ok\",\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"version\": \"1.0.0\"\n}\n```"
+            "description": "Check BFF health and dependency status"
           },
           "response": []
         }
-      ],
-      "description": "Health check endpoints"
-    },
-    {
-      "name": "Reference Data",
-      "item": [
-        {
-          "name": "GET Companies",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "http://localhost:3002/api/v1/companies",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3002",
-              "path": ["api", "v1", "companies"]
-            },
-            "description": "Get all companies from the reference data service.\n\n**Endpoint:** `GET /api/v1/companies`\n\n**Response:** Returns an array of company objects.\n\n**Example Response:**\n```json\n[\n  {\n    \"id\": \"1\",\n    \"name\": \"Company A\"\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Company B\"\n  }\n]\n```"
-          },
-          "response": []
-        },
-        {
-          "name": "GET Teams",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "http://localhost:3002/api/v1/teams",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3002",
-              "path": ["api", "v1", "teams"]
-            },
-            "description": "Get all teams from the reference data service.\n\n**Endpoint:** `GET /api/v1/teams`\n\n**Response:** Returns an array of team objects.\n\n**Example Response:**\n```json\n[\n  {\n    \"id\": \"1\",\n    \"name\": \"Team A\"\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Team B\"\n  }\n]\n```"
-          },
-          "response": []
-        },
-        {
-          "name": "GET Projects",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "http://localhost:3002/api/v1/projects",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3002",
-              "path": ["api", "v1", "projects"]
-            },
-            "description": "Get all projects from the reference data service.\n\n**Endpoint:** `GET /api/v1/projects`\n\n**Response:** Returns an array of project objects.\n\n**Example Response:**\n```json\n[\n  {\n    \"id\": \"1\",\n    \"name\": \"Project BASE\"\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Project ONE\"\n  }\n]\n```"
-          },
-          "response": []
-        },
-        {
-          "name": "GET Agents",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "http://localhost:3002/api/v1/agents",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3002",
-              "path": ["api", "v1", "agents"]
-            },
-            "description": "Get all agents from the reference data service.\n\n**Endpoint:** `GET /api/v1/agents`\n\n**Response:** Returns an array of agent objects with details like firstname, lastname, email, phone, role, company, and projects.\n\n**Example Response:**\n```json\n[\n  {\n    \"id\": \"1\",\n    \"firstname\": \"Sean\",\n    \"lastname\": \"Cox\",\n    \"email\": \"sean.cox@demo.com\",\n    \"phone\": \"111333444\",\n    \"role\": \"Customer Support Agent\",\n    \"company\": \"Team International\",\n    \"project\": [\"Project BASE\", \"Project ONE\"]\n  }\n]\n```"
-          },
-          "response": []
-        },
-        {
-          "name": "GET Roles",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "http://localhost:3002/api/v1/roles",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3002",
-              "path": ["api", "v1", "roles"]
-            },
-            "description": "Get all roles from the reference data service.\n\n**Endpoint:** `GET /api/v1/roles`\n\n**Response:** Returns an array of role objects with permissions.\n\n**Example Response:**\n```json\n[\n  {\n    \"id\": \"1\",\n    \"name\": \"Entity Administrator\",\n    \"permissions\": [\"users\", \"scorecard\"]\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Super Admin\",\n    \"permissions\": [\"teams\", \"companies\", \"projects\", \"roles\"]\n  }\n]\n```"
-          },
-          "response": []
-        }
-      ],
-      "description": "Reference data endpoints for companies, teams, projects, agents, and roles"
+      ]
     },
     {
       "name": "Calls",
       "item": [
         {
-          "name": "GET Call Details by ID",
+          "name": "Get Calls List",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:3002/api/v1/calls/:callId",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3002",
-              "path": ["api", "v1", "calls", ":callId"],
-              "variable": [
+              "raw": "{{baseUrl}}/api/v1/calls?page=1&pageSize=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calls"],
+              "query": [
                 {
-                  "key": "callId",
-                  "value": "44505f02-745a-4ad4-9e4b-280ba43ed1ae",
-                  "description": "The unique identifier (UUID) for the call"
+                  "key": "companyId",
+                  "value": "1",
+                  "description": "Filter by company ID",
+                  "disabled": true
+                },
+                {
+                  "key": "projectId",
+                  "value": "1",
+                  "description": "Filter by project ID",
+                  "disabled": true
+                },
+                {
+                  "key": "agentId",
+                  "value": "1",
+                  "description": "Filter by agent ID",
+                  "disabled": true
+                },
+                {
+                  "key": "dateFrom",
+                  "value": "2024-01-01T00:00:00Z",
+                  "description": "Filter from date (ISO 8601)",
+                  "disabled": true
+                },
+                {
+                  "key": "dateTo",
+                  "value": "2024-12-31T23:59:59Z",
+                  "description": "Filter to date (ISO 8601)",
+                  "disabled": true
+                },
+                {
+                  "key": "flagged",
+                  "value": "high",
+                  "description": "Filter by flag severity: high, medium, low",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "description": "Items per page (max 100)"
                 }
               ]
             },
-            "description": "Get detailed call information by callId. This endpoint aggregates data from:\n- JSON Server (Calls, CallSummary)\n- .NET Mock API (Audios)\n\n**Endpoint:** `GET /api/v1/calls/:callId`\n\n**Path Parameters:**\n- `callId` (required): UUID string identifying the call\n\n**Response:** Returns a comprehensive call object with:\n- Call metadata\n- Audio information\n- Transcription with diarization\n- Sentiment analysis\n- Scorecard details\n- Process state\n- Anomaly flags\n\n**Example Response:**\n```json\n{\n  \"callId\": \"44505f02-745a-4ad4-9e4b-280ba43ed1ae\",\n  \"transactionId\": \"731e6393-1e79-4155-aae0-29d16836d8eb\",\n  \"agentName\": \"Sean Cox\",\n  \"audio\": {\n    \"fileName\": \"CallSample1.mp3\",\n    \"transactionId\": \"731e6393-1e79-4155-aae0-29d16836d8eb\"\n  },\n  \"transcription\": {\n    \"text\": \"Full transcription text...\",\n    \"diarization\": [\n      {\n        \"turnIndex\": 1,\n        \"speaker\": \"Agent\",\n        \"text\": \"Hello, how can I help you?\"\n      }\n    ]\n  },\n  \"sentiment\": {\n    \"overall\": \"positive\",\n    \"byTurn\": []\n  },\n  \"scoreCard\": 85,\n  \"flagged\": false,\n  \"issues\": []\n}\n```\n\n**Error Responses:**\n- `400 Bad Request`: Invalid callId format\n- `404 Not Found`: Call not found\n- `500 Internal Server Error`: Server error"
+            "description": "Get list of calls with optional filters and pagination"
           },
           "response": []
         },
         {
-          "name": "GET Call Details - Example 1",
+          "name": "Get Call Details",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:3002/api/v1/calls/44505f02-745a-4ad4-9e4b-280ba43ed1ae",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3002",
-              "path": [
-                "api",
-                "v1",
-                "calls",
-                "44505f02-745a-4ad4-9e4b-280ba43ed1ae"
+              "raw": "{{baseUrl}}/api/v1/calls/:callId",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calls", ":callId"],
+              "variable": [
+                {
+                  "key": "callId",
+                  "value": "call-1",
+                  "description": "Call ID"
+                }
               ]
             },
-            "description": "Example request with a specific callId from the sample data."
+            "description": "Get detailed information about a specific call"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Call Audio",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Range",
+                "value": "bytes=0-1023",
+                "description": "Optional: Request partial content",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/calls/:callId/audio",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calls", ":callId", "audio"],
+              "variable": [
+                {
+                  "key": "callId",
+                  "value": "call-1",
+                  "description": "Call ID"
+                }
+              ]
+            },
+            "description": "Stream audio file for a call. Supports HTTP Range requests."
+          },
+          "response": []
+        },
+        {
+          "name": "Save QC Feedback",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "user-1",
+                "description": "User ID (required)"
+              },
+              {
+                "key": "x-role-id",
+                "value": "1",
+                "description": "Role ID - must be Quality Control (required)"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"summary\": \"QC feedback summary text (max 2000 characters)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/calls/:callId/feedback",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calls", ":callId", "feedback"],
+              "variable": [
+                {
+                  "key": "callId",
+                  "value": "call-1",
+                  "description": "Call ID"
+                }
+              ]
+            },
+            "description": "Save QC feedback for a call. Requires Quality Control role."
+          },
+          "response": []
+        },
+        {
+          "name": "Override Score",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "user-1",
+                "description": "User ID (required)"
+              },
+              {
+                "key": "x-role-id",
+                "value": "1",
+                "description": "Role ID - must be Quality Control (required)"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"finalScore\": 90,\n  \"reason\": \"Optional reason for override (max 500 characters)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/calls/:callId/score",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calls", ":callId", "score"],
+              "variable": [
+                {
+                  "key": "callId",
+                  "value": "call-1",
+                  "description": "Call ID"
+                }
+              ]
+            },
+            "description": "Override AI score with final score. Requires Quality Control role."
           },
           "response": []
         }
-      ],
-      "description": "Call-related endpoints for retrieving call details"
+      ]
+    },
+    {
+      "name": "Reference Data",
+      "item": [
+        {
+          "name": "Get Companies",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/companies",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "companies"]
+            },
+            "description": "Get all companies"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Projects",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects"]
+            },
+            "description": "Get all projects"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Teams",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teams",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "teams"]
+            },
+            "description": "Get all teams"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Agents",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/agents",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "agents"]
+            },
+            "description": "Get all agents"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Roles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/roles",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "roles"]
+            },
+            "description": "Get all roles"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Statistics",
+      "item": [
+        {
+          "name": "Get Statistics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/statistics?dateFrom=2024-01-01T00:00:00Z&dateTo=2024-12-31T23:59:59Z",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "statistics"],
+              "query": [
+                {
+                  "key": "dateFrom",
+                  "value": "2024-01-01T00:00:00Z",
+                  "description": "Filter from date (ISO 8601)",
+                  "disabled": true
+                },
+                {
+                  "key": "dateTo",
+                  "value": "2024-12-31T23:59:59Z",
+                  "description": "Filter to date (ISO 8601)",
+                  "disabled": true
+                },
+                {
+                  "key": "companyId",
+                  "value": "1",
+                  "description": "Filter by company ID",
+                  "disabled": true
+                },
+                {
+                  "key": "projectId",
+                  "value": "1",
+                  "description": "Filter by project ID",
+                  "disabled": true
+                },
+                {
+                  "key": "agentId",
+                  "value": "1",
+                  "description": "Filter by agent ID",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Get aggregated statistics with optional filters"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Statistics Drillthrough",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/statistics/drillthrough?flagLevel=high",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "statistics", "drillthrough"],
+              "query": [
+                {
+                  "key": "dateFrom",
+                  "value": "2024-01-01T00:00:00Z",
+                  "description": "Filter from date (ISO 8601)",
+                  "disabled": true
+                },
+                {
+                  "key": "dateTo",
+                  "value": "2024-12-31T23:59:59Z",
+                  "description": "Filter to date (ISO 8601)",
+                  "disabled": true
+                },
+                {
+                  "key": "companyId",
+                  "value": "1",
+                  "description": "Filter by company ID",
+                  "disabled": true
+                },
+                {
+                  "key": "projectId",
+                  "value": "1",
+                  "description": "Filter by project ID",
+                  "disabled": true
+                },
+                {
+                  "key": "agentId",
+                  "value": "1",
+                  "description": "Filter by agent ID",
+                  "disabled": true
+                },
+                {
+                  "key": "flagLevel",
+                  "value": "high",
+                  "description": "Filter by flag level: high, medium, low",
+                  "disabled": true
+                },
+                {
+                  "key": "issueType",
+                  "value": "Issue Type",
+                  "description": "Filter by issue type",
+                  "disabled": true
+                },
+                {
+                  "key": "scoreRange",
+                  "value": "excellent",
+                  "description": "Filter by score range: excellent, good, needsImprovement, poor",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Get calls list based on statistics filter context + drill-down selection"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Uploads",
+      "item": [
+        {
+          "name": "Upload Audio Files",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "audioFiles",
+                  "type": "file",
+                  "src": [],
+                  "description": "MP3 audio files (multiple allowed)"
+                },
+                {
+                  "key": "agentId",
+                  "value": "1",
+                  "type": "text",
+                  "description": "Agent ID (required)"
+                },
+                {
+                  "key": "companyId",
+                  "value": "1",
+                  "type": "text",
+                  "description": "Company ID (required)"
+                },
+                {
+                  "key": "projectId",
+                  "value": "1",
+                  "type": "text",
+                  "description": "Project ID (required)"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/uploads",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "uploads"]
+            },
+            "description": "Upload audio files with metadata. Accepts multipart/form-data. Max file size: 50MB per file, 300MB total batch."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Upload Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/uploads/:transactionId",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "uploads", ":transactionId"],
+              "variable": [
+                {
+                  "key": "transactionId",
+                  "value": "txn-123",
+                  "description": "Transaction ID from upload response"
+                }
+              ]
+            },
+            "description": "Get upload status by transaction ID"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Get Available Roles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/roles",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "roles"]
+            },
+            "description": "Get available roles from JSON Server"
+          },
+          "response": []
+        },
+        {
+          "name": "Select Role (Mock Login)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roleId\": \"1\",\n  \"userId\": \"user-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/select-role",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "select-role"]
+            },
+            "description": "Mock 'login' - validates role exists and returns session info"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "user-1",
+                "description": "User ID (required)"
+              },
+              {
+                "key": "x-role-id",
+                "value": "1",
+                "description": "Role ID (required)"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "profile"]
+            },
+            "description": "Get user profile based on x-user-id and x-role-id headers"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users"]
+            },
+            "description": "List all users (for admin)"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Companies",
+          "item": [
+            {
+              "name": "Get Companies",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "admin-1",
+                    "description": "User ID (required)"
+                  },
+                  {
+                    "key": "x-role-id",
+                    "value": "1",
+                    "description": "Role ID - must be Entity Administrator or Super Admin (required)"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/companies",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "companies"]
+                },
+                "description": "Get all companies (admin view). Requires Entity Administrator or Super Admin role."
+              },
+              "response": []
+            },
+            {
+              "name": "Create Company",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "admin-1",
+                    "description": "User ID (required)"
+                  },
+                  {
+                    "key": "x-role-id",
+                    "value": "1",
+                    "description": "Role ID - must be Entity Administrator or Super Admin (required)"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"New Company\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/companies",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "companies"]
+                },
+                "description": "Create a new company. Requires Entity Administrator or Super Admin role."
+              },
+              "response": []
+            },
+            {
+              "name": "Delete Company",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "admin-1",
+                    "description": "User ID (required)"
+                  },
+                  {
+                    "key": "x-role-id",
+                    "value": "1",
+                    "description": "Role ID - must be Entity Administrator or Super Admin (required)"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/companies/:id",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "companies", ":id"],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "Company ID"
+                    }
+                  ]
+                },
+                "description": "Delete a company. Requires Entity Administrator or Super Admin role."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Teams",
+          "item": [
+            {
+              "name": "Get Teams",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "admin-1",
+                    "description": "User ID (required)"
+                  },
+                  {
+                    "key": "x-role-id",
+                    "value": "1",
+                    "description": "Role ID - must be Entity Administrator or Super Admin (required)"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/teams",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "teams"]
+                },
+                "description": "Get all teams (admin view). Requires Entity Administrator or Super Admin role."
+              },
+              "response": []
+            },
+            {
+              "name": "Create Team",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "admin-1",
+                    "description": "User ID (required)"
+                  },
+                  {
+                    "key": "x-role-id",
+                    "value": "1",
+                    "description": "Role ID - must be Entity Administrator or Super Admin (required)"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"New Team\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/teams",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "teams"]
+                },
+                "description": "Create a new team. Requires Entity Administrator or Super Admin role."
+              },
+              "response": []
+            },
+            {
+              "name": "Delete Team",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "admin-1",
+                    "description": "User ID (required)"
+                  },
+                  {
+                    "key": "x-role-id",
+                    "value": "1",
+                    "description": "Role ID - must be Entity Administrator or Super Admin (required)"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/teams/:id",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "teams", ":id"],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "Team ID"
+                    }
+                  ]
+                },
+                "description": "Delete a team. Requires Entity Administrator or Super Admin role."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Projects",
+          "item": [
+            {
+              "name": "Get Projects",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "admin-1",
+                    "description": "User ID (required)"
+                  },
+                  {
+                    "key": "x-role-id",
+                    "value": "1",
+                    "description": "Role ID - must be Entity Administrator or Super Admin (required)"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/projects",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "projects"]
+                },
+                "description": "Get all projects (admin view). Requires Entity Administrator or Super Admin role."
+              },
+              "response": []
+            },
+            {
+              "name": "Create Project",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "admin-1",
+                    "description": "User ID (required)"
+                  },
+                  {
+                    "key": "x-role-id",
+                    "value": "1",
+                    "description": "Role ID - must be Entity Administrator or Super Admin (required)"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"New Project\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/projects",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "projects"]
+                },
+                "description": "Create a new project. Requires Entity Administrator or Super Admin role."
+              },
+              "response": []
+            },
+            {
+              "name": "Delete Project",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "admin-1",
+                    "description": "User ID (required)"
+                  },
+                  {
+                    "key": "x-role-id",
+                    "value": "1",
+                    "description": "Role ID - must be Entity Administrator or Super Admin (required)"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/projects/:id",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "projects", ":id"],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "Project ID"
+                    }
+                  ]
+                },
+                "description": "Delete a project. Requires Entity Administrator or Super Admin role."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Agents",
+          "item": [
+            {
+              "name": "Get Agents",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "admin-1",
+                    "description": "User ID (required)"
+                  },
+                  {
+                    "key": "x-role-id",
+                    "value": "1",
+                    "description": "Role ID - must be Entity Administrator or Super Admin (required)"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/agents?teamId=1&companyId=1",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "agents"],
+                  "query": [
+                    {
+                      "key": "teamId",
+                      "value": "1",
+                      "description": "Filter by team ID",
+                      "disabled": true
+                    },
+                    {
+                      "key": "companyId",
+                      "value": "1",
+                      "description": "Filter by company ID",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Get all agents (admin view). Requires Entity Administrator or Super Admin role."
+              },
+              "response": []
+            },
+            {
+              "name": "Create Agent",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "admin-1",
+                    "description": "User ID (required)"
+                  },
+                  {
+                    "key": "x-role-id",
+                    "value": "1",
+                    "description": "Role ID - must be Entity Administrator or Super Admin (required)"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"firstname\": \"John\",\n  \"lastname\": \"Doe\",\n  \"email\": \"john@example.com\",\n  \"phone\": \"+1234567890\",\n  \"role\": \"Agent\",\n  \"company\": \"Company A\",\n  \"project\": [\"Project A\"]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/agents",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "agents"]
+                },
+                "description": "Create a new agent. Requires Entity Administrator or Super Admin role."
+              },
+              "response": []
+            },
+            {
+              "name": "Delete Agent",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "admin-1",
+                    "description": "User ID (required)"
+                  },
+                  {
+                    "key": "x-role-id",
+                    "value": "1",
+                    "description": "Role ID - must be Entity Administrator or Super Admin (required)"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/agents/:id",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "agents", ":id"],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "Agent ID"
+                    }
+                  ]
+                },
+                "description": "Delete an agent. Requires Entity Administrator or Super Admin role."
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
@@ -170,14 +1002,6 @@
       "key": "baseUrl",
       "value": "http://localhost:3002",
       "type": "string"
-    },
-    {
-      "key": "callId",
-      "value": "44505f02-745a-4ad4-9e4b-280ba43ed1ae",
-      "type": "string"
     }
   ]
 }
-
-
-

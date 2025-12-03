@@ -13,11 +13,40 @@ import {
   callIdParamSchema,
 } from "../middleware/validation.middleware";
 import { requireRole } from "../middleware/role.middleware";
-import { feedbackSchema, scoreOverrideSchema } from "../schemas/calls.schema";
+import { feedbackSchema, scoreOverrideSchema, callsListQuerySchema } from "../schemas/calls.schema";
 import { NotFoundError, UpstreamError } from "../utils/errors";
 import type { AuthenticatedRequest } from "../middleware/role.middleware";
 
 const router = Router();
+
+/**
+ * GET /api/v1/calls
+ * Get calls list with optional filters
+ * Supports filtering by company, project, agent, date range, and flagged status
+ */
+router.get(
+  "/api/v1/calls",
+  validateRequest({ query: callsListQuerySchema }),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const filters = {
+        companyId: req.query.companyId ? Number(req.query.companyId) : undefined,
+        projectId: req.query.projectId ? Number(req.query.projectId) : undefined,
+        agentId: req.query.agentId as string | undefined,
+        dateFrom: req.query.dateFrom as string | undefined,
+        dateTo: req.query.dateTo as string | undefined,
+        flagged: req.query.flagged as 'high' | 'medium' | 'low' | undefined,
+        page: req.query.page ? Number(req.query.page) : 1,
+        pageSize: req.query.pageSize ? Number(req.query.pageSize) : 20,
+      };
+
+      const result = await callsService.getCallsList(filters);
+      res.json(result);
+    } catch (error) {
+      next(error);
+    }
+  }
+);
 
 /**
  * GET /api/v1/calls/:callId/audio
@@ -177,7 +206,7 @@ router.get(
       const { callId } = req.params;
 
       const result = await callsService.getCallDetails(callId);
-      res.json(result);
+      res.json({ data: result });
     } catch (error) {
       // Check if it's a "not found" error
       if (error instanceof Error && error.message.includes("not found")) {

@@ -156,7 +156,7 @@ describe('Auth Routes', () => {
         .expect(400);
 
       expect(response.body.error.code).toBe('VALIDATION_ERROR');
-      expect(response.body.details).toBeDefined();
+      expect(response.body.error.details).toBeDefined();
     });
 
     it('should return 400 when roleId is empty', async () => {
@@ -287,6 +287,7 @@ describe('Auth Routes', () => {
     });
   });
 });
+
 
 
 

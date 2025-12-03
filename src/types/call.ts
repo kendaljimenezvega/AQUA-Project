@@ -109,10 +109,60 @@ export interface CallFilters {
   transactionId?: string
   companyId?: number
   projectId?: number
+  agentId?: string
   callId?: string
   date_from?: string
   date_to?: string
+  flagged?: 'high' | 'medium' | 'low'
   page?: number
   page_size?: number
+}
+
+// BFF Types
+export interface CompanyReference {
+  id: string
+  name: string
+}
+
+export interface ProjectReference {
+  id: string
+  name: string
+}
+
+export interface AgentReference {
+  id: string
+  name: string
+  email?: string
+}
+
+export interface CallFlag {
+  code: string
+  severity: 'high' | 'medium' | 'low'
+  description: string
+}
+
+export interface CallListItem {
+  id: string
+  callId: string
+  transactionId: string
+  dateTime: string
+  duration: number
+  company: CompanyReference | null
+  project: ProjectReference | null
+  agent: AgentReference | null
+  aiScore: number
+  finalScore: number | null
+  flags: CallFlag[]
+  status: 'queued' | 'processing' | 'done' | 'failed'
+}
+
+export interface CallsListResponse {
+  data: CallListItem[]
+  meta: {
+    count: number
+    page: number
+    pageSize: number
+    totalPages: number
+  }
 }
 

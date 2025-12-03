@@ -82,4 +82,3 @@ export function TrendIcon({ trend, className = "size-6" }: TrendIconProps) {
       );
   }
 }
-

@@ -1,7 +1,10 @@
 import { useEffect, useCallback } from 'react'
 import { useCallStore } from '@/store/useCallStore'
-import { getCalls } from '@/api/calls'
-import { handleApiError } from '@/api/client'
+import { handleApiError, apiClient } from '@/api/client'
+import { mapCallListItemToCallRecord } from '@/lib/call-mappers'
+import type { CallRecord } from '@/lib/call-mappers'
+import { buildQueryString } from '@/lib/api-helpers'
+import type { CallsListResponse } from '@/types/call'
 
 export function useCalls() {
   const {
@@ -9,7 +12,9 @@ export function useCalls() {
     filters,
     loading,
     error,
+    meta,
     setCalls,
+    setMeta,
     setLoading,
     setError,
   } = useCallStore()
@@ -18,27 +23,85 @@ export function useCalls() {
     setLoading(true)
     setError(null)
     try {
-      const data = await getCalls(filters)
-      // CallsResponse is always an array
-      const callsArray = Array.isArray(data) ? data : []
-      setCalls(callsArray)
+      // Build query params matching BFF expectations (camelCase)
+      const params: Record<string, string | number> = {}
+
+      if (filters.companyId) params.companyId = filters.companyId
+      if (filters.projectId) params.projectId = filters.projectId
+      if (filters.agentId) params.agentId = filters.agentId
+      // Map snake_case to camelCase for BFF
+      if (filters.date_from) params.dateFrom = filters.date_from
+      if (filters.date_to) params.dateTo = filters.date_to
+      if (filters.flagged) params.flagged = filters.flagged
+      if (filters.page) params.page = filters.page
+      // Map page_size to pageSize for BFF
+      if (filters.page_size) params.pageSize = filters.page_size
+
+      const queryString = buildQueryString(params)
+
+      // Call BFF endpoint to get full response with meta
+      // apiClient already has baseURL configured, so just use the path
+      const response = await apiClient.get<CallsListResponse>(`/api/v1/calls${queryString}`)
+
+      // Extract data and meta from BFF response
+      // Response structure: { data: { data: CallListItem[], meta: {...} } }
+      const bffResponse = response.data
+
+      // Debug logging
+      console.log('BFF Response:', bffResponse)
+
+      // Validate response structure
+      if (!bffResponse) {
+        throw new Error('Invalid response from server: response data is missing')
+      }
+
+      // Handle empty data gracefully - empty array is perfectly fine!
+      const callsData = Array.isArray(bffResponse.data) ? bffResponse.data : []
+      const metaData = bffResponse.meta || {
+        count: callsData.length,
+        page: filters.page || 1,
+        pageSize: filters.page_size || 20,
+        totalPages: Math.ceil(callsData.length / (filters.page_size || 20)),
+      }
+
+      // Map BFF CallListItem[] to CallRecord[] for the table
+      // Empty array is fine - map will return empty array, no error
+      const mappedCalls = callsData.map(mapCallListItemToCallRecord)
+
+      // Store calls and meta
+      setCalls(mappedCalls as any)
+      setMeta(metaData)
     } catch (err) {
+      // Enhanced error logging
+      console.error('Error fetching calls:', err)
+      console.error('Error details:', {
+        message: err instanceof Error ? err.message : String(err),
+        stack: err instanceof Error ? err.stack : undefined,
+        response: (err as any)?.response?.data,
+      })
       const apiError = handleApiError(err)
       setError(apiError.message)
       setCalls([]) // Set empty array on error
+      setMeta({
+        count: 0,
+        page: filters.page || 1,
+        pageSize: filters.page_size || 20,
+        totalPages: 0,
+      })
     } finally {
       setLoading(false)
     }
-  }, [filters, setCalls, setLoading, setError])
+  }, [filters, setCalls, setMeta, setLoading, setError])
 
   useEffect(() => {
     fetchCalls()
   }, [fetchCalls])
 
   return {
-    calls,
+    calls: calls as CallRecord[], // Cast for type compatibility
     loading,
     error,
+    meta,
     refetch: fetchCalls,
   }
 }

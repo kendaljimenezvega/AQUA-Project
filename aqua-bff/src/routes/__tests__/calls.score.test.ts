@@ -217,9 +217,9 @@ describe('Calls Score Override Routes', () => {
         })
         .expect(501);
 
-      expect(response.body.success).toBe(false);
       expect(response.body.error.code).toBe('WRITE_NOT_SUPPORTED');
       expect(response.body.error.message).toContain('not available');
+      expect(response.body.error.requestId).toBeDefined();
     });
 
     it('should handle service errors', async () => {
@@ -233,7 +233,9 @@ describe('Calls Score Override Routes', () => {
         })
         .expect(500);
 
-      expect(response.body.error).toBe('Internal server error');
+      expect(response.body.error.code).toBe('INTERNAL_ERROR');
+      expect(response.body.error.message).toBe('An unexpected error occurred');
+      expect(response.body.error.requestId).toBeDefined();
     });
 
     it('should override score without userId', async () => {
@@ -301,6 +303,7 @@ describe('Calls Score Override Routes', () => {
     });
   });
 });
+
 
 
 

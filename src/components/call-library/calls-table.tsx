@@ -18,119 +18,18 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useCallStore } from "@/store/useCallStore";
+import type { CallRecord } from "@/lib/call-mappers";
 
 type FlagType = "Good" | "Warning" | "Critical";
 type SentimentType = "Happy" | "Sad" | "Calm" | "Grateful" | "Upset";
 
-interface CallRecord {
-  id: string;
-  dateTime: string;
-  agent: string;
-  companyProject: string;
-  aiScore: number | null;
-  flag: FlagType | null;
-  sentiment: SentimentType | null;
-  finalScore: number | null;
-  status: "complete" | "processing";
-  hasAlert?: boolean;
-  hasEdit?: boolean;
-  hasCopy?: boolean;
-  hasAI?: boolean;
-  isOverridden?: boolean;
-  aiConfidence?: number;
-  overrideInfo?: {
-    by: string;
-    date: string;
-    reason: string;
-    notes: string;
-  };
-}
-
-const callsData: CallRecord[] = [
-  {
-    id: "01234",
-    dateTime: "2025-09-12 10:34",
-    agent: "David Kim",
-    companyProject: "Acme Corp - Retention Q3",
-    aiScore: 78,
-    flag: "Good",
-    sentiment: "Happy",
-    finalScore: 78,
-    status: "complete",
-    hasAlert: true,
-    hasCopy: true,
-    hasAI: true,
-  },
-  {
-    id: "01235",
-    dateTime: "2025-09-12 11:05",
-    agent: "Aisha Mohamed",
-    companyProject: "Softline Solutions - Sales Outreach",
-    aiScore: null,
-    flag: null,
-    sentiment: null,
-    finalScore: null,
-    status: "processing",
-  },
-  {
-    id: "01236",
-    dateTime: "2025-09-11 16:47",
-    agent: "Priya Sharma",
-    companyProject: "Fintek Global - Support Desk",
-    aiScore: 82,
-    flag: "Critical",
-    sentiment: "Sad",
-    finalScore: 85,
-    status: "complete",
-    hasCopy: true,
-    isOverridden: true,
-    aiConfidence: 0.86,
-    overrideInfo: {
-      by: "QC_Maria",
-      date: "2025-09-12",
-      reason: "AI missed ID verification",
-      notes: "2 feedback comments",
-    },
-  },
-  {
-    id: "01237",
-    dateTime: "2025-09-11 09:22",
-    agent: "Michael Johnson",
-    companyProject: "HealthPlus Care - Claims Follow-up",
-    aiScore: 70,
-    flag: "Good",
-    sentiment: "Calm",
-    finalScore: 60,
-    status: "complete",
-    hasAlert: true,
-  },
-  {
-    id: "01238",
-    dateTime: "2025-09-10 14:15",
-    agent: "Emma Schneider",
-    companyProject: "BrightCom Retail - Holiday Campaign",
-    aiScore: 78,
-    flag: "Warning",
-    sentiment: "Grateful",
-    finalScore: 80,
-    status: "complete",
-  },
-  {
-    id: "01239",
-    dateTime: "2025-09-10 08:40",
-    agent: "Oleksandr Shevchenko",
-    companyProject: "OrbitTel - Customer Retention",
-    aiScore: 60,
-    flag: "Critical",
-    sentiment: "Upset",
-    finalScore: 85,
-    status: "complete",
-    hasAI: true,
-  },
-];
-
 export function CallsTable() {
   const navigate = useNavigate();
+  const { calls } = useCallStore();
+
+  // Use calls from store, cast to CallRecord[] for type compatibility
+  const callsData = calls as CallRecord[];
 
   const handleRowClick = (callId: string) => {
     navigate(ROUTES.CALL_DETAIL(callId));
@@ -213,14 +112,21 @@ export function CallsTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {callsData.map((call, idx) => (
-              <TableRow
-                key={call.id}
-                className={`hover:bg-transparent cursor-pointer ${
-                  idx < callsData.length - 1 ? "border-b border-border" : ""
-                }`}
-                onClick={() => handleRowClick(call.id)}
-              >
+            {callsData.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={9} className="py-8 text-center text-muted-foreground">
+                  No calls found
+                </TableCell>
+              </TableRow>
+            ) : (
+              callsData.map((call, idx) => (
+                <TableRow
+                  key={call.id}
+                  className={`hover:bg-transparent cursor-pointer ${
+                    idx < callsData.length - 1 ? "border-b border-border" : ""
+                  }`}
+                  onClick={() => handleRowClick(call.id)}
+                >
                 <TableCell className="py-2 px-3">
                   <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
                     {call.id}
@@ -296,7 +202,8 @@ export function CallsTable() {
                   </div>
                 </TableCell>
               </TableRow>
-            ))}
+              ))
+            )}
           </TableBody>
         </Table>
       </div>

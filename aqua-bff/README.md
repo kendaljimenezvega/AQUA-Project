@@ -66,6 +66,8 @@ npm start
 
 ## Testing
 
+### Automated Tests
+
 Run tests:
 
 ```bash
@@ -85,6 +87,28 @@ npm run test:coverage
 ```
 
 See [TESTING.md](./TESTING.md) for detailed testing documentation.
+
+### Standalone Testing
+
+Test the BFF independently without the frontend:
+
+```bash
+# Using the test script (recommended)
+./test-standalone.sh
+
+# Or manually
+npm run build
+npm start
+```
+
+See [BFF_TESTING_GUIDE.md](./BFF_TESTING_GUIDE.md) for comprehensive testing instructions.
+
+### Manual Testing
+
+1. Start JSON Server and .NET Mock API
+2. Start the BFF: `npm start`
+3. Test endpoints using curl or Postman
+4. Check [API_DOCUMENTATION.md](./API_DOCUMENTATION.md) for all available endpoints
 
 ## Endpoints
 

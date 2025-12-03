@@ -41,3 +41,4 @@ echo "The MCP server will communicate with Cursor via stdio, not as a background
 echo ""
 
 
+

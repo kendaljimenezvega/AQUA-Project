@@ -4,10 +4,13 @@ import { FiltersBar } from "@/components/call-library/filters-bar";
 import { CallsTable } from "@/components/call-library/calls-table";
 import { Pagination } from "@/components/call-library/pagination";
 import { UploadModal } from "@/components/upload/UploadModal";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { useCalls } from "../hooks/useCalls";
 import { ingestAudio } from "@/api/audio";
 
 export function CallLibrary() {
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+  const { calls, loading, error, meta } = useCalls();
 
   const handleUploadClick = () => {
     console.log("Upload button clicked, opening modal");
@@ -78,13 +81,26 @@ export function CallLibrary() {
 
       <FiltersBar />
 
+      {error && (
+        <div className="self-stretch p-4 bg-destructive/10 border border-destructive/20 rounded-md">
+          <p className="text-destructive text-sm">{error}</p>
+        </div>
+      )}
+
       <div className="self-stretch text-muted-foreground font-inter text-sm font-normal leading-5">
-        Showing 123 records
+        Showing {meta?.count ?? calls.length} {meta?.count === 1 || (meta?.count === undefined && calls.length === 1) ? 'record' : 'records'}
       </div>
 
-      <CallsTable />
-
-      <Pagination />
+      {loading ? (
+        <div className="flex items-center justify-center min-h-[400px] w-full">
+          <LoadingSpinner size="lg" />
+        </div>
+      ) : (
+        <>
+          <CallsTable />
+          <Pagination />
+        </>
+      )}
     </div>
   );
 }

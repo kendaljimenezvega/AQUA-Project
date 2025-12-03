@@ -1,17 +1,26 @@
 import { create } from 'zustand'
 import type { Call, CallFilters } from '@/types'
 
+interface PaginationMeta {
+  count: number
+  page: number
+  pageSize: number
+  totalPages: number
+}
+
 interface CallState {
   calls: Call[]
   selectedCall: Call | null
   filters: CallFilters
+  meta: PaginationMeta | null
   loading: boolean
   error: string | null
-  
+
   // Actions
   setCalls: (calls: Call[]) => void
   setSelectedCall: (call: Call | null) => void
   setFilters: (filters: CallFilters) => void
+  setMeta: (meta: PaginationMeta | null) => void
   updateFilter: (key: keyof CallFilters, value: string | number | undefined) => void
   setLoading: (loading: boolean) => void
   setError: (error: string | null) => void
@@ -20,19 +29,21 @@ interface CallState {
 
 const initialFilters: CallFilters = {
   page: 1,
-  page_size: 10,
+  page_size: 20, // Match BFF default pageSize
 }
 
 export const useCallStore = create<CallState>((set) => ({
   calls: [],
   selectedCall: null,
   filters: initialFilters,
+  meta: null,
   loading: false,
   error: null,
-  
+
   setCalls: (calls) => set({ calls }),
   setSelectedCall: (call) => set({ selectedCall: call }),
   setFilters: (filters) => set({ filters }),
+  setMeta: (meta) => set({ meta }),
   updateFilter: (key, value) =>
     set((state) => ({
       filters: { ...state.filters, [key]: value },

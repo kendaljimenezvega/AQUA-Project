@@ -18,3 +18,35 @@ export const scoreOverrideSchema = z.object({
   reason: z.string().max(500).optional(),
 });
 
+/**
+ * Calls list query parameters schema
+ * Supports filtering by company, project, agent, date range, and flagged status
+ */
+export const callsListQuerySchema = z.object({
+  companyId: z.coerce.number().optional(),
+  projectId: z.coerce.number().optional(),
+  agentId: z.string().optional(),
+  // Accept both date strings (YYYY-MM-DD) and datetime strings (ISO format)
+  dateFrom: z.string().refine(
+    (val) => {
+      if (!val) return true;
+      // Try to parse as date - accept YYYY-MM-DD or ISO datetime
+      const date = new Date(val);
+      return !isNaN(date.getTime());
+    },
+    { message: 'dateFrom must be a valid date string (YYYY-MM-DD or ISO format)' }
+  ).optional(),
+  dateTo: z.string().refine(
+    (val) => {
+      if (!val) return true;
+      // Try to parse as date - accept YYYY-MM-DD or ISO datetime
+      const date = new Date(val);
+      return !isNaN(date.getTime());
+    },
+    { message: 'dateTo must be a valid date string (YYYY-MM-DD or ISO format)' }
+  ).optional(),
+  flagged: z.enum(['high', 'medium', 'low']).optional(),
+  page: z.coerce.number().min(1).default(1).optional(),
+  pageSize: z.coerce.number().min(1).max(100).default(20).optional(),
+});
+

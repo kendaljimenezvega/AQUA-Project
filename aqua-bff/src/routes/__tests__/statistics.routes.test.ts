@@ -195,8 +195,9 @@ describe('Statistics Routes', () => {
         .get('/api/v1/statistics')
         .expect(500);
 
-      expect(response.body.error).toBe('Internal server error');
-      expect(response.body.message).toBe('Service error');
+      expect(response.body.error.code).toBe('INTERNAL_ERROR');
+      expect(response.body.error.message).toBe('An unexpected error occurred');
+      expect(response.body.error.requestId).toBeDefined();
     });
 
     it('should return empty statistics when no data matches', async () => {
@@ -244,6 +245,7 @@ describe('Statistics Routes', () => {
     });
   });
 });
+
 
 
 

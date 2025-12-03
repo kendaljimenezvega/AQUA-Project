@@ -49,7 +49,9 @@ describe('Reference Routes', () => {
         .get('/api/v1/companies')
         .expect(500);
 
-      expect(response.body.error).toBe('Internal server error');
+      expect(response.body.error.code).toBe('INTERNAL_ERROR');
+      expect(response.body.error.message).toBe('An unexpected error occurred');
+      expect(response.body.error.requestId).toBeDefined();
     });
   });
 
@@ -132,6 +134,7 @@ describe('Reference Routes', () => {
     });
   });
 });
+
 
 
 

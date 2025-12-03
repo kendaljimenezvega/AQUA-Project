@@ -2,18 +2,18 @@
  * API endpoint constants
  */
 export const API_ENDPOINTS = {
-  // JSON Server endpoints (port 3000)
-  CALLS: '/Calls',
-  CALL_SUMMARY: '/CallSummary',
-  COMPANIES: '/Companies',
-  PROJECTS: '/Projects',
-  TEAMS: '/Teams',
-  ROLES: '/Roles',
-  USERS: '/Users',
-  AGENTS: '/Agents',
-  PROFILES: '/Profiles',
-  NOTIFICATIONS: '/Notifications',
-  CONFIGURATIONS: '/Configurations',
+  // BFF endpoints (port 3002)
+  CALLS: '/api/v1/calls',
+  CALL_SUMMARY: '/CallSummary', // TODO: Update to BFF endpoint when available
+  COMPANIES: '/api/v1/companies',
+  PROJECTS: '/api/v1/projects',
+  TEAMS: '/api/v1/teams',
+  ROLES: '/api/v1/roles',
+  USERS: '/Users', // TODO: Update to BFF endpoint when available
+  AGENTS: '/api/v1/agents',
+  PROFILES: '/Profiles', // TODO: Update to BFF endpoint when available
+  NOTIFICATIONS: '/Notifications', // TODO: Update to BFF endpoint when available
+  CONFIGURATIONS: '/Configurations', // TODO: Update to BFF endpoint when available
 
   // BFF upload endpoints (port 3002)
   UPLOADS: '/api/v1/uploads',

@@ -83,3 +83,4 @@ echo "3. Restart Cursor completely"
 echo "4. Run this script again to verify"
 
 
+

@@ -130,7 +130,9 @@ export function CreateProjectModal({
               </SelectContent>
             </Select>
             {errors.status && (
-              <p className="text-sm text-destructive">{errors.status.message}</p>
+              <p className="text-sm text-destructive">
+                {errors.status.message}
+              </p>
             )}
           </div>
 
@@ -151,11 +153,7 @@ export function CreateProjectModal({
 
           <div className="space-y-2">
             <Label htmlFor="endDate">End Date (Optional)</Label>
-            <Input
-              id="endDate"
-              type="date"
-              {...register("endDate")}
-            />
+            <Input id="endDate" type="date" {...register("endDate")} />
           </div>
 
           <div className="space-y-2">

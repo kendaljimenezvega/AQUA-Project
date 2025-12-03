@@ -69,28 +69,30 @@ describe("Calls Routes", () => {
         .get("/api/v1/calls/call-123")
         .expect(200);
 
-      expect(response.body).toEqual(mockCallDetails);
+      expect(response.body.data).toEqual(mockCallDetails);
       expect(mockCallsService.getCallDetails).toHaveBeenCalledWith("call-123");
       expect(mockCallsService.getCallDetails).toHaveBeenCalledTimes(1);
     });
 
     it("should return 404 when call is not found", async () => {
+      const { NotFoundError } = require('../../utils/errors');
       mockCallsService.getCallDetails.mockRejectedValue(
-        new Error("Call with callId call-123 not found")
+        new NotFoundError("Call with callId call-123 not found")
       );
 
       const response = await request(app)
         .get("/api/v1/calls/call-123")
         .expect(404);
 
-      expect(response.body.error).toBe("Call not found");
-      expect(response.body.message).toContain("call-123");
+      expect(response.body.error.code).toBe("NOT_FOUND");
+      expect(response.body.error.message).toContain("call-123");
+      expect(response.body.error.requestId).toBeDefined();
     });
 
-    it("should handle empty callId", async () => {
-      // Express routing handles empty path params as 404
-      await request(app).get("/api/v1/calls/").expect(404);
-    });
+    // Note: Testing "empty callId" is not applicable here because:
+    // - /api/v1/calls/ (with trailing slash) matches the list endpoint GET /api/v1/calls
+    // - Express routing handles path parameters, so an empty callId would be caught by validation
+    // The 404 handling is tested in the "should return 404 when call is not found" test above
 
     it("should handle service errors", async () => {
       mockCallsService.getCallDetails.mockRejectedValue(
@@ -101,7 +103,9 @@ describe("Calls Routes", () => {
         .get("/api/v1/calls/call-123")
         .expect(500);
 
-      expect(response.body.error).toBe("Internal server error");
+      expect(response.body.error.code).toBe('INTERNAL_ERROR');
+      expect(response.body.error.message).toBe('An unexpected error occurred');
+      expect(response.body.error.requestId).toBeDefined();
     });
 
     it("should validate callId parameter", async () => {

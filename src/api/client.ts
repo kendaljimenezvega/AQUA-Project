@@ -4,7 +4,6 @@ import { getApiBaseUrl } from '@/lib/api-helpers'
 
 /**
  * Create and configure Axios instance
- * NOTE: Frontend API connections are currently disabled
  */
 export const apiClient: AxiosInstance = axios.create({
   baseURL: getApiBaseUrl(),
@@ -12,7 +11,7 @@ export const apiClient: AxiosInstance = axios.create({
     'Content-Type': 'application/json',
     Accept: 'application/json',
   },
-  timeout: 5000, // Reduced timeout since connections are disabled
+  timeout: 15000, // Increased timeout for BFF
 })
 
 /**
@@ -34,6 +33,27 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
+    // Handle BFF error format: { error: { code, message }, requestId }
+    if (error.response?.data && typeof error.response.data === 'object' && 'error' in error.response.data) {
+      const bffError = (error.response.data as { error: { code?: string; message?: string } }).error
+      const apiError: ApiError = {
+        message: bffError.message || error.message || 'An unexpected error occurred',
+        code: bffError.code || error.code,
+        details: error.response.data,
+      }
+      return Promise.reject(apiError)
+    }
+
+    // Handle 404 Not Found
+    if (error.response?.status === 404) {
+      const apiError: ApiError = {
+        message: `Endpoint not found: ${error.config?.url || 'Unknown endpoint'}. Please check if the BFF service is running and the route is correct.`,
+        code: error.code,
+        details: error.response?.data,
+      }
+      return Promise.reject(apiError)
+    }
+
     const apiError: ApiError = {
       message: error.message || 'An unexpected error occurred',
       code: error.code,
@@ -48,8 +68,67 @@ apiClient.interceptors.response.use(
  */
 export function handleApiError(error: unknown): ApiError {
   if (axios.isAxiosError(error)) {
+    // Network error (connection refused, timeout, etc.)
+    if (error.code === 'ECONNREFUSED' || error.code === 'ERR_NETWORK') {
+      return {
+        message: 'Unable to connect to server. Please ensure the BFF service is running on port 3002.',
+        code: error.code,
+        details: error.response?.data,
+      }
+    }
+
+    // Timeout error
+    if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
+      return {
+        message: 'Request timed out. The server may be slow or unavailable.',
+        code: error.code,
+        details: error.response?.data,
+      }
+    }
+
+    // BFF error format
+    if (error.response?.data && typeof error.response.data === 'object') {
+      const data = error.response.data as any
+      if (data.error?.message) {
+        return {
+          message: data.error.message,
+          code: data.error.code || error.code,
+          details: data,
+        }
+      }
+      if (data.message) {
+        return {
+          message: data.message,
+          code: error.code,
+          details: data,
+        }
+      }
+    }
+
+    // HTTP error status
+    if (error.response) {
+      const status = error.response.status
+      const statusText = error.response.statusText
+
+      // 404 Not Found
+      if (status === 404) {
+        return {
+          message: `Endpoint not found: ${error.config?.url || 'Unknown endpoint'}. Please check if the BFF service is running and the route is correct.`,
+          code: error.code,
+          details: error.response?.data,
+        }
+      }
+
+      return {
+        message: `Server error (${status} ${statusText}). ${error.response?.data?.message || 'Please try again later.'}`,
+        code: error.code,
+        details: error.response?.data,
+      }
+    }
+
+    // Other axios errors
     return {
-      message: error.response?.data?.message || error.message || 'An error occurred',
+      message: error.message || 'An error occurred while making the request',
       code: error.code,
       details: error.response?.data,
     }
@@ -61,8 +140,10 @@ export function handleApiError(error: unknown): ApiError {
     }
   }
 
+  // Log unexpected errors for debugging
+  console.error('Unexpected error type:', error)
   return {
-    message: 'An unexpected error occurred',
+    message: 'An unexpected error occurred. Please check the browser console for details.',
     details: error,
   }
 }

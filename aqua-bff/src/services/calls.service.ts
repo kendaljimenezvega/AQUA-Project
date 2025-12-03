@@ -551,3 +551,203 @@ export async function overrideScore(
   }
 }
 
+/**
+ * Calls list item type for list endpoint
+ */
+export interface CallListItem {
+  id: string;
+  callId: string;
+  transactionId: string;
+  dateTime: string;
+  duration: number;
+  company: CompanyReference | null;
+  project: ProjectReference | null;
+  agent: AgentReference | null;
+  aiScore: number;
+  finalScore: number | null;
+  flags: CallFlag[];
+  status: 'queued' | 'processing' | 'done' | 'failed';
+}
+
+/**
+ * Calls list response type
+ */
+export interface CallsListResponse {
+  data: CallListItem[];
+  meta: {
+    count: number;
+    page: number;
+    pageSize: number;
+    totalPages: number;
+  };
+}
+
+/**
+ * Get calls list with filters
+ * Aggregates data from Calls and CallSummary to provide enriched list view
+ */
+export async function getCallsList(filters: {
+  companyId?: number;
+  projectId?: number;
+  agentId?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  flagged?: 'high' | 'medium' | 'low';
+  page?: number;
+  pageSize?: number;
+}): Promise<CallsListResponse> {
+  const page = filters.page || 1;
+  const pageSize = filters.pageSize || 20;
+
+  // Build API filters for JSON Server
+  const apiFilters: import('../types/api.types').CallFilters = {};
+
+  if (filters.companyId) {
+    apiFilters.companyId = filters.companyId;
+  }
+  if (filters.projectId) {
+    apiFilters.projectId = filters.projectId;
+  }
+  if (filters.dateFrom) {
+    apiFilters.date_from = filters.dateFrom;
+  }
+  if (filters.dateTo) {
+    apiFilters.date_to = filters.dateTo;
+  }
+
+  // Fetch calls and summaries
+  const [calls, summaries] = await Promise.all([
+    jsonServerClient.getCalls(apiFilters).catch(() => []),
+    jsonServerClient.getCallSummary(apiFilters).catch(() => []),
+  ]);
+
+  // Create a map of callId -> summary for quick lookup
+  const summaryMap = new Map<string, CallSummary>();
+  summaries.forEach((summary) => {
+    summaryMap.set(summary.callId, summary);
+  });
+
+  // Build enriched list items
+  const items: CallListItem[] = [];
+  const processedCallIds = new Set<string>();
+
+  // Process calls
+  for (const call of calls) {
+    if (processedCallIds.has(call.callId)) continue;
+    processedCallIds.add(call.callId);
+
+    const summary = summaryMap.get(call.callId) || null;
+    const scores = extractScores(call, summary);
+    const flags = extractFlags(call, summary);
+
+    // Filter by flagged level if specified
+    if (filters.flagged) {
+      const hasFlag = flags.some((f) => f.severity === filters.flagged);
+      if (!hasFlag) continue;
+    }
+
+    // Filter by agentId if specified (need to match agent name)
+    if (filters.agentId) {
+      try {
+        const agent = await jsonServerClient.getAgentById(filters.agentId);
+        const agentFullName = `${agent.firstname} ${agent.lastname}`.trim();
+        if (call.agentName !== agentFullName && call.agentName !== agent.firstname) {
+          continue;
+        }
+      } catch {
+        // If agent lookup fails, skip this call
+        continue;
+      }
+    }
+
+    const [company, project, agent] = await Promise.all([
+      getCompanyReference(call.companyId),
+      getProjectReference(call.projectId),
+      getAgentReference(call.agentName),
+    ]);
+
+    items.push({
+      id: call.id,
+      callId: call.callId,
+      transactionId: call.transactionId,
+      dateTime: call.processDate,
+      duration: calculateDuration(call),
+      company,
+      project,
+      agent,
+      aiScore: scores.aiScore,
+      finalScore: scores.finalScore,
+      flags,
+      status: mapProcessStateToStatus(call.processState),
+    });
+  }
+
+  // Also process summaries that don't have corresponding calls
+  for (const summary of summaries) {
+    if (processedCallIds.has(summary.callId)) continue;
+    processedCallIds.add(summary.callId);
+
+    const flags = extractFlags(null, summary);
+
+    // Filter by flagged level if specified
+    if (filters.flagged) {
+      const hasFlag = flags.some((f) => f.severity === filters.flagged);
+      if (!hasFlag) continue;
+    }
+
+    // Filter by agentId if specified
+    if (filters.agentId) {
+      try {
+        const agent = await jsonServerClient.getAgentById(filters.agentId);
+        const agentFullName = `${agent.firstname} ${agent.lastname}`.trim();
+        if (summary.agentName !== agentFullName && summary.agentName !== agent.firstname && summary.agentName !== agent.lastname) {
+          continue;
+        }
+      } catch {
+        continue;
+      }
+    }
+
+    const [company, project, agent] = await Promise.all([
+      getCompanyReference(summary.companyId),
+      getProjectReference(summary.projectId),
+      getAgentReference(summary.agentName),
+    ]);
+
+    items.push({
+      id: summary.id,
+      callId: summary.callId,
+      transactionId: summary.transactionId,
+      dateTime: summary.processDate,
+      duration: 0, // Duration not available in summary
+      company,
+      project,
+      agent,
+      aiScore: summary.scoreCard || 0,
+      finalScore: summary.scoreCard || null,
+      flags,
+      status: 'done', // Summary implies processing is done
+    });
+  }
+
+  // Sort by dateTime (most recent first)
+  items.sort((a, b) => new Date(b.dateTime).getTime() - new Date(a.dateTime).getTime());
+
+  // Apply pagination
+  const totalItems = items.length;
+  const totalPages = Math.ceil(totalItems / pageSize);
+  const startIndex = (page - 1) * pageSize;
+  const endIndex = startIndex + pageSize;
+  const paginatedItems = items.slice(startIndex, endIndex);
+
+  return {
+    data: paginatedItems,
+    meta: {
+      count: paginatedItems.length,
+      page,
+      pageSize,
+      totalPages,
+    },
+  };
+}
+

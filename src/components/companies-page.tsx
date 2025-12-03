@@ -273,92 +273,91 @@ export function CompaniesPage() {
 
       {/* Table */}
       <div className="flex items-start self-stretch overflow-x-auto py-6">
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent border-b border-border">
-                <TableHead className="min-w-[180px] py-3 px-3">
-                  <button
-                    className="flex items-center gap-2 font-bold text-sm text-muted-foreground"
-                    onClick={() => {
-                      if (sortDirection === null) setSortDirection("asc");
-                      else if (sortDirection === "asc")
-                        setSortDirection("desc");
-                      else setSortDirection(null);
-                    }}
-                  >
-                    Company
-                    <ChevronsUpDown className="h-4 w-4 opacity-50" />
-                  </button>
-                </TableHead>
-                <TableHead className="min-w-[120px] py-3 px-3">
-                  <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                    Status
-                  </div>
-                </TableHead>
-                <TableHead className="min-w-[180px] py-3 px-3">
-                  <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                    Main Contact
-                  </div>
-                </TableHead>
-                <TableHead className="min-w-[180px] py-3 px-3">
-                  <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                    Escalation Contact
-                  </div>
-                </TableHead>
-                <TableHead className="min-w-[180px] py-3 px-3">
-                  <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                    Project
-                  </div>
-                </TableHead>
-                <TableHead className="min-w-[80px] py-3 px-3 text-right">
-                  <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                    Agents
-                  </div>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredCompanies.map((company, index) => (
-                <TableRow
-                  key={company.id}
-                  onClick={() => navigate(ROUTES.COMPANY_DETAIL(company.id))}
-                  className={`hover:bg-muted/50 cursor-pointer ${
-                    index < filteredCompanies.length - 1
-                      ? "border-b border-border"
-                      : ""
-                  }`}
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent border-b border-border">
+              <TableHead className="min-w-[180px] py-3 px-3">
+                <button
+                  className="flex items-center gap-2 font-bold text-sm text-muted-foreground"
+                  onClick={() => {
+                    if (sortDirection === null) setSortDirection("asc");
+                    else if (sortDirection === "asc") setSortDirection("desc");
+                    else setSortDirection(null);
+                  }}
                 >
-                  <TableCell className="py-3 px-3">
-                    <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap font-medium">
-                      {company.name}
-                    </div>
-                  </TableCell>
-                  <TableCell className="py-3 px-3">
-                    <StatusBadge status={company.status} />
-                  </TableCell>
-                  <TableCell className="py-3 px-3">
-                    <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                      {company.mainContact}
-                    </div>
-                  </TableCell>
-                  <TableCell className="py-3 px-3">
-                    <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                      {company.escalationContact}
-                    </div>
-                  </TableCell>
-                  <TableCell className="py-3 px-3">
-                    <ProjectCell projects={company.projects} />
-                  </TableCell>
-                  <TableCell className="py-3 px-3 text-right">
-                    <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                      {company.agents}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+                  Company
+                  <ChevronsUpDown className="h-4 w-4 opacity-50" />
+                </button>
+              </TableHead>
+              <TableHead className="min-w-[120px] py-3 px-3">
+                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                  Status
+                </div>
+              </TableHead>
+              <TableHead className="min-w-[180px] py-3 px-3">
+                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                  Main Contact
+                </div>
+              </TableHead>
+              <TableHead className="min-w-[180px] py-3 px-3">
+                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                  Escalation Contact
+                </div>
+              </TableHead>
+              <TableHead className="min-w-[180px] py-3 px-3">
+                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                  Project
+                </div>
+              </TableHead>
+              <TableHead className="min-w-[80px] py-3 px-3 text-right">
+                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                  Agents
+                </div>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredCompanies.map((company, index) => (
+              <TableRow
+                key={company.id}
+                onClick={() => navigate(ROUTES.COMPANY_DETAIL(company.id))}
+                className={`hover:bg-muted/50 cursor-pointer ${
+                  index < filteredCompanies.length - 1
+                    ? "border-b border-border"
+                    : ""
+                }`}
+              >
+                <TableCell className="py-3 px-3">
+                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap font-medium">
+                    {company.name}
+                  </div>
+                </TableCell>
+                <TableCell className="py-3 px-3">
+                  <StatusBadge status={company.status} />
+                </TableCell>
+                <TableCell className="py-3 px-3">
+                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+                    {company.mainContact}
+                  </div>
+                </TableCell>
+                <TableCell className="py-3 px-3">
+                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+                    {company.escalationContact}
+                  </div>
+                </TableCell>
+                <TableCell className="py-3 px-3">
+                  <ProjectCell projects={company.projects} />
+                </TableCell>
+                <TableCell className="py-3 px-3 text-right">
+                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+                    {company.agents}
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
 
       {/* Pagination */}
       <div className="flex justify-center items-center gap-2 py-6 bg-background">
@@ -369,9 +368,7 @@ export function CompaniesPage() {
           onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
         >
           <ChevronLeft className="h-4 w-4" />
-          <span className="font-medium text-sm text-foreground">
-            Previous
-          </span>
+          <span className="font-medium text-sm text-foreground">Previous</span>
         </Button>
 
         <Button
