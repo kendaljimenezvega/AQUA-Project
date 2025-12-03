@@ -1,5 +1,5 @@
-# Use a lightweight Node.js base image
-FROM node:alpine
+# Use a lightweight Node.js base image (pinned version for reproducibility)
+FROM node:20-alpine
 # Set the working directory inside the container
 WORKDIR /app
 # Install json-server globally

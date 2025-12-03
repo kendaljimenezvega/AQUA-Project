@@ -1,0 +1,90 @@
+# Docker Compose configuration for CI/CD pipelines
+# This version works without volume mounts (source code is baked into images)
+services:
+  # JSON Server Mock API
+  json-server:
+    build:
+      context: ./json-server
+      dockerfile: Dockerfile
+    container_name: JSON-Server-Mock-API
+    ports:
+      - "3001:3000"
+    networks:
+      - aqua-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/Companies', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  # .NET Mock API
+  dotnet-mock-api:
+    image: kevinricar24/api-core-ai:latest
+    container_name: DotNet-Mock-API
+    ports:
+      - "8081:8080"
+    networks:
+      - aqua-network
+    healthcheck:
+      test: ["CMD-SHELL", "exit 0"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  # BFF Service (CI/CD version - no volume mounts)
+  bff:
+    build:
+      context: ./aqua-bff
+      dockerfile: Dockerfile
+    container_name: aqua-bff
+    ports:
+      - "3002:3002"
+    environment:
+      - PORT=3002
+      - NODE_ENV=development
+      - LOG_LEVEL=info
+      - MOCK_API_URL=http://dotnet-mock-api:8080
+      - JSON_SERVER_URL=http://json-server:3000
+      - API_TIMEOUT=10000
+    networks:
+      - aqua-network
+    depends_on:
+      json-server:
+        condition: service_healthy
+      dotnet-mock-api:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3002/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  # Frontend Service (CI/CD version - no volume mounts)
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: aqua-frontend
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_BASE_URL=http://localhost:3002
+    networks:
+      - aqua-network
+    depends_on:
+      bff:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:5173', (r) => {process.exit(r ? 0 : 1)}).on('error', () => process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+
+networks:
+  aqua-network:
+    driver: bridge
+
