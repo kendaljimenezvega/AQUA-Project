@@ -1,11 +1,21 @@
 name: CI Pipeline
 
+# Branch Strategy:
+# - main/master/develop: Main integration branches
+# - feature/** : Feature branches (e.g., feature/US4-agent-view)
+# - release/** : Release branches
+# - hotfix/** : Hotfix branches
+# PRs targeting main/master/develop will trigger CI regardless of source branch
+
 on:
   push:
     branches:
       - main
       - master
       - develop
+      - "feature/**"
+      - "release/**"
+      - "hotfix/**"
   pull_request:
     branches:
       - main

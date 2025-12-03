@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useCallDetail } from "../hooks/useCallDetail";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/constants/routes";
 import { formatDate } from "@/lib/formatters";
 import { ChevronLeft, Cpu, CheckCircle2, Smile } from "lucide-react";
+import { AudioPlayer } from "@/components/audio/AudioPlayer";
+import { useProfileStore } from "@/store/profileStore";
 import type { Call, SentimentAnalysis } from "@/types/call";
 
 export function CallDetail() {
@@ -57,7 +59,17 @@ function CallDetailContent({
   activeTab: "summary" | "transcript" | "overrides";
   setActiveTab: (tab: "summary" | "transcript" | "overrides") => void;
 }) {
-  // Calculate scores with null checks
+  const selectedProfile = useProfileStore((state) => state.selectedProfile);
+  const isReadOnly = selectedProfile?.id === "csa";
+
+  // Redirect CSA users away from overrides tab if selected
+  useEffect(() => {
+    if (isReadOnly && activeTab === "overrides") {
+      setActiveTab("summary");
+    }
+  }, [isReadOnly, activeTab, setActiveTab]);
+
+  // Calculate scores with null checks - prefer scores from API, fallback to calculation
   const scoreCard = call.scoreCard || { groups: [] };
   const groups = scoreCard.groups || [];
   const totalScore = groups.reduce(
@@ -70,14 +82,19 @@ function CallDetailContent({
       total + (group.questions || []).reduce((sum, q) => sum + q.maxPoint, 0),
     0
   );
-  const aiScore = maxScore > 0 ? Math.round((totalScore / maxScore) * 100) : 0;
-  const finalScore = aiScore; // TODO: Get from override if exists
-  const confidence = 0.83; // TODO: Calculate from actual data
+  // Use scores from API if available, otherwise calculate
+  const aiScore =
+    call.scores?.aiScore ??
+    (maxScore > 0 ? Math.round((totalScore / maxScore) * 100) : 0);
+  const finalScore = call.scores?.finalScore ?? aiScore;
+  const confidence = call.scores?.confidence ?? 0.83;
+  const isOverridden = finalScore !== null && finalScore !== aiScore;
 
   // Get call metadata
   const date = formatDate(call.processDate);
-  const duration = "05:12"; // TODO: Calculate from actual data
   const baseCallDetails = call.baseCallDetails || [];
+  const durationDetail = baseCallDetails.find((d) => d.name === "Duration");
+  const duration = durationDetail?.value || "N/A";
   const company =
     baseCallDetails.find((d) => d.name === "Company")?.value || "N/A";
   const project =
@@ -103,10 +120,17 @@ function CallDetailContent({
         <span className="text-sm font-medium">Back to Calls</span>
       </Link>
 
-      {/* Page Title */}
-      <h1 className="text-[30px] font-semibold leading-9 tracking-[-0.225px] text-foreground w-full">
-        Call ID: {call.callId || call.id}
-      </h1>
+      {/* Page Title with Status Chip */}
+      <div className="flex items-center gap-3 w-full flex-wrap">
+        <h1 className="text-[30px] font-semibold leading-9 tracking-[-0.225px] text-foreground">
+          Call ID: {call.callId || call.id}
+        </h1>
+        <StatusChip
+          status={
+            call.processState as "queued" | "processing" | "done" | "failed"
+          }
+        />
+      </div>
 
       {/* Subtitle */}
       <p className="text-base italic text-primary leading-7 w-full">
@@ -173,24 +197,31 @@ function CallDetailContent({
               </div>
               <p className="text-sm text-foreground">AI Score</p>
             </div>
-            <div className="flex flex-col items-center justify-center">
-              <div className="h-6 text-center mb-1">
-                <span className="text-xl font-semibold text-foreground">
-                  QC_Maria
-                </span>
+            {isOverridden && (
+              <div className="flex flex-col items-center justify-center">
+                <div className="h-6 text-center mb-1">
+                  <span className="text-xl font-semibold text-foreground">
+                    Overridden
+                  </span>
+                </div>
+                <p className="text-sm text-foreground">Status</p>
               </div>
-              <p className="text-sm text-foreground">Override</p>
-            </div>
+            )}
             <div className="flex flex-col items-center justify-center">
               <div className="flex items-center gap-2 mb-1">
-                <CheckCircle2 className="w-6 h-6 text-emerald-500" />
+                {isOverridden && (
+                  <CheckCircle2 className="w-6 h-6 text-emerald-500" />
+                )}
                 <div className="text-center">
                   <span className="text-xl font-semibold text-foreground">
                     {finalScore}{" "}
                   </span>
-                  <span className="text-xl text-foreground">
-                    (+{finalScore - aiScore})
-                  </span>
+                  {isOverridden && (
+                    <span className="text-xl text-foreground">
+                      ({finalScore > aiScore ? "+" : ""}
+                      {finalScore - aiScore})
+                    </span>
+                  )}
                 </div>
               </div>
               <p className="text-sm text-foreground">Final</p>
@@ -200,7 +231,7 @@ function CallDetailContent({
       </div>
 
       {/* Tabs */}
-      <div className="p-[5px] bg-slate-100 rounded-md inline-flex justify-start items-start">
+      <div className="p-[5px] bg-slate-100 rounded-md inline-flex justify-start items-start w-fit">
         <div
           onClick={() => setActiveTab("summary")}
           data-state={activeTab === "summary" ? "selected" : "unselected"}
@@ -209,7 +240,7 @@ function CallDetailContent({
           }`}
         >
           <div
-            className={`justify-start text-sm font-medium font-['Inter'] leading-5 ${
+            className={`text-sm font-medium font-['Inter'] leading-5 ${
               activeTab === "summary" ? "text-slate-900" : "text-slate-700"
             }`}
           >
@@ -224,28 +255,30 @@ function CallDetailContent({
           }`}
         >
           <div
-            className={`justify-start text-sm font-medium font-['Inter'] leading-5 ${
+            className={`text-sm font-medium font-['Inter'] leading-5 ${
               activeTab === "transcript" ? "text-slate-900" : "text-slate-700"
             }`}
           >
             Transcript
           </div>
         </div>
-        <div
-          onClick={() => setActiveTab("overrides")}
-          data-state={activeTab === "overrides" ? "selected" : "unselected"}
-          className={`px-3 py-1.5 rounded-[3px] flex justify-start items-start gap-2.5 cursor-pointer ${
-            activeTab === "overrides" ? "bg-white" : ""
-          }`}
-        >
+        {!isReadOnly && (
           <div
-            className={`justify-start text-sm font-medium font-['Inter'] leading-5 ${
-              activeTab === "overrides" ? "text-slate-900" : "text-slate-700"
+            onClick={() => setActiveTab("overrides")}
+            data-state={activeTab === "overrides" ? "selected" : "unselected"}
+            className={`px-3 py-1.5 rounded-[3px] flex justify-start items-start gap-2.5 cursor-pointer ${
+              activeTab === "overrides" ? "bg-white" : ""
             }`}
           >
-            Overrides
+            <div
+              className={`text-sm font-medium font-['Inter'] leading-5 ${
+                activeTab === "overrides" ? "text-slate-900" : "text-slate-700"
+              }`}
+            >
+              Overrides
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Main Content Grid */}
@@ -258,8 +291,19 @@ function CallDetailContent({
             confidence={confidence}
           />
         )}
-        {activeTab === "transcript" && <TranscriptTab call={call} />}
-        {activeTab === "overrides" && <OverridesTab call={call} />}
+        {activeTab === "transcript" && (
+          <div className="flex flex-col gap-4 w-full">
+            {/* Audio Player - right below transcript tab */}
+            <AudioPlayer
+              audioUrl={call.audio}
+              callId={call.callId || call.id}
+            />
+            <TranscriptTab call={call} isReadOnly={isReadOnly} />
+          </div>
+        )}
+        {!isReadOnly && activeTab === "overrides" && (
+          <OverridesTab call={call} />
+        )}
       </div>
     </div>
   );
@@ -276,9 +320,9 @@ function SummaryTab({
   finalScore: number;
   confidence: number;
 }) {
-  const sentimentSummary =
-    call.sentimentAnalisys?.summary || "No sentiment analysis available.";
+  const sentimentSummary = call.sentimentAnalisys?.summary || "";
   const sentimentData = call.sentimentAnalisys?.sentiment || [];
+  const hasSummary = sentimentSummary.length > 0;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 w-full">
@@ -293,15 +337,21 @@ function SummaryTab({
             </h2>
           </div>
           <div className="text-base text-primary leading-7">
-            <p className="mb-4">{sentimentSummary}</p>
-            <p className="mb-1">Immediate Summarization:</p>
-            <ul className="space-y-0.5">
-              <li>• Topic: {call.audioName}</li>
-              <li>• Resolution: ✅ Completed</li>
-              <li>• Tone: Positive and reassuring</li>
-              <li>• Escalation: No</li>
-              <li>• Duration impact: Normal</li>
-            </ul>
+            {hasSummary ? (
+              <>
+                <p className="mb-4">{sentimentSummary}</p>
+                <p className="mb-1">Immediate Summarization:</p>
+                <ul className="space-y-0.5">
+                  <li>• Topic: {call.audioName || "N/A"}</li>
+                  <li>• Resolution: ✅ Completed</li>
+                  <li>• Tone: Positive and reassuring</li>
+                  <li>• Escalation: No</li>
+                  <li>• Duration impact: Normal</li>
+                </ul>
+              </>
+            ) : (
+              <p className="text-muted-foreground">Summary not available</p>
+            )}
           </div>
         </div>
 
@@ -316,6 +366,11 @@ function SummaryTab({
 
       {/* Right Column */}
       <div className="flex flex-col gap-5 w-full">
+        {/* QC Feedback Card - shown if QC manual summary exists */}
+        {call.qcFeedback?.summary && (
+          <QCFeedbackSection qcFeedback={call.qcFeedback} />
+        )}
+
         {/* Customer Sentiment Overview Card */}
         <CustomerSentimentOverview call={call} sentimentData={sentimentData} />
 
@@ -325,6 +380,38 @@ function SummaryTab({
         {/* Related Context Card */}
         <RelatedContext call={call} />
       </div>
+    </div>
+  );
+}
+
+function QCFeedbackSection({
+  qcFeedback,
+}: {
+  qcFeedback: NonNullable<Call["qcFeedback"]>;
+}) {
+  if (!qcFeedback?.summary) {
+    return null;
+  }
+
+  return (
+    <div className="p-6 rounded-lg border border-primary/30 bg-card">
+      <div className="flex items-center gap-2 mb-4">
+        <CheckCircle2 className="w-6 h-6 text-primary" />
+        <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px]">
+          QC Feedback
+        </h2>
+      </div>
+      <div className="text-base text-primary leading-7 whitespace-pre-wrap">
+        {qcFeedback.summary}
+      </div>
+      {qcFeedback.lastUpdatedBy && (
+        <div className="mt-4 text-sm text-muted-foreground">
+          Last updated by {qcFeedback.lastUpdatedBy}
+          {qcFeedback.lastUpdatedAt && (
+            <> on {formatDate(qcFeedback.lastUpdatedAt)}</>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -343,6 +430,21 @@ function AIScoringBreakdown({
   // Calculate group scores with null checks
   const scoreCard = call.scoreCard || { groups: [] };
   const groups = scoreCard.groups || [];
+
+  if (groups.length === 0) {
+    return (
+      <div className="p-6 rounded-lg border border-primary/30 bg-card">
+        <div className="flex items-center gap-2 mb-4">
+          <Cpu className="w-6 h-6 text-primary" />
+          <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px]">
+            AI Scoring Breakdown
+          </h2>
+        </div>
+        <p className="text-muted-foreground">Score data not available</p>
+      </div>
+    );
+  }
+
   const groupScores = groups.map((group) => {
     const questions = group.questions || [];
     const groupScore = questions.reduce((sum, q) => sum + q.score, 0);
@@ -440,11 +542,25 @@ function AIScoringBreakdown({
 
 function CustomerSentimentOverview({
   call: _call,
-  sentimentData: _sentimentData,
+  sentimentData,
 }: {
   call: Call;
   sentimentData: SentimentAnalysis[];
 }) {
+  if (!sentimentData || sentimentData.length === 0) {
+    return (
+      <div className="p-6 rounded-lg border border-primary/30 bg-card">
+        <div className="flex items-center gap-2 mb-4">
+          <Smile className="w-6 h-6 text-primary" />
+          <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px]">
+            Customer Sentiment Overview
+          </h2>
+        </div>
+        <p className="text-muted-foreground">Sentiment data not available</p>
+      </div>
+    );
+  }
+
   // Mock sentiment timeline data - would come from API
   const sentimentTimeline = [
     { time: 0, type: "sad" as const },
@@ -547,28 +663,48 @@ function CustomerSentimentOverview({
 }
 
 function DetectedAnomalies({ call }: { call: Call }) {
+  // Use flags with codes if available, otherwise fall back to anomaly justification
+  const flags = call.flags || [];
   const anomaly = call.anomaly || { flag: "Green" as const, justification: [] };
-  const anomalies = anomaly.justification || [];
-  const anomalyItems =
-    anomalies.length > 0
-      ? anomalies.map((j, idx) => ({
-          text: j,
-          severity:
-            idx === anomalies.length - 1
-              ? ("critical" as const)
-              : ("moderate" as const),
-        }))
-      : [
-          { text: "Turn 1 - Long silence", severity: "moderate" as const },
-          {
-            text: "Turn 3 - Overlapping speech",
-            severity: "moderate" as const,
-          },
-          {
-            text: "Turn 5 - Missing ID verification",
-            severity: "critical" as const,
-          },
-        ];
+
+  let flagItems: Array<{
+    code: string;
+    description: string;
+    severity: "high" | "medium" | "low";
+  }> = [];
+
+  if (flags.length > 0) {
+    // Use flags from BFF (with codes)
+    flagItems = flags.map((flag) => ({
+      code: flag.code,
+      description: flag.description,
+      severity: flag.severity,
+    }));
+  } else if (anomaly.justification && anomaly.justification.length > 0) {
+    // Fall back to anomaly justification (without codes)
+    const severity =
+      anomaly.flag === "Red"
+        ? "high"
+        : anomaly.flag === "Yellow"
+        ? "medium"
+        : "low";
+    flagItems = anomaly.justification.map((j, idx) => ({
+      code: `FLAG_${idx + 1}`,
+      description: j,
+      severity,
+    }));
+  }
+
+  if (flagItems.length === 0) {
+    return (
+      <div className="p-6 rounded-lg border border-primary/30 bg-card">
+        <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px] mb-4">
+          Detected Anomalies
+        </h2>
+        <p className="text-muted-foreground">No flags detected</p>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 rounded-lg border border-primary/30 bg-card">
@@ -576,10 +712,15 @@ function DetectedAnomalies({ call }: { call: Call }) {
         Detected Anomalies
       </h2>
       <div className="flex flex-col gap-2">
-        {anomalyItems.map((item, idx) => (
-          <div key={idx} className="flex items-center gap-2">
-            <span className="text-base text-primary">• {item.text}</span>
-            <AnomalyBadge type={item.severity} />
+        {flagItems.map((item, idx) => (
+          <div key={idx} className="flex items-center gap-2 flex-wrap">
+            <span className="text-base text-primary">
+              <span className="font-semibold">{item.code}</span> -{" "}
+              {item.description}
+            </span>
+            <AnomalyBadge
+              type={item.severity === "high" ? "critical" : "moderate"}
+            />
           </div>
         ))}
       </div>
@@ -639,12 +780,22 @@ function RelatedContext({ call: _call }: { call: Call }) {
   );
 }
 
-function TranscriptTab({ call }: { call: Call }) {
+function TranscriptTab({
+  call,
+  isReadOnly = false,
+}: {
+  call: Call;
+  isReadOnly?: boolean;
+}) {
+  const [transcriptTab, setTranscriptTab] = useState<"diarized" | "raw">(
+    "diarized"
+  );
   const transcription = call.transcription || {
     transcriptionText: "",
     diarization: [],
   };
   const diarization = transcription.diarization || [];
+  const rawText = transcription.transcriptionText || "";
 
   // Map sentiment from API format to display format (lowercase for local SentimentIcon)
   const getSentimentType = (
@@ -685,39 +836,95 @@ function TranscriptTab({ call }: { call: Call }) {
       {/* Left Column */}
       <div className="flex flex-col gap-5 w-full">
         <div className="p-6 rounded-lg border border-primary/30 bg-card flex flex-col gap-4 w-full">
+          {/* Tabs */}
+          <div className="p-[5px] bg-slate-100 rounded-md inline-flex justify-start items-start w-fit mb-4">
+            <div
+              onClick={() => setTranscriptTab("diarized")}
+              data-state={
+                transcriptTab === "diarized" ? "selected" : "unselected"
+              }
+              className={`px-3 py-1.5 rounded-[3px] flex justify-start items-start gap-2.5 cursor-pointer ${
+                transcriptTab === "diarized" ? "bg-white" : ""
+              }`}
+            >
+              <div
+                className={`text-sm font-medium font-['Inter'] leading-5 ${
+                  transcriptTab === "diarized"
+                    ? "text-slate-900"
+                    : "text-slate-700"
+                }`}
+              >
+                Diarized
+              </div>
+            </div>
+            <div
+              onClick={() => setTranscriptTab("raw")}
+              data-state={transcriptTab === "raw" ? "selected" : "unselected"}
+              className={`px-3 py-1.5 rounded-[3px] flex justify-start items-start gap-2.5 cursor-pointer ${
+                transcriptTab === "raw" ? "bg-white" : ""
+              }`}
+            >
+              <div
+                className={`text-sm font-medium font-['Inter'] leading-5 ${
+                  transcriptTab === "raw" ? "text-slate-900" : "text-slate-700"
+                }`}
+              >
+                Raw
+              </div>
+            </div>
+          </div>
+
           {/* Header with icon and export buttons */}
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-2">
               <SoundWaveIcon />
               <h2 className="text-xl font-semibold text-primary leading-7">
-                Diarization
+                {transcriptTab === "diarized"
+                  ? "Diarization"
+                  : "Raw Transcript"}
               </h2>
             </div>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                onClick={handleDownloadJson}
-                className="px-4 py-2 bg-white rounded-md border border-slate-200"
-              >
-                <span className="text-sm font-medium text-slate-900">
-                  Download .json
-                </span>
-              </Button>
-              <Button
-                variant="outline"
-                onClick={handleExportCsv}
-                className="px-4 py-2 bg-white rounded-md border border-slate-200"
-              >
-                <span className="text-sm font-medium text-slate-900">
-                  Export to CSV
-                </span>
-              </Button>
-            </div>
+            {!isReadOnly && (
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  onClick={handleDownloadJson}
+                  className="px-4 py-2 bg-white rounded-md border border-slate-200"
+                >
+                  <span className="text-sm font-medium text-slate-900">
+                    Download .json
+                  </span>
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={handleExportCsv}
+                  className="px-4 py-2 bg-white rounded-md border border-slate-200"
+                >
+                  <span className="text-sm font-medium text-slate-900">
+                    Export to CSV
+                  </span>
+                </Button>
+              </div>
+            )}
           </div>
 
-          {/* Table */}
-          {diarization.length === 0 ? (
-            <p className="text-muted-foreground">No transcript available.</p>
+          {/* Content */}
+          {transcriptTab === "raw" ? (
+            rawText ? (
+              <div className="p-4 bg-muted rounded-lg">
+                <p className="text-sm whitespace-pre-wrap text-foreground leading-6">
+                  {rawText}
+                </p>
+              </div>
+            ) : (
+              <p className="text-muted-foreground">
+                Raw transcript not available.
+              </p>
+            )
+          ) : diarization.length === 0 ? (
+            <p className="text-muted-foreground">
+              Diarized transcript not available.
+            </p>
           ) : (
             <div className="flex flex-col">
               {/* Table Header */}
@@ -799,10 +1006,10 @@ function TranscriptTab({ call }: { call: Call }) {
       {/* Right Column */}
       <div className="flex flex-col gap-5 w-full">
         {/* Conversation Notes Section */}
-        <ConversationNotesSection />
+        <ConversationNotesSection isReadOnly={isReadOnly} />
 
         {/* Flags Section */}
-        <FlagsSection />
+        <FlagsSection isReadOnly={isReadOnly} />
 
         {/* Detected Anomalies Section */}
         <DetectedAnomaliesSection />
@@ -814,7 +1021,11 @@ function TranscriptTab({ call }: { call: Call }) {
   );
 }
 
-function ConversationNotesSection() {
+function ConversationNotesSection({
+  isReadOnly = false,
+}: {
+  isReadOnly?: boolean;
+}) {
   const handleAddNote = () => {
     // Placeholder functionality
     console.log("Add note clicked");
@@ -826,24 +1037,28 @@ function ConversationNotesSection() {
         <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px]">
           Conversation Notes
         </h2>
-        <Button variant="outline" onClick={handleAddNote} className="text-sm">
-          + Add Note
-        </Button>
+        {!isReadOnly && (
+          <Button variant="outline" onClick={handleAddNote} className="text-sm">
+            + Add Note
+          </Button>
+        )}
       </div>
       <div className="flex flex-col items-center justify-center py-8 text-center">
         <p className="text-muted-foreground mb-2">No notes yet</p>
         <p className="text-sm text-muted-foreground mb-4">
           Start capturing key observations from the call
         </p>
-        <Button variant="outline" onClick={handleAddNote} className="text-sm">
-          + Add your first note
-        </Button>
+        {!isReadOnly && (
+          <Button variant="outline" onClick={handleAddNote} className="text-sm">
+            + Add your first note
+          </Button>
+        )}
       </div>
     </div>
   );
 }
 
-function FlagsSection() {
+function FlagsSection({ isReadOnly = false }: { isReadOnly?: boolean }) {
   const handleOpenQAReview = () => {
     // Placeholder functionality
     console.log("Open QA Review clicked");
@@ -888,18 +1103,20 @@ function FlagsSection() {
           </div>
 
           {/* Suggested Next Step */}
-          <div>
-            <p className="text-sm font-semibold text-foreground mb-2">
-              Suggested Next Step:
-            </p>
-            <Button
-              variant="outline"
-              onClick={handleOpenQAReview}
-              className="text-sm"
-            >
-              Open QA Review → Assign Reviewer
-            </Button>
-          </div>
+          {!isReadOnly && (
+            <div>
+              <p className="text-sm font-semibold text-foreground mb-2">
+                Suggested Next Step:
+              </p>
+              <Button
+                variant="outline"
+                onClick={handleOpenQAReview}
+                className="text-sm"
+              >
+                Open QA Review → Assign Reviewer
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -1111,6 +1328,38 @@ function SentimentLegend({ color, label }: { color: string; label: string }) {
         style={{ borderColor: actualColor }}
       ></div>
       <span className="text-xs text-muted-foreground">{label}</span>
+    </div>
+  );
+}
+
+function StatusChip({
+  status,
+}: {
+  status: "queued" | "processing" | "done" | "failed";
+}) {
+  const statusConfig = {
+    queued: {
+      label: "Queued",
+      color: "bg-gray-500",
+      textColor: "text-white",
+    },
+    processing: {
+      label: "Processing",
+      color: "bg-blue-500",
+      textColor: "text-white",
+    },
+    done: { label: "Done", color: "bg-green-500", textColor: "text-white" },
+    failed: { label: "Failed", color: "bg-red-500", textColor: "text-white" },
+  };
+
+  const config = statusConfig[status] || statusConfig.queued;
+
+  return (
+    <div
+      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border ${config.color} ${config.textColor} border-current`}
+    >
+      <div className={`w-2 h-2 rounded-full ${config.color}`}></div>
+      <span className="text-sm font-medium">{config.label}</span>
     </div>
   );
 }
