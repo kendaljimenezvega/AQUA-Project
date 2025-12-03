@@ -5,4 +5,5 @@ export * from './agent'
 export * from './company'
 export * from './project'
 export * from './user'
+export * from './upload'
 

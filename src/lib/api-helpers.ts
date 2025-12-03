@@ -16,16 +16,14 @@ export function buildQueryString(params: Record<string, string | number | boolea
 }
 
 export function getApiBaseUrl(): string {
-  // Frontend API connections disabled for now
-  // Return a placeholder that will cause requests to fail gracefully
-  return import.meta.env.VITE_API_BASE_URL || 'http://localhost:0' // Port 0 = invalid, will fail connection
+  // Use environment variable if set, otherwise default to BFF port
+  if (import.meta.env.VITE_API_BASE_URL) {
+    return import.meta.env.VITE_API_BASE_URL
+  }
 
-  // When ready to connect, uncomment below:
-  // const provider = import.meta.env.VITE_API_PROVIDER || 'json-server'
-  // if (provider === 'dotnet') {
-  //   return import.meta.env.VITE_API_DOTNET_URL || 'http://localhost:8081'
-  // }
-  // return import.meta.env.VITE_API_JSON_SERVER_URL || 'http://localhost:3001'
+  // Default to BFF (Backend-for-Frontend) on port 3002
+  // The BFF proxies requests to either JSON Server or .NET API
+  return 'http://localhost:3002'
 }
 
 export function isJsonServerProvider(): boolean {

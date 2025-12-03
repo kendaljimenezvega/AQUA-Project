@@ -22,11 +22,13 @@ The AQUA MVP project demonstrates solid architecture with a clear separation bet
 **Issue:** The frontend job is configured to use `working-directory: frontend`, but the frontend code is actually in the **root directory**, not a `frontend/` subdirectory.
 
 **Impact:**
+
 - Frontend build will always fail or be skipped
 - CI pipeline will not validate frontend code
 - Artifacts won't be generated for frontend
 
 **Fix Required:**
+
 ```yaml
 # Current (WRONG):
 defaults:
@@ -40,6 +42,7 @@ defaults:
 ```
 
 **Recommendation:** Either:
+
 1. Move frontend to `frontend/` directory, OR
 2. Update CI to build from root with proper path handling
 
@@ -48,10 +51,12 @@ defaults:
 **Location:** `.github/workflows/`
 
 **Issue:** Two workflow files exist:
+
 - `ci.yml` (new, comprehensive)
 - `ci-cd.yml` (old, simpler)
 
 **Impact:**
+
 - Both workflows will run on every push/PR
 - Duplicate builds waste CI minutes
 - Confusing which one is authoritative
@@ -67,8 +72,9 @@ defaults:
 **Impact:** Artifacts won't be found, causing `if-no-files-found: error` to fail.
 
 **Fix Required:**
+
 ```yaml
-path: dist/  # or frontend/dist/ if frontend is moved
+path: dist/ # or frontend/dist/ if frontend is moved
 ```
 
 ### 4. **Node.js Version Mismatch**
@@ -100,6 +106,7 @@ path: dist/  # or frontend/dist/ if frontend is moved
 **Issue:** Missing `parserOptions` for TypeScript, which may cause parsing issues.
 
 **Fix:**
+
 ```json
 {
   "parserOptions": {
@@ -137,6 +144,7 @@ path: dist/  # or frontend/dist/ if frontend is moved
 **Issue:** Error handling uses string matching (`error.message.includes('not found')`) which is fragile.
 
 **Example:**
+
 ```typescript
 // Current (fragile):
 if (error instanceof Error && error.message.includes('not found')) {
@@ -167,6 +175,7 @@ class NotFoundError extends Error {
 **Issue:** `app.use(cors())` allows all origins, which is fine for hackathon but should be documented as a security risk.
 
 **Current:**
+
 ```typescript
 app.use(cors()); // Allows all origins
 ```
@@ -180,6 +189,7 @@ app.use(cors()); // Allows all origins
 **Issue:** CI builds but doesn't verify the BFF actually starts and responds to health checks.
 
 **Recommendation:** Add a smoke test step:
+
 ```yaml
 - name: Smoke test
   run: |
@@ -203,13 +213,15 @@ app.use(cors()); // Allows all origins
 **Issue:** Frontend has hardcoded fallback URLs that don't match BFF port (3002).
 
 **Current:**
+
 ```typescript
-return import.meta.env.VITE_API_JSON_SERVER_URL || 'http://localhost:3000'
+return import.meta.env.VITE_API_JSON_SERVER_URL || "http://localhost:3000";
 ```
 
 **Should be:**
+
 ```typescript
-return import.meta.env.VITE_API_JSON_SERVER_URL || 'http://localhost:3002' // BFF port
+return import.meta.env.VITE_API_JSON_SERVER_URL || "http://localhost:3002"; // BFF port
 ```
 
 ---
@@ -217,6 +229,7 @@ return import.meta.env.VITE_API_JSON_SERVER_URL || 'http://localhost:3002' // BF
 ## ✅ Strengths
 
 ### Architecture
+
 - ✅ **Clean separation** between BFF and frontend
 - ✅ **Feature-based frontend structure** (calls, agents, teams, etc.)
 - ✅ **Service layer pattern** in BFF (services, clients, routes)
@@ -224,6 +237,7 @@ return import.meta.env.VITE_API_JSON_SERVER_URL || 'http://localhost:3002' // BF
 - ✅ **Zod validation** for runtime type checking
 
 ### Code Quality
+
 - ✅ **Structured logging** with Pino
 - ✅ **Graceful shutdown** handling in BFF
 - ✅ **Error boundaries** in React frontend
@@ -231,11 +245,13 @@ return import.meta.env.VITE_API_JSON_SERVER_URL || 'http://localhost:3002' // BF
 - ✅ **ESLint configuration** for both projects
 
 ### Configuration
+
 - ✅ **Environment variable validation** with Zod in BFF
 - ✅ **Type-safe configuration** loading
 - ✅ **Clear documentation** in README files
 
 ### Testing
+
 - ✅ **Test infrastructure** in place (Jest, Supertest)
 - ✅ **Test files** exist for routes and services
 - ✅ **Good test coverage** structure
@@ -247,12 +263,14 @@ return import.meta.env.VITE_API_JSON_SERVER_URL || 'http://localhost:3002' // BF
 ### Immediate Actions (Before Next Commit)
 
 1. **Fix CI/CD Pipeline**
+
    - Remove or fix frontend job working directory
    - Delete duplicate `ci-cd.yml` workflow
    - Fix artifact paths
    - Add Node.js version to package.json engines
 
 2. **Fix Frontend API Configuration**
+
    - Update default BFF URL to port 3002
    - Ensure Vite proxy points to BFF
 
@@ -263,10 +281,12 @@ return import.meta.env.VITE_API_JSON_SERVER_URL || 'http://localhost:3002' // BF
 ### Short-term Improvements (This Sprint)
 
 4. **Add CI Smoke Tests**
+
    - Verify BFF starts and responds
    - Check health endpoint
 
 5. **Improve Error Handling**
+
    - Create custom error classes
    - Standardize error response format
 
@@ -277,15 +297,18 @@ return import.meta.env.VITE_API_JSON_SERVER_URL || 'http://localhost:3002' // BF
 ### Long-term Enhancements (Future Sprints)
 
 7. **Add Integration Tests**
+
    - Test BFF ↔ Frontend communication
    - Verify API contract compliance
 
 8. **Security Hardening**
+
    - Configure CORS properly for production
    - Add rate limiting
    - Add request validation middleware
 
 9. **Performance Optimization**
+
    - Add request caching where appropriate
    - Implement response compression
    - Add request timeout middleware
@@ -300,6 +323,7 @@ return import.meta.env.VITE_API_JSON_SERVER_URL || 'http://localhost:3002' // BF
 ## 📊 Codebase Metrics
 
 ### BFF (`aqua-bff/`)
+
 - **Language:** TypeScript (strict mode)
 - **Framework:** Express 4.x
 - **Test Framework:** Jest + Supertest
@@ -307,6 +331,7 @@ return import.meta.env.VITE_API_JSON_SERVER_URL || 'http://localhost:3002' // BF
 - **Structure:** ✅ Well-organized (routes, services, clients, utils)
 
 ### Frontend (`src/`)
+
 - **Language:** TypeScript
 - **Framework:** React 19 + Vite
 - **State Management:** Zustand
@@ -314,6 +339,7 @@ return import.meta.env.VITE_API_JSON_SERVER_URL || 'http://localhost:3002' // BF
 - **Structure:** ✅ Feature-based architecture
 
 ### CI/CD
+
 - **Platform:** GitHub Actions
 - **Node Version:** 20 (inconsistent - needs fix)
 - **Build Steps:** ✅ Type-check, lint, build
@@ -324,18 +350,21 @@ return import.meta.env.VITE_API_JSON_SERVER_URL || 'http://localhost:3002' // BF
 ## 🎯 Priority Action Items
 
 ### 🔴 Critical (Do Now)
+
 1. Fix frontend CI job working directory
 2. Delete duplicate `ci-cd.yml` workflow
 3. Fix artifact paths in CI
 4. Update frontend API default URL to BFF port (3002)
 
 ### ⚠️ High Priority (This Week)
+
 5. Add Node.js engines to package.json
 6. Fix ESLint parser options
 7. Add CI smoke test for BFF
 8. Document environment variables
 
 ### 📋 Medium Priority (Next Sprint)
+
 9. Implement custom error classes
 10. Add request timeout middleware
 11. Configure CORS properly
@@ -346,17 +375,22 @@ return import.meta.env.VITE_API_JSON_SERVER_URL || 'http://localhost:3002' // BF
 ## 📝 Additional Notes
 
 ### Project Structure
+
 The monorepo structure is clean, but the frontend being in root vs. a `frontend/` directory creates confusion in CI configuration. Consider:
+
 - Moving frontend to `frontend/` directory, OR
 - Clearly documenting that frontend is in root
 
 ### Testing Strategy
+
 Tests exist but aren't run in CI (by design for Phase 1). When adding tests to CI:
+
 - Add `npm test` step to BFF job
 - Consider adding frontend tests (Vitest/Jest)
 - Add coverage reporting
 
 ### Documentation
+
 - ✅ Good README files
 - ✅ Good inline code comments
 - ⚠️ Missing API documentation (OpenAPI/Swagger)
@@ -374,5 +408,7 @@ The AQUA MVP codebase shows **strong architectural decisions** and **good code q
 
 ---
 
-*Generated by codebase analysis - Review and update as project evolves*
+_Generated by codebase analysis - Review and update as project evolves_
+
+
 

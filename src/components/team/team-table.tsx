@@ -1,20 +1,34 @@
-import { useState } from "react"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Button } from "@/components/ui/button"
-import { ChevronLeft, ChevronRight, MoreHorizontal, ChevronsUpDown } from "lucide-react"
-import { ScoreBar } from "./score-bar"
-import { TrendIndicator } from "./trend-indicator"
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  ChevronLeft,
+  ChevronRight,
+  MoreHorizontal,
+  ChevronsUpDown,
+} from "lucide-react";
+import { ScoreBar } from "./score-bar";
+import { TrendIndicator } from "./trend-indicator";
+import { ROUTES } from "@/constants/routes";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
 
 interface TeamMember {
-  id: string
-  name: string
-  role: string
-  companies: number
-  projects: number
-  timezone: string
-  timezoneLabel: string
-  score: number
-  trend: "up" | "down" | "neutral"
+  id: string;
+  name: string;
+  role: string;
+  companies: number;
+  projects: number;
+  timezone: string;
+  timezoneLabel: string;
+  score: number;
+  trend: "up" | "down" | "neutral";
 }
 
 const teamMembers: TeamMember[] = [
@@ -84,53 +98,99 @@ const teamMembers: TeamMember[] = [
     score: 93,
     trend: "neutral",
   },
-]
+];
 
 export function TeamTable() {
-  const [currentPage, setCurrentPage] = useState(2)
-  const totalPages = 10
+  const [currentPage, setCurrentPage] = useState(2);
+  const totalPages = 10;
+  const navigate = useNavigate();
+
+  const handleRowClick = (memberId: string) => {
+    navigate(ROUTES.TEAM_MEMBER_DETAIL(memberId));
+  };
 
   return (
-    <div className="flex flex-col items-stretch">
-      <div className="flex items-start">
+    <div className="flex flex-col items-stretch w-full">
+      {/* Table */}
+      <div className="flex items-start self-stretch overflow-x-auto py-6">
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent border-b border-border">
-              <TableHead className="w-[263px] py-3 px-3">
-                <button className="flex items-center gap-2 font-bold text-sm text-muted-foreground">
+              <TableHead className="min-w-[200px] py-3 px-3">
+                <button
+                  className="flex items-center gap-2 font-bold text-sm text-muted-foreground"
+                  onClick={() => {}}
+                >
                   Name
                   <ChevronsUpDown className="h-4 w-4 opacity-50" />
                 </button>
               </TableHead>
-              <TableHead className="w-[143px] py-3 px-3 font-bold text-sm text-muted-foreground">Role</TableHead>
-              <TableHead className="w-[238px] py-3 px-3 font-bold text-sm text-muted-foreground">Assignments</TableHead>
-              <TableHead className="w-[463px] py-3 px-3 font-bold text-sm text-muted-foreground">Timezone</TableHead>
-              <TableHead className="w-[299px] py-3 px-3 font-bold text-sm text-muted-foreground">Score</TableHead>
-              <TableHead className="w-[66px] py-3 px-3 font-bold text-sm text-muted-foreground">Trend</TableHead>
+              <TableHead className="min-w-[120px] py-3 px-3">
+                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                  Role
+                </div>
+              </TableHead>
+              <TableHead className="min-w-[200px] py-3 px-3">
+                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                  Assignments
+                </div>
+              </TableHead>
+              <TableHead className="min-w-[300px] py-3 px-3">
+                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                  Timezone
+                </div>
+              </TableHead>
+              <TableHead className="min-w-[250px] py-3 px-3">
+                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                  Score
+                </div>
+              </TableHead>
+              <TableHead className="min-w-[80px] py-3 px-3">
+                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                  Trend
+                </div>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {teamMembers.map((member, index) => (
               <TableRow
                 key={member.id}
-                className={`hover:bg-transparent ${index < teamMembers.length - 1 ? 'border-b border-border' : ''}`}
+                onClick={() => handleRowClick(member.id)}
+                className={`hover:bg-muted/50 cursor-pointer ${
+                  index < teamMembers.length - 1 ? "border-b border-border" : ""
+                }`}
               >
-                <TableCell className="py-3 px-3 text-sm text-foreground truncate">{member.name}</TableCell>
-                <TableCell className="py-3 px-3 text-sm text-foreground">{member.role}</TableCell>
-                <TableCell className="py-3 px-3 text-sm text-foreground truncate">
-                  {member.companies} Companies / {member.projects} Projects
-                </TableCell>
-                <TableCell className="py-3 px-3 text-sm text-foreground truncate">
-                  <span className="italic">{member.timezone} — {member.timezoneLabel}</span>
-                </TableCell>
                 <TableCell className="py-3 px-3">
-                  <div className="flex items-center gap-3">
-                    <ScoreBar score={member.score} />
-                    <span className="text-sm text-muted-foreground font-medium w-10 text-right">{member.score}%</span>
+                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap font-medium">
+                    {member.name}
                   </div>
                 </TableCell>
-                <TableCell className="py-2.5 px-3">
-                  <div className="flex justify-center items-center gap-1.5">
+                <TableCell className="py-3 px-3">
+                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+                    {member.role}
+                  </div>
+                </TableCell>
+                <TableCell className="py-3 px-3">
+                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+                    {member.companies} Companies / {member.projects} Projects
+                  </div>
+                </TableCell>
+                <TableCell className="py-3 px-3">
+                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 line-clamp-1">
+                    {member.timezone} — {member.timezoneLabel}
+                  </div>
+                </TableCell>
+                <TableCell className="py-3 px-3">
+                  <div className="flex justify-start items-center gap-3">
+                    <ScoreBar score={member.score} />
+                    <div className="text-muted-foreground text-sm font-medium font-inter leading-5 whitespace-nowrap flex-shrink-0">
+                      {member.score === 100 ? "100" : `${member.score}%`}
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell className="py-3 px-3">
+                  <div className="flex justify-center items-center">
                     <TrendIndicator trend={member.trend} />
                   </div>
                 </TableCell>
@@ -140,39 +200,53 @@ export function TeamTable() {
         </Table>
       </div>
 
+      {/* Pagination */}
       <div className="flex justify-center items-center gap-2 py-6 bg-background">
         <Button
           variant="ghost"
           size="sm"
           className="flex items-center gap-1 h-10 px-4 rounded-md"
           onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+          disabled={currentPage === 1}
         >
           <ChevronLeft className="h-4 w-4" />
-          <span className="font-medium text-sm text-foreground">Previous</span>
+          <span className="text-foreground text-sm font-medium leading-5">
+            Previous
+          </span>
         </Button>
 
         <Button
           variant="ghost"
           size="sm"
-          className="w-10 h-10 rounded-md font-medium text-sm text-foreground"
+          className={`w-10 h-10 rounded-md flex justify-center items-center ${
+            currentPage === 1
+              ? "bg-background border border-border"
+              : "hover:bg-accent"
+          }`}
           onClick={() => setCurrentPage(1)}
         >
-          1
+          <span className="text-foreground text-sm font-medium leading-5">
+            1
+          </span>
         </Button>
 
         <Button
           variant="ghost"
           size="sm"
-          className={`w-10 h-10 rounded-md font-medium text-sm text-foreground ${
-            currentPage === 2 ? 'border border-border' : ''
+          className={`w-10 h-10 rounded-md flex justify-center items-center ${
+            currentPage === 2
+              ? "bg-background border border-border"
+              : "hover:bg-accent"
           }`}
           onClick={() => setCurrentPage(2)}
         >
-          2
+          <span className="text-foreground text-sm font-medium leading-5">
+            2
+          </span>
         </Button>
 
-        <div className="w-9 h-9 flex justify-center items-center">
-          <MoreHorizontal className="h-6 w-6 text-foreground" />
+        <div className="size-9 rounded-md flex justify-center items-center">
+          <MoreHorizontal className="size-6" />
         </div>
 
         <Button
@@ -180,11 +254,14 @@ export function TeamTable() {
           size="sm"
           className="flex items-center gap-1 h-10 px-4 rounded-md"
           onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+          disabled={currentPage >= totalPages}
         >
-          <span className="font-medium text-sm text-foreground">Next</span>
+          <span className="text-foreground text-sm font-medium leading-5">
+            Next
+          </span>
           <ChevronRight className="h-4 w-4" />
         </Button>
       </div>
     </div>
-  )
+  );
 }

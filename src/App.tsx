@@ -48,6 +48,11 @@ const TeamMemberDetail = lazy(() =>
     default: m.TeamMemberDetail,
   }))
 );
+const CompanyDetail = lazy(() =>
+  import("./features/companies/components/CompanyDetail").then((m) => ({
+    default: m.CompanyDetail,
+  }))
+);
 const AnalyticsPage = lazy(() =>
   import("./features/analytics/components/AnalyticsPage").then((m) => ({
     default: m.AnalyticsPage,
@@ -117,6 +122,7 @@ function App() {
             </Route>
             <Route path="/companies" element={<ProtectedCallLibraryLayout />}>
               <Route index element={<CompaniesPage />} />
+              <Route path=":id" element={<CompanyDetail />} />
             </Route>
             <Route path="/analytics" element={<ProtectedCallLibraryLayout />}>
               <Route index element={<AnalyticsPage />} />

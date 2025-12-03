@@ -93,150 +93,163 @@ function CallDetailContent({
       : "Critical";
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-[1512px] mx-auto px-5 py-6">
-        {/* Back Button */}
-        <Link
-          to={ROUTES.CALLS}
-          className="inline-flex items-center gap-2.5 rounded-md bg-background mb-4 hover:opacity-70 transition-opacity"
-        >
-          <ChevronLeft className="w-4 h-4 text-primary opacity-50" />
-          <span className="text-sm font-medium text-primary">
-            Back to Calls
-          </span>
-        </Link>
+    <div className="flex flex-col items-start space-y-6 bg-background min-h-screen px-5 py-6 w-full">
+      {/* Back Button */}
+      <Link
+        to={ROUTES.CALLS}
+        className="flex items-center gap-2 text-foreground hover:text-primary transition-colors"
+      >
+        <ChevronLeft className="h-5 w-5" />
+        <span className="text-sm font-medium">Back to Calls</span>
+      </Link>
 
-        {/* Page Title */}
-        <h1 className="text-[30px] font-semibold leading-9 tracking-[-0.225px] text-foreground mb-2.5">
-          Call ID: {call.callId || call.id}
-        </h1>
+      {/* Page Title */}
+      <h1 className="text-[30px] font-semibold leading-9 tracking-[-0.225px] text-foreground w-full">
+        Call ID: {call.callId || call.id}
+      </h1>
 
-        {/* Subtitle */}
-        <p className="text-base italic text-primary leading-7 mb-5">
-          AI Analysis Completed | Reviewed by QC_Maria | {date} | Powered by
-          AQUA AI Scoring Engine — Results may require human review.
-        </p>
+      {/* Subtitle */}
+      <p className="text-base italic text-primary leading-7 w-full">
+        AI Analysis Completed | Reviewed by QC_Maria | {date} | Powered by AQUA
+        AI Scoring Engine — Results may require human review.
+      </p>
 
-        {/* Top Cards Section */}
-        <div className="flex gap-5 mb-5 flex-wrap lg:flex-nowrap">
-          {/* Call Details Card */}
-          <div className="flex-1 min-w-[300px] flex items-center gap-3 p-6 rounded-md border border-border bg-card shadow-sm">
-            <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
-              <div className="text-sm">
-                <span className="text-muted-foreground">Agent </span>
-                <span className="font-bold text-foreground">
-                  {call.agentName}
-                </span>
-              </div>
-              <div className="text-sm">
-                <span className="text-muted-foreground">Date </span>
-                <span className="font-bold text-foreground">{date}</span>
-              </div>
-              <div className="text-sm">
-                <span className="text-muted-foreground">Duration </span>
-                <span className="font-bold text-foreground">{duration}</span>
-              </div>
-              <div className="text-sm">
-                <span className="text-muted-foreground">Company </span>
-                <span className="font-bold text-foreground">{company}</span>
-              </div>
-              <div className="text-sm">
-                <span className="text-muted-foreground">Project </span>
-                <span className="font-bold text-foreground">{project}</span>
-              </div>
+      {/* Top Cards Section */}
+      <div className="flex gap-5 flex-wrap lg:flex-nowrap w-full">
+        {/* Call Details Card */}
+        <div className="flex-1 min-w-[300px] flex items-center gap-3 p-6 rounded-md border border-border bg-card shadow-sm">
+          <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
+            <div className="text-sm">
+              <span className="text-muted-foreground">Agent </span>
+              <span className="font-bold text-foreground">
+                {call.agentName}
+              </span>
             </div>
-          </div>
-
-          {/* Scores Card */}
-          <div className="flex-1 min-w-[300px] flex items-center gap-4 p-6 rounded-md border border-border bg-card shadow-sm">
-            <div className="flex-1 grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 auto-cols-fr">
-              <div className="flex flex-col items-center justify-center">
-                <div className="w-6 h-6 mb-2">
-                  {flagStatus === "Good" ? (
-                    <svg viewBox="0 0 20 20" fill="none" className="w-5 h-5">
-                      <path
-                        d="M17 0C18.6569 0 20 1.34315 20 3V17C20 18.6569 18.6569 20 17 20H3C1.34315 20 0 18.6569 0 17V3C0 1.34315 1.34315 0 3 0H17ZM3 2C2.44772 2 2 2.44772 2 3V17C2 17.5523 2.44772 18 3 18H17C17.5523 18 18 17.5523 18 17V3C18 2.44772 17.5523 2 17 2H3ZM12.293 7.29297C12.6835 6.90248 13.3165 6.90246 13.707 7.29297C14.0975 7.68348 14.0975 8.31652 13.707 8.70703L9.70703 12.707C9.31652 13.0975 8.6835 13.0975 8.29297 12.707L6.29297 10.707C5.90244 10.3165 5.90244 9.68349 6.29297 9.29297C6.6835 8.90248 7.31652 8.90246 7.70703 9.29297L9 10.5859L12.293 7.29297Z"
-                        fill="#009951"
-                      />
-                    </svg>
-                  ) : (
-                    <div className="w-5 h-5 rounded bg-amber-400"></div>
-                  )}
-                </div>
-                <p className="text-sm text-foreground">Flag: {flagStatus}</p>
-              </div>
-              <div className="flex flex-col items-center justify-center">
-                <div className="h-6 text-center mb-1">
-                  <span className="text-xl font-semibold text-foreground">
-                    {aiScore}{" "}
-                  </span>
-                  <span className="text-xl text-foreground">
-                    ({confidence.toFixed(2)})
-                  </span>
-                </div>
-                <p className="text-sm text-foreground">AI Score</p>
-              </div>
-              <div className="flex flex-col items-center justify-center">
-                <div className="h-6 text-center mb-1">
-                  <span className="text-xl font-semibold text-foreground">
-                    QC_Maria
-                  </span>
-                </div>
-                <p className="text-sm text-foreground">Override</p>
-              </div>
-              <div className="flex flex-col items-center justify-center">
-                <div className="flex items-center gap-2 mb-1">
-                  <CheckCircle2 className="w-6 h-6 text-emerald-500" />
-                  <div className="text-center">
-                    <span className="text-xl font-semibold text-foreground">
-                      {finalScore}{" "}
-                    </span>
-                    <span className="text-xl text-foreground">
-                      (+{finalScore - aiScore})
-                    </span>
-                  </div>
-                </div>
-                <p className="text-sm text-foreground">Final</p>
-              </div>
+            <div className="text-sm">
+              <span className="text-muted-foreground">Date </span>
+              <span className="font-bold text-foreground">{date}</span>
+            </div>
+            <div className="text-sm">
+              <span className="text-muted-foreground">Duration </span>
+              <span className="font-bold text-foreground">{duration}</span>
+            </div>
+            <div className="text-sm">
+              <span className="text-muted-foreground">Company </span>
+              <span className="font-bold text-foreground">{company}</span>
+            </div>
+            <div className="text-sm">
+              <span className="text-muted-foreground">Project </span>
+              <span className="font-bold text-foreground">{project}</span>
             </div>
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="inline-flex items-start p-[5px] rounded-md bg-muted mb-5">
-          <button
-            onClick={() => setActiveTab("summary")}
-            className={`px-3 py-1.5 rounded-[3px] text-sm font-medium transition-colors ${
-              activeTab === "summary"
-                ? "bg-background text-foreground"
-                : "text-primary hover:bg-background/50"
+        {/* Scores Card */}
+        <div className="flex-1 min-w-[300px] flex items-center gap-4 p-6 rounded-md border border-border bg-card shadow-sm">
+          <div className="flex-1 grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 auto-cols-fr">
+            <div className="flex flex-col items-center justify-center">
+              <div className="w-6 h-6 mb-2">
+                {flagStatus === "Good" ? (
+                  <svg viewBox="0 0 20 20" fill="none" className="w-5 h-5">
+                    <path
+                      d="M17 0C18.6569 0 20 1.34315 20 3V17C20 18.6569 18.6569 20 17 20H3C1.34315 20 0 18.6569 0 17V3C0 1.34315 1.34315 0 3 0H17ZM3 2C2.44772 2 2 2.44772 2 3V17C2 17.5523 2.44772 18 3 18H17C17.5523 18 18 17.5523 18 17V3C18 2.44772 17.5523 2 17 2H3ZM12.293 7.29297C12.6835 6.90248 13.3165 6.90246 13.707 7.29297C14.0975 7.68348 14.0975 8.31652 13.707 8.70703L9.70703 12.707C9.31652 13.0975 8.6835 13.0975 8.29297 12.707L6.29297 10.707C5.90244 10.3165 5.90244 9.68349 6.29297 9.29297C6.6835 8.90248 7.31652 8.90246 7.70703 9.29297L9 10.5859L12.293 7.29297Z"
+                      fill="#009951"
+                    />
+                  </svg>
+                ) : (
+                  <div className="w-5 h-5 rounded bg-amber-400"></div>
+                )}
+              </div>
+              <p className="text-sm text-foreground">Flag: {flagStatus}</p>
+            </div>
+            <div className="flex flex-col items-center justify-center">
+              <div className="h-6 text-center mb-1">
+                <span className="text-xl font-semibold text-foreground">
+                  {aiScore}{" "}
+                </span>
+                <span className="text-xl text-foreground">
+                  ({confidence.toFixed(2)})
+                </span>
+              </div>
+              <p className="text-sm text-foreground">AI Score</p>
+            </div>
+            <div className="flex flex-col items-center justify-center">
+              <div className="h-6 text-center mb-1">
+                <span className="text-xl font-semibold text-foreground">
+                  QC_Maria
+                </span>
+              </div>
+              <p className="text-sm text-foreground">Override</p>
+            </div>
+            <div className="flex flex-col items-center justify-center">
+              <div className="flex items-center gap-2 mb-1">
+                <CheckCircle2 className="w-6 h-6 text-emerald-500" />
+                <div className="text-center">
+                  <span className="text-xl font-semibold text-foreground">
+                    {finalScore}{" "}
+                  </span>
+                  <span className="text-xl text-foreground">
+                    (+{finalScore - aiScore})
+                  </span>
+                </div>
+              </div>
+              <p className="text-sm text-foreground">Final</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="p-[5px] bg-slate-100 rounded-md inline-flex justify-start items-start">
+        <div
+          onClick={() => setActiveTab("summary")}
+          data-state={activeTab === "summary" ? "selected" : "unselected"}
+          className={`px-3 py-1.5 rounded-[3px] flex justify-start items-start gap-2.5 cursor-pointer ${
+            activeTab === "summary" ? "bg-white" : ""
+          }`}
+        >
+          <div
+            className={`justify-start text-sm font-medium font-['Inter'] leading-5 ${
+              activeTab === "summary" ? "text-slate-900" : "text-slate-700"
             }`}
           >
             Summary
-          </button>
-          <button
-            onClick={() => setActiveTab("transcript")}
-            className={`px-3 py-1.5 rounded-[3px] text-sm font-medium transition-colors ${
-              activeTab === "transcript"
-                ? "bg-background text-foreground"
-                : "text-primary hover:bg-background/50"
+          </div>
+        </div>
+        <div
+          onClick={() => setActiveTab("transcript")}
+          data-state={activeTab === "transcript" ? "selected" : "unselected"}
+          className={`px-3 py-1.5 rounded-[3px] flex justify-start items-start gap-2.5 cursor-pointer ${
+            activeTab === "transcript" ? "bg-white" : ""
+          }`}
+        >
+          <div
+            className={`justify-start text-sm font-medium font-['Inter'] leading-5 ${
+              activeTab === "transcript" ? "text-slate-900" : "text-slate-700"
             }`}
           >
             Transcript
-          </button>
-          <button
-            onClick={() => setActiveTab("overrides")}
-            className={`px-3 py-1.5 rounded-[3px] text-sm font-medium transition-colors ${
-              activeTab === "overrides"
-                ? "bg-background text-foreground"
-                : "text-primary hover:bg-background/50"
+          </div>
+        </div>
+        <div
+          onClick={() => setActiveTab("overrides")}
+          data-state={activeTab === "overrides" ? "selected" : "unselected"}
+          className={`px-3 py-1.5 rounded-[3px] flex justify-start items-start gap-2.5 cursor-pointer ${
+            activeTab === "overrides" ? "bg-white" : ""
+          }`}
+        >
+          <div
+            className={`justify-start text-sm font-medium font-['Inter'] leading-5 ${
+              activeTab === "overrides" ? "text-slate-900" : "text-slate-700"
             }`}
           >
             Overrides
-          </button>
+          </div>
         </div>
+      </div>
 
-        {/* Main Content Grid */}
+      {/* Main Content Grid */}
+      <div className="w-full">
         {activeTab === "summary" && (
           <SummaryTab
             call={call}
@@ -268,9 +281,9 @@ function SummaryTab({
   const sentimentData = call.sentimentAnalisys?.sentiment || [];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 w-full">
       {/* Left Column */}
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-5 w-full">
         {/* AI Summary Card */}
         <div className="p-6 rounded-lg border border-primary/30 bg-card">
           <div className="flex items-center gap-2 mb-4">
@@ -302,7 +315,7 @@ function SummaryTab({
       </div>
 
       {/* Right Column */}
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-5 w-full">
         {/* Customer Sentiment Overview Card */}
         <CustomerSentimentOverview call={call} sentimentData={sentimentData} />
 
@@ -633,23 +646,385 @@ function TranscriptTab({ call }: { call: Call }) {
   };
   const diarization = transcription.diarization || [];
 
+  // Map sentiment from API format to display format (lowercase for local SentimentIcon)
+  const getSentimentType = (
+    sentiment: string
+  ): "happy" | "sad" | "calm" | "grateful" | "upset" => {
+    const normalized = sentiment.toLowerCase();
+    if (normalized === "positive" || normalized === "happy") return "happy";
+    if (normalized === "negative" || normalized === "sad") return "sad";
+    if (normalized === "neutral" || normalized === "calm") return "calm";
+    if (normalized === "upset") return "upset";
+    if (normalized === "grateful") return "grateful";
+    return "calm"; // default
+  };
+
+  // Map sentiment to display label (capitalized)
+  const getSentimentLabel = (sentiment: string): string => {
+    const normalized = sentiment.toLowerCase();
+    if (normalized === "positive" || normalized === "happy") return "Happy";
+    if (normalized === "negative" || normalized === "sad") return "Sad";
+    if (normalized === "neutral" || normalized === "calm") return "Calm";
+    if (normalized === "upset") return "Upset";
+    if (normalized === "grateful") return "Grateful";
+    return "Calm"; // default
+  };
+
+  const handleDownloadJson = () => {
+    // Placeholder functionality
+    console.log("Download JSON clicked");
+  };
+
+  const handleExportCsv = () => {
+    // Placeholder functionality
+    console.log("Export CSV clicked");
+  };
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 w-full">
+      {/* Left Column */}
+      <div className="flex flex-col gap-5 w-full">
+        <div className="p-6 rounded-lg border border-primary/30 bg-card flex flex-col gap-4 w-full">
+          {/* Header with icon and export buttons */}
+          <div className="flex justify-between items-center">
+            <div className="flex items-center gap-2">
+              <SoundWaveIcon />
+              <h2 className="text-xl font-semibold text-primary leading-7">
+                Diarization
+              </h2>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                onClick={handleDownloadJson}
+                className="px-4 py-2 bg-white rounded-md border border-slate-200"
+              >
+                <span className="text-sm font-medium text-slate-900">
+                  Download .json
+                </span>
+              </Button>
+              <Button
+                variant="outline"
+                onClick={handleExportCsv}
+                className="px-4 py-2 bg-white rounded-md border border-slate-200"
+              >
+                <span className="text-sm font-medium text-slate-900">
+                  Export to CSV
+                </span>
+              </Button>
+            </div>
+          </div>
+
+          {/* Table */}
+          {diarization.length === 0 ? (
+            <p className="text-muted-foreground">No transcript available.</p>
+          ) : (
+            <div className="flex flex-col">
+              {/* Table Header */}
+              <div className="flex border-b border-border">
+                <div className="w-16 p-3">
+                  <div className="text-sm font-bold text-muted-foreground line-clamp-1">
+                    Turn
+                  </div>
+                </div>
+                <div className="w-28 p-3">
+                  <div className="text-sm font-bold text-muted-foreground line-clamp-1">
+                    Speaker
+                  </div>
+                </div>
+                <div className="flex-1 p-3">
+                  <div className="text-sm font-bold text-muted-foreground line-clamp-1">
+                    Text
+                  </div>
+                </div>
+                <div className="w-28 p-3">
+                  <div className="text-sm font-bold text-muted-foreground line-clamp-1">
+                    Sentiment
+                  </div>
+                </div>
+              </div>
+
+              {/* Table Rows */}
+              {diarization.map((turn, idx) => {
+                const isEven = idx % 2 === 0;
+                const sentimentType = getSentimentType(
+                  turn.sentiment || "Calm"
+                );
+                const sentimentLabel = getSentimentLabel(
+                  turn.sentiment || "Calm"
+                );
+
+                return (
+                  <div
+                    key={turn.turnIndex ?? idx}
+                    className={`flex border-b border-border ${
+                      isEven ? "bg-primary/10" : ""
+                    }`}
+                  >
+                    {/* Turn Column */}
+                    <div className="w-16 p-3">
+                      <div className="text-sm text-foreground line-clamp-1">
+                        {turn.turnIndex ?? idx}
+                      </div>
+                    </div>
+                    {/* Speaker Column */}
+                    <div className="w-28 p-3">
+                      <div className="text-sm text-foreground line-clamp-1">
+                        {turn.speaker}
+                      </div>
+                    </div>
+                    {/* Text Column */}
+                    <div className="flex-1 p-3">
+                      <div className="text-sm text-foreground leading-5">
+                        {turn.text}
+                      </div>
+                    </div>
+                    {/* Sentiment Column */}
+                    <div className="w-28 px-3 py-2.5">
+                      <div className="flex items-center gap-1.5">
+                        <SentimentIcon type={sentimentType} />
+                        <span className="text-sm text-foreground line-clamp-1">
+                          {sentimentLabel}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Right Column */}
+      <div className="flex flex-col gap-5 w-full">
+        {/* Conversation Notes Section */}
+        <ConversationNotesSection />
+
+        {/* Flags Section */}
+        <FlagsSection />
+
+        {/* Detected Anomalies Section */}
+        <DetectedAnomaliesSection />
+
+        {/* AI Insights Section */}
+        <AIInsightsSection />
+      </div>
+    </div>
+  );
+}
+
+function ConversationNotesSection() {
+  const handleAddNote = () => {
+    // Placeholder functionality
+    console.log("Add note clicked");
+  };
+
+  return (
+    <div className="p-6 rounded-lg border border-primary/30 bg-card">
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px]">
+          Conversation Notes
+        </h2>
+        <Button variant="outline" onClick={handleAddNote} className="text-sm">
+          + Add Note
+        </Button>
+      </div>
+      <div className="flex flex-col items-center justify-center py-8 text-center">
+        <p className="text-muted-foreground mb-2">No notes yet</p>
+        <p className="text-sm text-muted-foreground mb-4">
+          Start capturing key observations from the call
+        </p>
+        <Button variant="outline" onClick={handleAddNote} className="text-sm">
+          + Add your first note
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function FlagsSection() {
+  const handleOpenQAReview = () => {
+    // Placeholder functionality
+    console.log("Open QA Review clicked");
+  };
+
   return (
     <div className="p-6 rounded-lg border border-primary/30 bg-card">
       <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px] mb-4">
-        Transcript
+        Flags
       </h2>
-      {diarization.length === 0 ? (
-        <p className="text-muted-foreground">No transcript available.</p>
-      ) : (
-        <div className="space-y-4">
-          {diarization.map((turn, idx) => (
-            <div key={idx} className="p-4 border rounded-lg">
-              <div className="font-semibold text-sm mb-2">{turn.speaker}</div>
-              <p className="text-sm text-foreground">{turn.text}</p>
-            </div>
-          ))}
+      <div className="flex flex-col gap-4">
+        {/* Critical Flag */}
+        <div className="p-4 rounded-lg border border-red-500 bg-red-500/10">
+          <div className="flex items-center gap-2 mb-3">
+            <div className="w-5 h-5 rounded bg-red-500"></div>
+            <span className="text-base font-semibold text-foreground">
+              Critical - Action Required
+            </span>
+          </div>
+
+          {/* Justifications */}
+          <div className="mb-3">
+            <p className="text-sm font-semibold text-foreground mb-2">
+              Justifications:
+            </p>
+            <ul className="list-disc list-inside space-y-1 text-sm text-foreground">
+              <li>&lt;75% of total score points from 100%</li>
+              <li>Agent did not verify the Account</li>
+              <li>Unresolved Issue</li>
+            </ul>
+          </div>
+
+          {/* Insights */}
+          <div className="mb-3">
+            <p className="text-sm font-semibold text-foreground mb-2">
+              Insight:
+            </p>
+            <ul className="list-disc list-inside space-y-1 text-sm text-foreground">
+              <li>The call shows critical compliance deviations.</li>
+              <li>Recommend manual QA review and coaching follow-up.</li>
+            </ul>
+          </div>
+
+          {/* Suggested Next Step */}
+          <div>
+            <p className="text-sm font-semibold text-foreground mb-2">
+              Suggested Next Step:
+            </p>
+            <Button
+              variant="outline"
+              onClick={handleOpenQAReview}
+              className="text-sm"
+            >
+              Open QA Review → Assign Reviewer
+            </Button>
+          </div>
         </div>
-      )}
+      </div>
+    </div>
+  );
+}
+
+function DetectedAnomaliesSection() {
+  const anomalies = [
+    {
+      turn: 1,
+      note: "Overlapping speech",
+      severity: "moderate" as const,
+      confidence: 0.81,
+    },
+    {
+      turn: 2,
+      note: "Silence gap",
+      severity: "moderate" as const,
+      confidence: 0.77,
+    },
+    {
+      turn: 3,
+      note: "Missing ID verification",
+      severity: "critical" as const,
+      confidence: 0.89,
+    },
+  ];
+
+  return (
+    <div className="p-6 rounded-lg border border-primary/30 bg-card">
+      <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px] mb-4">
+        Detected Anomalies
+      </h2>
+      <div className="flex flex-col">
+        {/* Table Header */}
+        <div className="flex border-b border-border">
+          <div className="w-16 p-3">
+            <div className="text-sm font-bold text-muted-foreground">Turn</div>
+          </div>
+          <div className="flex-1 p-3">
+            <div className="text-sm font-bold text-muted-foreground">Note</div>
+          </div>
+          <div className="w-28 p-3">
+            <div className="text-sm font-bold text-muted-foreground">
+              Severity
+            </div>
+          </div>
+          <div className="w-24 p-3">
+            <div className="text-sm font-bold text-muted-foreground">
+              Confidence
+            </div>
+          </div>
+        </div>
+
+        {/* Table Rows */}
+        {anomalies.map((anomaly, idx) => (
+          <div
+            key={idx}
+            className={`flex border-b border-border ${
+              idx % 2 === 0 ? "bg-primary/10" : ""
+            }`}
+          >
+            <div className="w-16 p-3">
+              <div className="text-sm text-foreground">{anomaly.turn}</div>
+            </div>
+            <div className="flex-1 p-3">
+              <div className="text-sm text-foreground">{anomaly.note}</div>
+            </div>
+            <div className="w-28 p-3">
+              <AnomalyBadge type={anomaly.severity} />
+            </div>
+            <div className="w-24 p-3">
+              <div className="text-sm text-foreground">
+                {anomaly.confidence.toFixed(2)}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function AIInsightsSection() {
+  const insights = [
+    "Detected empathetic phrase with 0.91 confidence.",
+    "Possible missing compliance confirmation at 01:28.",
+    "Sentiment recovered from negative to positive after 01:00.",
+  ];
+  const alignment = 92;
+
+  return (
+    <div className="p-6 rounded-lg border border-primary/30 bg-card">
+      <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px] mb-4">
+        AI Insights
+      </h2>
+      <div className="flex flex-col gap-3">
+        <ul className="list-disc list-inside space-y-2 text-sm text-foreground">
+          {insights.map((insight, idx) => (
+            <li key={idx}>{insight}</li>
+          ))}
+        </ul>
+        <div className="mt-2 pt-3 border-t border-border">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-semibold text-foreground">
+              AI-Human Alignment:
+            </span>
+            <span className="text-sm font-semibold text-primary">
+              {alignment}%
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SoundWaveIcon() {
+  return (
+    <div className="w-6 h-6 relative overflow-hidden">
+      <div className="w-0.5 h-1.5 left-[1px] top-[9px] absolute bg-foreground" />
+      <div className="w-0.5 h-2.5 left-[6px] top-[7px] absolute bg-foreground" />
+      <div className="w-0.5 h-4 left-[11px] top-[3px] absolute bg-foreground" />
+      <div className="w-0.5 h-2.5 left-[16px] top-[7px] absolute bg-foreground" />
+      <div className="w-0.5 h-1.5 left-[21px] top-[9px] absolute bg-foreground" />
     </div>
   );
 }

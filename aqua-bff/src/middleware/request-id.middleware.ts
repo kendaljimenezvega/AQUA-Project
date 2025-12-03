@@ -6,22 +6,26 @@
 import { Request, Response, NextFunction } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 
-/**
- * Middleware to generate and attach request ID
- * If x-request-id header is present, uses it; otherwise generates a new UUID
- */
+declare global {
+  namespace Express {
+    interface Request {
+      requestId: string;
+    }
+  }
+}
+
 export const requestIdMiddleware = (
   req: Request,
   res: Response,
   next: NextFunction
 ): void => {
-  // Use existing request ID if present, otherwise generate one
+  // Get from header or generate new
   const requestId = (req.headers['x-request-id'] as string) || uuidv4();
 
-  // Set in request headers for downstream use
-  req.headers['x-request-id'] = requestId;
+  // Attach to request for use in handlers
+  req.requestId = requestId;
 
-  // Set in response headers for client tracking
+  // Add to response headers
   res.setHeader('x-request-id', requestId);
 
   next();

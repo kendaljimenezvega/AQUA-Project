@@ -26,7 +26,9 @@ export const endpoints = {
   notifications: () => getEndpoint(API_ENDPOINTS.NOTIFICATIONS),
   configurations: () => getEndpoint(API_ENDPOINTS.CONFIGURATIONS),
 
-  // .NET API endpoints
+  // BFF upload endpoints
+  uploads: () => getEndpoint(API_ENDPOINTS.UPLOADS),
+  // .NET API endpoints (legacy)
   ingestAudio: () => getEndpoint(API_ENDPOINTS.INGEST_AUDIO),
   audios: () => getEndpoint(API_ENDPOINTS.AUDIOS),
 } as const

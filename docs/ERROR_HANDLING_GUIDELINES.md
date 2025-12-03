@@ -177,3 +177,6 @@ If you're unsure about error handling, refer to:
 - `src/components/common/ErrorDisplay.tsx` - Error display component
 - `src/api/client.ts` - Error handling utilities
 
+
+
+

@@ -37,3 +37,13 @@ export function formatScore(score: number, maxPoints: number): string {
   return `${score}/${maxPoints}`
 }
 
+/**
+ * Format duration in seconds to MM:SS format
+ */
+export function formatDuration(seconds: number): string {
+  if (isNaN(seconds) || seconds < 0) return '-'
+  const mins = Math.floor(seconds / 60)
+  const secs = Math.floor(seconds % 60)
+  return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+}
+

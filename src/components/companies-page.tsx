@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { ROUTES } from "@/constants/routes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -179,6 +181,7 @@ function ProjectCell({ projects }: { projects: string[] }) {
 }
 
 export function CompaniesPage() {
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(2);
   const [modalOpen, setModalOpen] = useState(false);
@@ -194,20 +197,21 @@ export function CompaniesPage() {
   const showingCount = filteredCompanies.length;
 
   return (
-    <div className="flex flex-col items-start gap-4 bg-background min-h-screen">
-      {/* Header */}
-      <div className="flex justify-between items-start self-stretch px-5 py-3">
-        <h1 className="text-foreground font-inter text-[30px] font-semibold leading-9 tracking-[-0.225px]">
-          Companies
-        </h1>
-        <Button onClick={() => setModalOpen(true)}>
-          <Plus className="h-4 w-4" />
-          Add Company
-        </Button>
-      </div>
+    <div className="flex flex-col items-start space-y-6 bg-background min-h-screen">
+      {/* Header Section */}
+      <div className="space-y-4 self-stretch">
+        <div className="flex justify-between items-start self-stretch">
+          <h1 className="text-foreground font-inter text-[30px] font-semibold leading-9 tracking-[-0.225px]">
+            Companies
+          </h1>
+          <Button onClick={() => setModalOpen(true)}>
+            <Plus className="h-4 w-4" />
+            Add Company
+          </Button>
+        </div>
 
-      {/* Filters */}
-      <div className="flex items-center gap-4 flex-wrap px-5">
+        {/* Filters */}
+        <div className="flex items-center gap-4 flex-wrap">
           <div className="relative w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
             <Input
@@ -260,14 +264,15 @@ export function CompaniesPage() {
             </SelectContent>
           </Select>
         </div>
+      </div>
 
       {/* Results count */}
-      <div className="self-stretch text-muted-foreground font-inter text-sm font-normal leading-5 px-5">
+      <div className="self-stretch text-muted-foreground font-inter text-sm font-normal leading-5">
         Showing {showingCount} of {totalCompanies} companies
       </div>
 
       {/* Table */}
-      <div className="flex items-start self-stretch overflow-x-auto px-5 py-6">
+      <div className="flex items-start self-stretch overflow-x-auto py-6">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent border-b border-border">
@@ -316,7 +321,8 @@ export function CompaniesPage() {
               {filteredCompanies.map((company, index) => (
                 <TableRow
                   key={company.id}
-                  className={`hover:bg-transparent ${
+                  onClick={() => navigate(ROUTES.COMPANY_DETAIL(company.id))}
+                  className={`hover:bg-muted/50 cursor-pointer ${
                     index < filteredCompanies.length - 1
                       ? "border-b border-border"
                       : ""
@@ -355,7 +361,7 @@ export function CompaniesPage() {
         </div>
 
       {/* Pagination */}
-      <div className="flex justify-center items-center gap-2 py-6 px-5 bg-background">
+      <div className="flex justify-center items-center gap-2 py-6 bg-background">
         <Button
           variant="ghost"
           size="sm"

@@ -1,0 +1,488 @@
+{
+  "info": {
+    "_postman_id": "aqua-statistics-endpoints-2024",
+    "name": "AQUA Statistics API Collection",
+    "description": "Postman collection for testing AQUA Statistics endpoints. Includes statistics aggregation and drillthrough endpoints.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Statistics",
+      "item": [
+        {
+          "name": "GET Statistics - No Filters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/statistics",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "statistics"]
+            },
+            "description": "Get aggregated statistics for all calls without any filters.\n\n**Endpoint:** `GET /api/v1/statistics`\n\n**Response:** Returns comprehensive statistics including:\n- Total calls count\n- Score statistics (average, min, max)\n- Flagged calls breakdown by severity\n- Top issues\n- Score distribution\n- Trend by date\n- Statistics by agent\n- Statistics by company\n\n**Example Response:**\n```json\n{\n  \"data\": {\n    \"totalCalls\": 100,\n    \"scores\": {\n      \"average\": 85.5,\n      \"source\": \"ai\",\n      \"min\": 50,\n      \"max\": 100\n    },\n    \"flaggedCalls\": {\n      \"total\": 25,\n      \"percentage\": 25.0,\n      \"byLevel\": {\n        \"high\": { \"count\": 5, \"percentage\": 5.0 },\n        \"medium\": { \"count\": 15, \"percentage\": 15.0 },\n        \"low\": { \"count\": 80, \"percentage\": 80.0 }\n      }\n    },\n    \"topIssues\": [\n      { \"issue\": \"Issue 1\", \"count\": 20, \"percentage\": 20.0 }\n    ],\n    \"scoreDistribution\": {\n      \"excellent\": { \"range\": \"90-100\", \"count\": 30, \"percentage\": 30.0 },\n      \"good\": { \"range\": \"75-89\", \"count\": 50, \"percentage\": 50.0 },\n      \"needsImprovement\": { \"range\": \"50-74\", \"count\": 15, \"percentage\": 15.0 },\n      \"poor\": { \"range\": \"0-49\", \"count\": 5, \"percentage\": 5.0 }\n    },\n    \"trendByDate\": [\n      { \"date\": \"2024-01-01\", \"avgScore\": 85.0, \"callCount\": 50, \"flaggedCount\": 10 }\n    ],\n    \"byAgent\": [\n      { \"agentId\": \"1\", \"agentName\": \"John Doe\", \"callCount\": 30, \"avgScore\": 88.0, \"flaggedCount\": 5 }\n    ],\n    \"byCompany\": [\n      { \"companyId\": \"1\", \"companyName\": \"Company A\", \"callCount\": 60, \"avgScore\": 86.0 }\n    ]\n  },\n  \"meta\": {\n    \"filtersApplied\": {},\n    \"dataPoints\": 100,\n    \"generatedAt\": \"2024-01-01T00:00:00.000Z\"\n  }\n}\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Statistics - Date Range",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/statistics?dateFrom=2024-01-01T00:00:00Z&dateTo=2024-01-31T23:59:59Z",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "statistics"],
+              "query": [
+                {
+                  "key": "dateFrom",
+                  "value": "2024-01-01T00:00:00Z",
+                  "description": "Filter from date (ISO 8601 format)"
+                },
+                {
+                  "key": "dateTo",
+                  "value": "2024-01-31T23:59:59Z",
+                  "description": "Filter to date (ISO 8601 format)"
+                }
+              ]
+            },
+            "description": "Get statistics filtered by date range.\n\n**Query Parameters:**\n- `dateFrom` (optional): ISO 8601 datetime string - filter from date\n- `dateTo` (optional): ISO 8601 datetime string - filter to date"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Statistics - By Company",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/statistics?companyId=1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "statistics"],
+              "query": [
+                {
+                  "key": "companyId",
+                  "value": "1",
+                  "description": "Filter by company ID"
+                }
+              ]
+            },
+            "description": "Get statistics filtered by company.\n\n**Query Parameters:**\n- `companyId` (optional): String - filter by company ID"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Statistics - By Project",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/statistics?projectId=2",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "statistics"],
+              "query": [
+                {
+                  "key": "projectId",
+                  "value": "2",
+                  "description": "Filter by project ID"
+                }
+              ]
+            },
+            "description": "Get statistics filtered by project.\n\n**Query Parameters:**\n- `projectId` (optional): String - filter by project ID"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Statistics - By Agent",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/statistics?agentId=1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "statistics"],
+              "query": [
+                {
+                  "key": "agentId",
+                  "value": "1",
+                  "description": "Filter by agent ID"
+                }
+              ]
+            },
+            "description": "Get statistics filtered by agent.\n\n**Query Parameters:**\n- `agentId` (optional): String - filter by agent ID"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Statistics - All Filters Combined",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/statistics?dateFrom=2024-01-01T00:00:00Z&dateTo=2024-01-31T23:59:59Z&companyId=1&projectId=2&agentId=3",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "statistics"],
+              "query": [
+                {
+                  "key": "dateFrom",
+                  "value": "2024-01-01T00:00:00Z"
+                },
+                {
+                  "key": "dateTo",
+                  "value": "2024-01-31T23:59:59Z"
+                },
+                {
+                  "key": "companyId",
+                  "value": "1"
+                },
+                {
+                  "key": "projectId",
+                  "value": "2"
+                },
+                {
+                  "key": "agentId",
+                  "value": "3"
+                }
+              ]
+            },
+            "description": "Get statistics with all filters combined.\n\n**Query Parameters:**\n- `dateFrom` (optional): ISO 8601 datetime\n- `dateTo` (optional): ISO 8601 datetime\n- `companyId` (optional): String\n- `projectId` (optional): String\n- `agentId` (optional): String"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Statistics - Invalid Date Format (400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/statistics?dateFrom=invalid-date",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "statistics"],
+              "query": [
+                {
+                  "key": "dateFrom",
+                  "value": "invalid-date",
+                  "description": "Invalid date format to test validation"
+                }
+              ]
+            },
+            "description": "Test validation error handling with invalid date format. Should return 400 Bad Request."
+          },
+          "response": []
+        }
+      ],
+      "description": "Statistics aggregation endpoints"
+    },
+    {
+      "name": "Statistics Drillthrough",
+      "item": [
+        {
+          "name": "GET Drillthrough - High Severity",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/statistics/drillthrough?flagLevel=high",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "statistics", "drillthrough"],
+              "query": [
+                {
+                  "key": "flagLevel",
+                  "value": "high",
+                  "description": "Drill into high severity calls (score < 75 or critical issues)"
+                }
+              ]
+            },
+            "description": "Get calls filtered by high severity flag level.\n\n**Endpoint:** `GET /api/v1/statistics/drillthrough`\n\n**Query Parameters:**\n- `flagLevel` (optional): 'high' | 'medium' | 'low' - Drill into specific severity level\n\n**Response:** Returns array of CallSummary objects matching the drill-down criteria.\n\n**Example Response:**\n```json\n{\n  \"data\": [\n    {\n      \"id\": \"1\",\n      \"transactionId\": \"txn-1\",\n      \"callId\": \"call-1\",\n      \"companyId\": 1,\n      \"projectId\": 1,\n      \"agentName\": \"John Doe\",\n      \"scoreCard\": 50,\n      \"Flagged\": true,\n      \"Issues\": [\"Critical issue\"],\n      \"processDate\": \"2024-01-01T00:00:00Z\"\n    }\n  ],\n  \"meta\": {\n    \"drillContext\": \"High severity calls\",\n    \"filters\": { \"flagLevel\": \"high\" },\n    \"count\": 1,\n    \"generatedAt\": \"2024-01-01T00:00:00.000Z\"\n  }\n}\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Drillthrough - Medium Severity",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/statistics/drillthrough?flagLevel=medium",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "statistics", "drillthrough"],
+              "query": [
+                {
+                  "key": "flagLevel",
+                  "value": "medium",
+                  "description": "Drill into medium severity calls (flagged, score 75-99)"
+                }
+              ]
+            },
+            "description": "Get calls filtered by medium severity flag level."
+          },
+          "response": []
+        },
+        {
+          "name": "GET Drillthrough - Low Severity",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/statistics/drillthrough?flagLevel=low",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "statistics", "drillthrough"],
+              "query": [
+                {
+                  "key": "flagLevel",
+                  "value": "low",
+                  "description": "Drill into low severity calls (not flagged or score = 100)"
+                }
+              ]
+            },
+            "description": "Get calls filtered by low severity flag level."
+          },
+          "response": []
+        },
+        {
+          "name": "GET Drillthrough - By Issue Type",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/statistics/drillthrough?issueType=abrupt",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "statistics", "drillthrough"],
+              "query": [
+                {
+                  "key": "issueType",
+                  "value": "abrupt",
+                  "description": "Drill into calls with specific issue (case-insensitive partial match)"
+                }
+              ]
+            },
+            "description": "Get calls filtered by issue type.\n\n**Query Parameters:**\n- `issueType` (optional): String - Filter by issue text (case-insensitive partial match)"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Drillthrough - Excellent Score Range",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/statistics/drillthrough?scoreRange=excellent",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "statistics", "drillthrough"],
+              "query": [
+                {
+                  "key": "scoreRange",
+                  "value": "excellent",
+                  "description": "Drill into excellent scoring calls (90-100)"
+                }
+              ]
+            },
+            "description": "Get calls filtered by excellent score range (90-100).\n\n**Query Parameters:**\n- `scoreRange` (optional): 'excellent' (90-100) | 'good' (75-89) | 'needsImprovement' (50-74) | 'poor' (0-49)"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Drillthrough - Good Score Range",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/statistics/drillthrough?scoreRange=good",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "statistics", "drillthrough"],
+              "query": [
+                {
+                  "key": "scoreRange",
+                  "value": "good",
+                  "description": "Drill into good scoring calls (75-89)"
+                }
+              ]
+            },
+            "description": "Get calls filtered by good score range (75-89)."
+          },
+          "response": []
+        },
+        {
+          "name": "GET Drillthrough - Needs Improvement Score Range",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/statistics/drillthrough?scoreRange=needsImprovement",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "statistics", "drillthrough"],
+              "query": [
+                {
+                  "key": "scoreRange",
+                  "value": "needsImprovement",
+                  "description": "Drill into needs improvement scoring calls (50-74)"
+                }
+              ]
+            },
+            "description": "Get calls filtered by needs improvement score range (50-74)."
+          },
+          "response": []
+        },
+        {
+          "name": "GET Drillthrough - Poor Score Range",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/statistics/drillthrough?scoreRange=poor",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "statistics", "drillthrough"],
+              "query": [
+                {
+                  "key": "scoreRange",
+                  "value": "poor",
+                  "description": "Drill into poor scoring calls (0-49)"
+                }
+              ]
+            },
+            "description": "Get calls filtered by poor score range (0-49)."
+          },
+          "response": []
+        },
+        {
+          "name": "GET Drillthrough - With Base Filters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/statistics/drillthrough?companyId=1&flagLevel=high&dateFrom=2024-01-01T00:00:00Z",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "statistics", "drillthrough"],
+              "query": [
+                {
+                  "key": "companyId",
+                  "value": "1",
+                  "description": "Base filter: company ID"
+                },
+                {
+                  "key": "flagLevel",
+                  "value": "high",
+                  "description": "Drill-down: high severity"
+                },
+                {
+                  "key": "dateFrom",
+                  "value": "2024-01-01T00:00:00Z",
+                  "description": "Base filter: from date"
+                }
+              ]
+            },
+            "description": "Get drillthrough calls with base filters (company, date) + drill-down (flagLevel).\n\n**Combines:**\n- Base statistics filters: dateFrom, dateTo, companyId, projectId, agentId\n- Drill-down parameters: flagLevel, issueType, scoreRange"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Drillthrough - All Filters Combined",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/statistics/drillthrough?dateFrom=2024-01-01T00:00:00Z&dateTo=2024-01-31T23:59:59Z&companyId=1&projectId=2&agentId=3&scoreRange=excellent",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "statistics", "drillthrough"],
+              "query": [
+                {
+                  "key": "dateFrom",
+                  "value": "2024-01-01T00:00:00Z"
+                },
+                {
+                  "key": "dateTo",
+                  "value": "2024-01-31T23:59:59Z"
+                },
+                {
+                  "key": "companyId",
+                  "value": "1"
+                },
+                {
+                  "key": "projectId",
+                  "value": "2"
+                },
+                {
+                  "key": "agentId",
+                  "value": "3"
+                },
+                {
+                  "key": "scoreRange",
+                  "value": "excellent"
+                }
+              ]
+            },
+            "description": "Get drillthrough calls with all filters combined (base filters + drill-down)."
+          },
+          "response": []
+        },
+        {
+          "name": "GET Drillthrough - Invalid Flag Level (400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/statistics/drillthrough?flagLevel=invalid",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "statistics", "drillthrough"],
+              "query": [
+                {
+                  "key": "flagLevel",
+                  "value": "invalid",
+                  "description": "Invalid flag level to test validation"
+                }
+              ]
+            },
+            "description": "Test validation error handling with invalid flagLevel. Should return 400 Bad Request."
+          },
+          "response": []
+        }
+      ],
+      "description": "Statistics drillthrough endpoints for navigating from statistics to calls library"
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3002",
+      "type": "string"
+    }
+  ]
+}
+
+
+

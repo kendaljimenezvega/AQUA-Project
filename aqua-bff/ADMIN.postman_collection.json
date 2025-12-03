@@ -1,0 +1,778 @@
+{
+	"info": {
+		"_postman_id": "aqua-admin-endpoints-2024",
+		"name": "AQUA Admin API Collection",
+		"description": "Postman collection for testing AQUA Admin endpoints. Includes CRUD operations for companies, teams, projects, and agents. All endpoints require 'Entity Administrator' or 'Super Admin' role.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Companies",
+			"item": [
+				{
+					"name": "GET Companies",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-role-name",
+								"value": "Entity Administrator",
+								"type": "text"
+							},
+							{
+								"key": "x-user-id",
+								"value": "1",
+								"type": "text"
+							},
+							{
+								"key": "x-role-id",
+								"value": "1",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "http://localhost:3002/api/v1/admin/companies",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"companies"
+							]
+						},
+						"description": "Get all companies. Requires admin role.\n\n**Endpoint:** `GET /api/v1/admin/companies`\n\n**Headers Required:**\n- `x-role-name`: 'Entity Administrator' or 'Super Admin'\n- `x-user-id`: User ID\n- `x-role-id`: Role ID\n\n**Response:**\n```json\n{\n  \"data\": [\n    { \"id\": \"1\", \"name\": \"Company A\" },\n    { \"id\": \"2\", \"name\": \"Company B\" }\n  ],\n  \"meta\": { \"count\": 2 }\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "POST Create Company",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "x-role-name",
+								"value": "Entity Administrator",
+								"type": "text"
+							},
+							{
+								"key": "x-user-id",
+								"value": "1",
+								"type": "text"
+							},
+							{
+								"key": "x-role-id",
+								"value": "1",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"New Company\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://localhost:3002/api/v1/admin/companies",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"companies"
+							]
+						},
+						"description": "Create a new company.\n\n**Endpoint:** `POST /api/v1/admin/companies`\n\n**Request Body:**\n```json\n{\n  \"name\": \"Company Name\"\n}\n```\n\n**Validation:**\n- `name`: Required, string, min 1, max 100 characters\n\n**Response (201):**\n```json\n{\n  \"data\": {\n    \"id\": \"uuid\",\n    \"name\": \"Company Name\"\n  },\n  \"message\": \"Company created successfully\"\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "POST Create Company - Invalid (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "x-role-name",
+								"value": "Entity Administrator",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://localhost:3002/api/v1/admin/companies",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"companies"
+							]
+						},
+						"description": "Test validation error - empty name should return 400."
+					},
+					"response": []
+				},
+				{
+					"name": "DELETE Company",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "x-role-name",
+								"value": "Entity Administrator",
+								"type": "text"
+							},
+							{
+								"key": "x-user-id",
+								"value": "1",
+								"type": "text"
+							},
+							{
+								"key": "x-role-id",
+								"value": "1",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "http://localhost:3002/api/v1/admin/companies/:id",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"companies",
+								":id"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "1",
+									"description": "Company ID to delete"
+								}
+							]
+						},
+						"description": "Delete a company by ID.\n\n**Endpoint:** `DELETE /api/v1/admin/companies/:id`\n\n**Response (200):**\n```json\n{\n  \"success\": true,\n  \"message\": \"Company deleted successfully\"\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "GET Companies - Unauthorized (403)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-role-name",
+								"value": "Viewer",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "http://localhost:3002/api/v1/admin/companies",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"companies"
+							]
+						},
+						"description": "Test unauthorized access - should return 403 Forbidden."
+					},
+					"response": []
+				}
+			],
+			"description": "Company management endpoints"
+		},
+		{
+			"name": "Teams",
+			"item": [
+				{
+					"name": "GET Teams",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-role-name",
+								"value": "Entity Administrator",
+								"type": "text"
+							},
+							{
+								"key": "x-user-id",
+								"value": "1",
+								"type": "text"
+							},
+							{
+								"key": "x-role-id",
+								"value": "1",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "http://localhost:3002/api/v1/admin/teams",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"teams"
+							]
+						},
+						"description": "Get all teams. Requires admin role.\n\n**Endpoint:** `GET /api/v1/admin/teams`\n\n**Response:**\n```json\n{\n  \"data\": [\n    { \"id\": \"1\", \"name\": \"Team A\" },\n    { \"id\": \"2\", \"name\": \"Team B\" }\n  ],\n  \"meta\": { \"count\": 2 }\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "POST Create Team",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "x-role-name",
+								"value": "Entity Administrator",
+								"type": "text"
+							},
+							{
+								"key": "x-user-id",
+								"value": "1",
+								"type": "text"
+							},
+							{
+								"key": "x-role-id",
+								"value": "1",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"New Team\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://localhost:3002/api/v1/admin/teams",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"teams"
+							]
+						},
+						"description": "Create a new team.\n\n**Endpoint:** `POST /api/v1/admin/teams`\n\n**Request Body:**\n```json\n{\n  \"name\": \"Team Name\"\n}\n```\n\n**Response (201):**\n```json\n{\n  \"data\": {\n    \"id\": \"uuid\",\n    \"name\": \"Team Name\"\n  },\n  \"message\": \"Team created successfully\"\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "DELETE Team",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "x-role-name",
+								"value": "Entity Administrator",
+								"type": "text"
+							},
+							{
+								"key": "x-user-id",
+								"value": "1",
+								"type": "text"
+							},
+							{
+								"key": "x-role-id",
+								"value": "1",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "http://localhost:3002/api/v1/admin/teams/:id",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"teams",
+								":id"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "1",
+									"description": "Team ID to delete"
+								}
+							]
+						},
+						"description": "Delete a team by ID.\n\n**Endpoint:** `DELETE /api/v1/admin/teams/:id`"
+					},
+					"response": []
+				}
+			],
+			"description": "Team management endpoints"
+		},
+		{
+			"name": "Projects",
+			"item": [
+				{
+					"name": "GET Projects",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-role-name",
+								"value": "Entity Administrator",
+								"type": "text"
+							},
+							{
+								"key": "x-user-id",
+								"value": "1",
+								"type": "text"
+							},
+							{
+								"key": "x-role-id",
+								"value": "1",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "http://localhost:3002/api/v1/admin/projects",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"projects"
+							]
+						},
+						"description": "Get all projects. Requires admin role.\n\n**Endpoint:** `GET /api/v1/admin/projects`\n\n**Response:**\n```json\n{\n  \"data\": [\n    { \"id\": \"1\", \"name\": \"Project A\" },\n    { \"id\": \"2\", \"name\": \"Project B\" }\n  ],\n  \"meta\": { \"count\": 2 }\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "POST Create Project",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "x-role-name",
+								"value": "Entity Administrator",
+								"type": "text"
+							},
+							{
+								"key": "x-user-id",
+								"value": "1",
+								"type": "text"
+							},
+							{
+								"key": "x-role-id",
+								"value": "1",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"New Project\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://localhost:3002/api/v1/admin/projects",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"projects"
+							]
+						},
+						"description": "Create a new project.\n\n**Endpoint:** `POST /api/v1/admin/projects`\n\n**Request Body:**\n```json\n{\n  \"name\": \"Project Name\"\n}\n```\n\n**Response (201):**\n```json\n{\n  \"data\": {\n    \"id\": \"uuid\",\n    \"name\": \"Project Name\"\n  },\n  \"message\": \"Project created successfully\"\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "DELETE Project",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "x-role-name",
+								"value": "Entity Administrator",
+								"type": "text"
+							},
+							{
+								"key": "x-user-id",
+								"value": "1",
+								"type": "text"
+							},
+							{
+								"key": "x-role-id",
+								"value": "1",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "http://localhost:3002/api/v1/admin/projects/:id",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"projects",
+								":id"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "1",
+									"description": "Project ID to delete"
+								}
+							]
+						},
+						"description": "Delete a project by ID.\n\n**Endpoint:** `DELETE /api/v1/admin/projects/:id`"
+					},
+					"response": []
+				}
+			],
+			"description": "Project management endpoints"
+		},
+		{
+			"name": "Agents",
+			"item": [
+				{
+					"name": "GET Agents",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-role-name",
+								"value": "Entity Administrator",
+								"type": "text"
+							},
+							{
+								"key": "x-user-id",
+								"value": "1",
+								"type": "text"
+							},
+							{
+								"key": "x-role-id",
+								"value": "1",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "http://localhost:3002/api/v1/admin/agents",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"agents"
+							]
+						},
+						"description": "Get all agents. Requires admin role.\n\n**Endpoint:** `GET /api/v1/admin/agents`\n\n**Query Parameters (optional):**\n- `companyId`: Filter agents by company ID\n- `teamId`: Filter agents by team ID\n\n**Response:**\n```json\n{\n  \"data\": [\n    {\n      \"id\": \"1\",\n      \"firstname\": \"John\",\n      \"lastname\": \"Doe\",\n      \"email\": \"john@example.com\",\n      \"phone\": \"123-456-7890\",\n      \"role\": \"Agent\",\n      \"company\": \"Company A\",\n      \"project\": [\"Project A\"]\n    }\n  ],\n  \"meta\": { \"count\": 1 }\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "GET Agents - Filter by Company",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-role-name",
+								"value": "Entity Administrator",
+								"type": "text"
+							},
+							{
+								"key": "x-user-id",
+								"value": "1",
+								"type": "text"
+							},
+							{
+								"key": "x-role-id",
+								"value": "1",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "http://localhost:3002/api/v1/admin/agents?companyId=1",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"agents"
+							],
+							"query": [
+								{
+									"key": "companyId",
+									"value": "1",
+									"description": "Filter by company ID"
+								}
+							]
+						},
+						"description": "Get agents filtered by company ID."
+					},
+					"response": []
+				},
+				{
+					"name": "POST Create Agent",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "x-role-name",
+								"value": "Entity Administrator",
+								"type": "text"
+							},
+							{
+								"key": "x-user-id",
+								"value": "1",
+								"type": "text"
+							},
+							{
+								"key": "x-role-id",
+								"value": "1",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"firstname\": \"Jane\",\n  \"lastname\": \"Smith\",\n  \"email\": \"jane.smith@example.com\",\n  \"phone\": \"123-456-7891\",\n  \"role\": \"Customer Support Agent\",\n  \"company\": \"Company A\",\n  \"project\": [\"Project A\", \"Project B\"]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://localhost:3002/api/v1/admin/agents",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"agents"
+							]
+						},
+						"description": "Create a new agent.\n\n**Endpoint:** `POST /api/v1/admin/agents`\n\n**Request Body:**\n```json\n{\n  \"firstname\": \"Jane\",\n  \"lastname\": \"Smith\",\n  \"email\": \"jane.smith@example.com\",\n  \"phone\": \"123-456-7891\",\n  \"role\": \"Customer Support Agent\",\n  \"company\": \"Company A\",\n  \"project\": [\"Project A\", \"Project B\"]\n}\n```\n\n**Validation:**\n- `firstname`: Required, string, min 1, max 50 characters\n- `lastname`: Required, string, min 1, max 50 characters\n- `email`: Required, valid email format\n- `phone`: Required, string, min 1, max 20 characters\n- `role`: Required, string\n- `company`: Required, string\n- `project`: Required, array of strings, min 1 item\n\n**Response (201):**\n```json\n{\n  \"data\": {\n    \"id\": \"uuid\",\n    \"firstname\": \"Jane\",\n    \"lastname\": \"Smith\",\n    \"email\": \"jane.smith@example.com\",\n    \"phone\": \"123-456-7891\",\n    \"role\": \"Customer Support Agent\",\n    \"company\": \"Company A\",\n    \"project\": [\"Project A\", \"Project B\"]\n  },\n  \"message\": \"Agent created successfully\"\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "POST Create Agent - Invalid Email (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "x-role-name",
+								"value": "Entity Administrator",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"firstname\": \"Jane\",\n  \"lastname\": \"Smith\",\n  \"email\": \"invalid-email\",\n  \"phone\": \"123-456-7891\",\n  \"role\": \"Agent\",\n  \"company\": \"Company A\",\n  \"project\": [\"Project A\"]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://localhost:3002/api/v1/admin/agents",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"agents"
+							]
+						},
+						"description": "Test validation error - invalid email should return 400."
+					},
+					"response": []
+				},
+				{
+					"name": "DELETE Agent",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "x-role-name",
+								"value": "Entity Administrator",
+								"type": "text"
+							},
+							{
+								"key": "x-user-id",
+								"value": "1",
+								"type": "text"
+							},
+							{
+								"key": "x-role-id",
+								"value": "1",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "http://localhost:3002/api/v1/admin/agents/:id",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "3002",
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"agents",
+								":id"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "1",
+									"description": "Agent ID to delete"
+								}
+							]
+						},
+						"description": "Delete an agent by ID. If the agent has associated calls, this will return 409 Conflict.\n\n**Endpoint:** `DELETE /api/v1/admin/agents/:id`\n\n**Response (200):**\n```json\n{\n  \"success\": true,\n  \"message\": \"Agent deleted successfully\"\n}\n```\n\n**Response (409 Conflict):**\n```json\n{\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"Cannot delete agent: X calls are associated\"\n  }\n}\n```"
+					},
+					"response": []
+				}
+			],
+			"description": "Agent management endpoints"
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:3002",
+			"type": "string"
+		},
+		{
+			"key": "roleName",
+			"value": "Entity Administrator",
+			"type": "string",
+			"description": "Admin role name - use 'Entity Administrator' or 'Super Admin'"
+		},
+		{
+			"key": "userId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "roleId",
+			"value": "1",
+			"type": "string"
+		}
+	]
+}
+
+
+
+

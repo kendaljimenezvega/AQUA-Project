@@ -14,8 +14,10 @@ export const API_ENDPOINTS = {
   PROFILES: '/Profiles',
   NOTIFICATIONS: '/Notifications',
   CONFIGURATIONS: '/Configurations',
-  
-  // .NET API endpoints (port 8080)
+
+  // BFF upload endpoints (port 3002)
+  UPLOADS: '/api/v1/uploads',
+  // .NET API endpoints (port 8080) - legacy, use UPLOADS for BFF
   INGEST_AUDIO: '/IngestAudio',
   AUDIOS: '/Audios',
 } as const

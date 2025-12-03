@@ -5,6 +5,7 @@ This document explains how to run tests for the AQUA BFF and what's been tested.
 ## Test Setup
 
 The BFF uses **Jest** as the testing framework with:
+
 - **ts-jest** for TypeScript support
 - **supertest** for HTTP endpoint testing
 - **jest.fn()** for mocking dependencies
@@ -12,20 +13,25 @@ The BFF uses **Jest** as the testing framework with:
 ## Running Tests
 
 ### Run All Tests
+
 ```bash
 npm test
 ```
 
 ### Run Tests in Watch Mode
+
 ```bash
 npm run test:watch
 ```
+
 This will automatically re-run tests when files change.
 
 ### Run Tests with Coverage
+
 ```bash
 npm run test:coverage
 ```
+
 This generates a coverage report showing which lines of code are tested.
 
 ## Test Structure
@@ -62,6 +68,7 @@ Tests for the reference data service with caching:
 - ✅ **Caching behavior** - Verifies cache hits and TTL expiration
 
 **Key Test Cases:**
+
 - First call fetches from API (cached: false)
 - Second call within TTL uses cache (cached: true)
 - Cache expires after 5 minutes and refetches
@@ -92,6 +99,7 @@ Tests for call details aggregation logic:
 - ✅ **Flag extraction** - Extracts flags from anomalies and issues
 
 **Key Test Cases:**
+
 - Aggregates data from JSON Server `/Calls?callId={callId}`
 - Aggregates data from JSON Server `/CallSummary?callId={callId}`
 - Fetches audio from .NET API `/Audios?transactionId={transactionId}`
@@ -110,6 +118,7 @@ Integration tests for call details endpoint:
 ## Test Coverage
 
 Current test coverage includes:
+
 - **27 tests** across 4 test suites
 - **100% pass rate**
 - All services and routes are tested
@@ -137,23 +146,29 @@ Tests can be integrated into CI/CD pipelines:
 ## Troubleshooting
 
 ### Tests fail with "Cannot find module"
+
 - Make sure dependencies are installed: `npm install`
 - Clear Jest cache: `npm test -- --clearCache`
 
 ### Tests timeout
+
 - Increase timeout in `jest.config.js` if needed
 - Check for hanging async operations
 
 ### Coverage not generating
+
 - Run `npm run test:coverage`
 - Check that files aren't excluded in `jest.config.js`
 
 ## Next Steps
 
 To add more tests:
+
 1. Create a new test file in the appropriate `__tests__` directory
 2. Follow the existing test patterns
 3. Mock external dependencies
 4. Test both success and error cases
 5. Run `npm test` to verify
+
+
 

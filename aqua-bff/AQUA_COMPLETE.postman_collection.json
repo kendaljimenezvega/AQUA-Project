@@ -1,0 +1,748 @@
+{
+  "info": {
+    "_postman_id": "aqua-complete-collection-2024",
+    "name": "AQUA Complete API Collection",
+    "description": "Complete Postman collection for all AQUA BFF endpoints including Health, Reference Data, Calls, Statistics, and Admin operations. The BFF runs on port 3002.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "item": [
+        {
+          "name": "GET Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["health"]
+            },
+            "description": "Health check endpoint to verify the BFF service is running.\n\n**Response:**\n```json\n{\n  \"status\": \"ok\",\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"version\": \"1.0.0\"\n}\n```"
+          },
+          "response": []
+        }
+      ],
+      "description": "Health check endpoints"
+    },
+    {
+      "name": "Reference Data",
+      "item": [
+        {
+          "name": "GET Companies",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/companies",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "companies"]
+            },
+            "description": "Get all companies from the reference data service.\n\n**Endpoint:** `GET /api/v1/companies`\n\n**Response:** Returns cached reference data with metadata.\n\n**Example Response:**\n```json\n{\n  \"data\": [\n    { \"id\": \"1\", \"name\": \"Company A\" },\n    { \"id\": \"2\", \"name\": \"Company B\" }\n  ],\n  \"meta\": { \"count\": 2, \"cached\": false }\n}\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Teams",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/teams",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "teams"]
+            },
+            "description": "Get all teams from the reference data service."
+          },
+          "response": []
+        },
+        {
+          "name": "GET Projects",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/projects",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "projects"]
+            },
+            "description": "Get all projects from the reference data service."
+          },
+          "response": []
+        },
+        {
+          "name": "GET Agents",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/agents",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "agents"]
+            },
+            "description": "Get all agents from the reference data service."
+          },
+          "response": []
+        },
+        {
+          "name": "GET Roles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/roles",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "roles"]
+            },
+            "description": "Get all roles from the reference data service."
+          },
+          "response": []
+        }
+      ],
+      "description": "Reference data endpoints (read-only, cached)"
+    },
+    {
+      "name": "Calls",
+      "item": [
+        {
+          "name": "GET Call Details by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/calls/:callId",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "calls", ":callId"],
+              "variable": [
+                {
+                  "key": "callId",
+                  "value": "44505f02-745a-4ad4-9e4b-280ba43ed1ae",
+                  "description": "The unique identifier (UUID) for the call"
+                }
+              ]
+            },
+            "description": "Get detailed call information by callId. Aggregates data from JSON Server and .NET Mock API.\n\n**Endpoint:** `GET /api/v1/calls/:callId`\n\n**Response:** Returns comprehensive call object with metadata, transcription, sentiment, scores, and flags."
+          },
+          "response": []
+        },
+        {
+          "name": "GET Call Audio",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/calls/:callId/audio",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "calls", ":callId", "audio"],
+              "variable": [
+                {
+                  "key": "callId",
+                  "value": "44505f02-745a-4ad4-9e4b-280ba43ed1ae"
+                }
+              ]
+            },
+            "description": "Get audio file for a call. Supports HTTP Range requests for seeking.\n\n**Endpoint:** `GET /api/v1/calls/:callId/audio`\n\n**Headers:**\n- `Range: bytes=0-1023` (optional) - for partial content"
+          },
+          "response": []
+        }
+      ],
+      "description": "Call-related endpoints"
+    },
+    {
+      "name": "Statistics",
+      "item": [
+        {
+          "name": "GET Statistics - No Filters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/statistics",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "statistics"]
+            },
+            "description": "Get aggregated statistics for all calls.\n\n**Endpoint:** `GET /api/v1/statistics`\n\n**Response:** Returns comprehensive statistics including total calls, scores, flagged calls breakdown, top issues, score distribution, trends, and statistics by agent/company."
+          },
+          "response": []
+        },
+        {
+          "name": "GET Statistics - With Filters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/statistics?dateFrom=2024-01-01T00:00:00Z&dateTo=2024-01-31T23:59:59Z&companyId=1&projectId=2&agentId=3",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "statistics"],
+              "query": [
+                {
+                  "key": "dateFrom",
+                  "value": "2024-01-01T00:00:00Z",
+                  "description": "Filter from date (ISO 8601)"
+                },
+                {
+                  "key": "dateTo",
+                  "value": "2024-01-31T23:59:59Z",
+                  "description": "Filter to date (ISO 8601)"
+                },
+                {
+                  "key": "companyId",
+                  "value": "1"
+                },
+                {
+                  "key": "projectId",
+                  "value": "2"
+                },
+                {
+                  "key": "agentId",
+                  "value": "3"
+                }
+              ]
+            },
+            "description": "Get statistics with filters applied."
+          },
+          "response": []
+        },
+        {
+          "name": "GET Drillthrough - High Severity",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/statistics/drillthrough?flagLevel=high",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "statistics", "drillthrough"],
+              "query": [
+                {
+                  "key": "flagLevel",
+                  "value": "high",
+                  "description": "Drill into high severity calls"
+                }
+              ]
+            },
+            "description": "Get calls filtered by high severity flag level.\n\n**Endpoint:** `GET /api/v1/statistics/drillthrough`\n\n**Query Parameters:**\n- `flagLevel`: 'high' | 'medium' | 'low'\n- `issueType`: string (case-insensitive partial match)\n- `scoreRange`: 'excellent' | 'good' | 'needsImprovement' | 'poor'\n- Base filters: dateFrom, dateTo, companyId, projectId, agentId"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Drillthrough - By Score Range",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/statistics/drillthrough?scoreRange=excellent&companyId=1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "statistics", "drillthrough"],
+              "query": [
+                {
+                  "key": "scoreRange",
+                  "value": "excellent",
+                  "description": "Score range: excellent (90-100), good (75-89), needsImprovement (50-74), poor (0-49)"
+                },
+                {
+                  "key": "companyId",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Get drillthrough calls filtered by score range and company."
+          },
+          "response": []
+        }
+      ],
+      "description": "Statistics and drillthrough endpoints"
+    },
+    {
+      "name": "Admin - Companies",
+      "item": [
+        {
+          "name": "GET Companies",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-role-name",
+                "value": "Entity Administrator",
+                "type": "text"
+              },
+              {
+                "key": "x-user-id",
+                "value": "1",
+                "type": "text"
+              },
+              {
+                "key": "x-role-id",
+                "value": "1",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/admin/companies",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "admin", "companies"]
+            },
+            "description": "Get all companies (admin). Requires 'Entity Administrator' or 'Super Admin' role."
+          },
+          "response": []
+        },
+        {
+          "name": "POST Create Company",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "x-role-name",
+                "value": "Entity Administrator",
+                "type": "text"
+              },
+              {
+                "key": "x-user-id",
+                "value": "1",
+                "type": "text"
+              },
+              {
+                "key": "x-role-id",
+                "value": "1",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"New Company\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3002/api/v1/admin/companies",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "admin", "companies"]
+            },
+            "description": "Create a new company."
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Company",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-role-name",
+                "value": "Entity Administrator",
+                "type": "text"
+              },
+              {
+                "key": "x-user-id",
+                "value": "1",
+                "type": "text"
+              },
+              {
+                "key": "x-role-id",
+                "value": "1",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/admin/companies/:id",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "admin", "companies", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Delete a company by ID."
+          },
+          "response": []
+        }
+      ],
+      "description": "Company management (admin only)"
+    },
+    {
+      "name": "Admin - Teams",
+      "item": [
+        {
+          "name": "GET Teams",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-role-name",
+                "value": "Entity Administrator",
+                "type": "text"
+              },
+              {
+                "key": "x-user-id",
+                "value": "1",
+                "type": "text"
+              },
+              {
+                "key": "x-role-id",
+                "value": "1",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/admin/teams",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "admin", "teams"]
+            },
+            "description": "Get all teams (admin)."
+          },
+          "response": []
+        },
+        {
+          "name": "POST Create Team",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "x-role-name",
+                "value": "Entity Administrator",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"New Team\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3002/api/v1/admin/teams",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "admin", "teams"]
+            },
+            "description": "Create a new team."
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Team",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-role-name",
+                "value": "Entity Administrator",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/admin/teams/:id",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "admin", "teams", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Delete a team by ID."
+          },
+          "response": []
+        }
+      ],
+      "description": "Team management (admin only)"
+    },
+    {
+      "name": "Admin - Projects",
+      "item": [
+        {
+          "name": "GET Projects",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-role-name",
+                "value": "Entity Administrator",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/admin/projects",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "admin", "projects"]
+            },
+            "description": "Get all projects (admin)."
+          },
+          "response": []
+        },
+        {
+          "name": "POST Create Project",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "x-role-name",
+                "value": "Entity Administrator",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"New Project\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3002/api/v1/admin/projects",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "admin", "projects"]
+            },
+            "description": "Create a new project."
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Project",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-role-name",
+                "value": "Entity Administrator",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/admin/projects/:id",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "admin", "projects", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Delete a project by ID."
+          },
+          "response": []
+        }
+      ],
+      "description": "Project management (admin only)"
+    },
+    {
+      "name": "Admin - Agents",
+      "item": [
+        {
+          "name": "GET Agents",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-role-name",
+                "value": "Entity Administrator",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/admin/agents",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "admin", "agents"]
+            },
+            "description": "Get all agents (admin)."
+          },
+          "response": []
+        },
+        {
+          "name": "GET Agents - Filter by Company",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-role-name",
+                "value": "Entity Administrator",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/admin/agents?companyId=1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "admin", "agents"],
+              "query": [
+                {
+                  "key": "companyId",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Get agents filtered by company ID."
+          },
+          "response": []
+        },
+        {
+          "name": "POST Create Agent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "x-role-name",
+                "value": "Entity Administrator",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstname\": \"Jane\",\n  \"lastname\": \"Smith\",\n  \"email\": \"jane.smith@example.com\",\n  \"phone\": \"123-456-7891\",\n  \"role\": \"Customer Support Agent\",\n  \"company\": \"Company A\",\n  \"project\": [\"Project A\", \"Project B\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3002/api/v1/admin/agents",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "admin", "agents"]
+            },
+            "description": "Create a new agent.\n\n**Request Body:**\n```json\n{\n  \"firstname\": \"Jane\",\n  \"lastname\": \"Smith\",\n  \"email\": \"jane.smith@example.com\",\n  \"phone\": \"123-456-7891\",\n  \"role\": \"Customer Support Agent\",\n  \"company\": \"Company A\",\n  \"project\": [\"Project A\", \"Project B\"]\n}\n```"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Agent",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-role-name",
+                "value": "Entity Administrator",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3002/api/v1/admin/agents/:id",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3002",
+              "path": ["api", "v1", "admin", "agents", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Delete an agent by ID. Returns 409 Conflict if agent has associated calls."
+          },
+          "response": []
+        }
+      ],
+      "description": "Agent management (admin only)"
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3002",
+      "type": "string"
+    },
+    {
+      "key": "roleName",
+      "value": "Entity Administrator",
+      "type": "string",
+      "description": "Admin role name"
+    },
+    {
+      "key": "userId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "roleId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "callId",
+      "value": "44505f02-745a-4ad4-9e4b-280ba43ed1ae",
+      "type": "string"
+    }
+  ]
+}
+
+
+

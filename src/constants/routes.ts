@@ -11,6 +11,7 @@ export const ROUTES = {
   AGENTS: "/agents",
   CREATE_AGENT: "/agents/create",
   COMPANIES: "/companies",
+  COMPANY_DETAIL: (id: string) => `/companies/${id}`,
   PROJECTS: "/projects",
   TEAMS: "/team",
   TEAM_MEMBER_DETAIL: (id: string) => `/team-member/${id}`,

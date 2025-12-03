@@ -1,120 +1,797 @@
-import { useState } from 'react'
-import * as React from 'react'
+import { useState, useRef, useEffect } from "react";
+import * as React from "react";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { Upload } from 'lucide-react'
-import { cn } from '@/lib/utils'
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Upload,
+  X,
+  Trash2,
+  RefreshCw,
+  CheckCircle2,
+  Loader2,
+  AlertCircle,
+  Hourglass,
+  Pencil,
+} from "lucide-react";
+import { ImportCallsModal } from "./ImportCallsModal";
+import { cn } from "@/lib/utils";
+import { formatDuration } from "@/lib/formatters";
+import {
+  validateFile,
+  validateFiles,
+  MAX_FILES,
+  type FileValidationResult,
+} from "@/lib/validators";
+import { getAgents } from "@/api/agents";
+import { getCompanies } from "@/api/companies";
+import { getProjects } from "@/api/projects";
+import type { Agent, Company, Project } from "@/types";
+
+type FileStatus =
+  | "pending"
+  | "validating"
+  | "uploading"
+  | "completed"
+  | "failed";
+
+interface SelectedFile {
+  file: File;
+  id: string;
+  validation: FileValidationResult;
+  duration: number | null; // in seconds
+  status: FileStatus;
+  progress: number; // 0-100
+}
+
+interface MetadataValues {
+  agentId: string | null;
+  companyId: string | null;
+  projectId: string | null;
+}
 
 interface UploadModalProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onUpload?: (files: File[], metadata: MetadataValues) => Promise<void>;
+}
+
+/**
+ * Get audio duration from file
+ */
+async function getAudioDuration(file: File): Promise<number> {
+  return new Promise((resolve) => {
+    const audio = new Audio();
+    const url = URL.createObjectURL(file);
+
+    audio.addEventListener("loadedmetadata", () => {
+      const duration = audio.duration;
+      URL.revokeObjectURL(url);
+      resolve(isNaN(duration) ? 0 : duration);
+    });
+
+    audio.addEventListener("error", () => {
+      URL.revokeObjectURL(url);
+      resolve(0);
+    });
+
+    audio.src = url;
+  });
 }
 
 export function UploadModal({ open, onOpenChange }: UploadModalProps) {
-  const [isDragging, setIsDragging] = useState(false)
+  const [isDragging, setIsDragging] = useState(false);
+  const [selectedFiles, setSelectedFiles] = useState<SelectedFile[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const dragCounterRef = useRef(0);
 
-  // Debug log
+  // Metadata state
+  const [applyMetadataToAll, setApplyMetadataToAll] = useState(true);
+  const [globalMetadata, setGlobalMetadata] = useState<MetadataValues>({
+    agentId: null,
+    companyId: null,
+    projectId: null,
+  });
+  const [fileMetadata, setFileMetadata] = useState<
+    Record<string, MetadataValues>
+  >({});
+
+  // Metadata options
+  const [agents, setAgents] = useState<Agent[]>([]);
+  const [companies, setCompanies] = useState<Company[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [loadingMetadata, setLoadingMetadata] = useState(false);
+
+  // Load metadata options
+  useEffect(() => {
+    if (open) {
+      const loadMetadata = async () => {
+        setLoadingMetadata(true);
+        try {
+          const [agentsData, companiesData, projectsData] = await Promise.all([
+            getAgents().catch(() => []),
+            getCompanies().catch(() => []),
+            getProjects().catch(() => []),
+          ]);
+          setAgents(Array.isArray(agentsData) ? agentsData : []);
+          setCompanies(Array.isArray(companiesData) ? companiesData : []);
+          setProjects(Array.isArray(projectsData) ? projectsData : []);
+        } catch (error) {
+          console.error("Failed to load metadata:", error);
+        } finally {
+          setLoadingMetadata(false);
+        }
+      };
+      loadMetadata();
+    }
+  }, [open]);
+
+  // Reset state when modal closes
   React.useEffect(() => {
-    console.log('UploadModal open state:', open)
-  }, [open])
+    if (!open) {
+      setSelectedFiles([]);
+      setUploading(false);
+      setUploadError(null);
+      setIsDragging(false);
+      dragCounterRef.current = 0;
+      setApplyMetadataToAll(true);
+      setGlobalMetadata({ agentId: null, companyId: null, projectId: null });
+      setFileMetadata({});
+    }
+  }, [open]);
+
+  const generateFileId = () => {
+    return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+  };
+
+  const processFiles = async (
+    files: FileList | File[]
+  ): Promise<SelectedFile[]> => {
+    const fileArray = Array.from(files);
+    const newFiles: SelectedFile[] = [];
+
+    for (const file of fileArray) {
+      const validation = validateFile(file);
+      const fileId = generateFileId();
+
+      // Get duration
+      let duration: number | null = null;
+      if (validation.valid) {
+        try {
+          duration = await getAudioDuration(file);
+        } catch (error) {
+          console.error("Failed to get duration:", error);
+        }
+      }
+
+      newFiles.push({
+        file,
+        id: fileId,
+        validation,
+        duration,
+        status: validation.valid ? "pending" : "failed",
+        progress: 0,
+      });
+    }
+
+    // Check batch validation if adding to existing files
+    const allFiles = [...selectedFiles.map((sf) => sf.file), ...fileArray];
+    const batchValidation = validateFiles(allFiles);
+
+    // If batch validation fails, mark new files with batch error
+    if (!batchValidation.valid) {
+      return newFiles.map((nf) => ({
+        ...nf,
+        validation: {
+          valid: nf.validation.valid,
+          error: nf.validation.error || batchValidation.error,
+        },
+        status: "failed" as FileStatus,
+      }));
+    }
+
+    return newFiles;
+  };
 
   const handleDragEnter = (e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setIsDragging(true)
-  }
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounterRef.current++;
+    if (e.dataTransfer.items && e.dataTransfer.items.length > 0) {
+      setIsDragging(true);
+    }
+  };
 
   const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setIsDragging(false)
-  }
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounterRef.current--;
+    if (dragCounterRef.current === 0) {
+      setIsDragging(false);
+    }
+  };
 
   const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-  }
+    e.preventDefault();
+    e.stopPropagation();
+  };
 
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setIsDragging(false)
-    // File handling would go here in a real implementation
-  }
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    dragCounterRef.current = 0;
+
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      const newFiles = await processFiles(files);
+      setSelectedFiles((prev) => [...prev, ...newFiles]);
+      setUploadError(null);
+    }
+  };
+
+  const handleFileInputChange = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      const newFiles = await processFiles(files);
+      setSelectedFiles((prev) => [...prev, ...newFiles]);
+      setUploadError(null);
+    }
+    // Reset input to allow selecting the same file again
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
 
   const handleFileClick = () => {
-    // File input click would go here in a real implementation
-  }
+    fileInputRef.current?.click();
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      handleFileClick();
+    }
+  };
+
+  const handleRemoveFile = (id: string) => {
+    setSelectedFiles((prev) => prev.filter((f) => f.id !== id));
+    const newFileMetadata = { ...fileMetadata };
+    delete newFileMetadata[id];
+    setFileMetadata(newFileMetadata);
+    setUploadError(null);
+  };
+
+  const handleRetryFile = async (id: string) => {
+    const file = selectedFiles.find((f) => f.id === id);
+    if (!file) return;
+
+    setSelectedFiles((prev) =>
+      prev.map((f) =>
+        f.id === id
+          ? {
+              ...f,
+              status: "pending" as FileStatus,
+              progress: 0,
+              validation: validateFile(f.file),
+            }
+          : f
+      )
+    );
+  };
 
   const handleCancel = () => {
-    onOpenChange(false)
-  }
+    onOpenChange(false);
+  };
 
-  const handleUpload = () => {
-    // Upload functionality would go here in a real implementation
-    onOpenChange(false)
-  }
+  const handleUpload = async () => {
+    const validFiles = selectedFiles.filter(
+      (sf) => sf.validation.valid && sf.status !== "failed"
+    );
+    const files = validFiles.map((sf) => sf.file);
+
+    if (files.length === 0) {
+      setUploadError("Please select at least one valid file to upload.");
+      return;
+    }
+
+    // Final batch validation
+    const batchValidation = validateFiles(files);
+    if (!batchValidation.valid) {
+      setUploadError(batchValidation.error || "Validation failed");
+      return;
+    }
+
+    // Validate metadata
+    // const metadata = applyMetadataToAll
+    //   ? globalMetadata
+    //   : fileMetadata[validFiles[0]?.id] || globalMetadata
+
+    // Temporarily disabled - metadata validation
+    // if (!metadata.agentId || !metadata.companyId || !metadata.projectId) {
+    //   setUploadError('Please select Company, Project, and Agent metadata.')
+    //   return
+    // }
+
+    // Open Import Calls Modal instead of uploading directly
+    setIsImportModalOpen(true);
+
+    // Original upload logic (dead code for now, but kept for future use)
+    // setUploading(true)
+    // setUploadError(null)
+    // setSelectedFiles((prev) =>
+    //   prev.map((f) =>
+    //     validFiles.some((vf) => vf.id === f.id)
+    //       ? { ...f, status: 'uploading' as FileStatus, progress: 0 }
+    //       : f
+    //   )
+    // )
+    // try {
+    //   if (onUpload) {
+    //     await onUpload(files, metadata)
+    //   }
+    //   setSelectedFiles((prev) =>
+    //     prev.map((f) =>
+    //       validFiles.some((vf) => vf.id === f.id)
+    //         ? { ...f, status: 'completed' as FileStatus, progress: 100 }
+    //         : f
+    //     )
+    //   )
+    //   setTimeout(() => {
+    //     onOpenChange(false)
+    //   }, 1500)
+    // } catch (error) {
+    //   setUploadError(
+    //     error instanceof Error ? error.message : 'Upload failed. Please try again.'
+    //   )
+    //   setSelectedFiles((prev) =>
+    //     prev.map((f) =>
+    //       validFiles.some((vf) => vf.id === f.id)
+    //         ? { ...f, status: 'failed' as FileStatus }
+    //         : f
+    //     )
+    //   )
+    // } finally {
+    //   setUploading(false)
+    // }
+  };
+
+  // const getStatusIcon = (status: FileStatus) => {
+  //   switch (status) {
+  //     case 'completed':
+  //       return <CheckCircle2 className="w-6 h-6 text-emerald-600" />
+  //     case 'uploading':
+  //       return <Loader2 className="w-6 h-6 text-slate-500 animate-spin" />
+  //     case 'validating':
+  //       return <Hourglass className="w-6 h-6 text-slate-500" />
+  //     case 'failed':
+  //       return <X className="w-6 h-6 text-red-500" />
+  //     default:
+  //       return null
+  //   }
+  // }
+
+  const getStatusText = (status: FileStatus) => {
+    switch (status) {
+      case "completed":
+        return "Completed";
+      case "uploading":
+        return "Uploading";
+      case "validating":
+        return "Validating";
+      case "failed":
+        return "Failed";
+      default:
+        return "Pending";
+    }
+  };
+
+  const validFiles = selectedFiles.filter(
+    (sf) => sf.validation.valid && sf.status !== "failed"
+  );
+  const canUpload = validFiles.length > 0 && !uploading;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="p-0 gap-0 sm:rounded-lg"
-        style={{ width: '712px', maxWidth: '712px' }}
-      >
-        <DialogHeader className="px-6 pt-6 pb-4 border-b">
+      <DialogContent className="p-0 gap-0 sm:rounded-lg max-h-[90vh] overflow-hidden flex flex-col w-[760px] max-w-[760px] [&>button]:absolute [&>button]:right-4 [&>button]:top-4">
+        <DialogHeader className="px-6 pt-6 pb-4 flex-shrink-0 relative">
           <DialogTitle className="text-lg font-semibold text-foreground">
             Upload Audio Files
           </DialogTitle>
         </DialogHeader>
 
-        <div className="px-6 pb-6">
+        <div className="px-6 pb-6 flex-1 overflow-y-auto space-y-4">
+          {/* Upload Area */}
           <div
             className={cn(
-              'border-2 border-dashed rounded-lg p-12 flex flex-col items-center justify-center gap-4 cursor-pointer transition-colors min-h-[200px]',
+              "border-2 border-dashed rounded-lg p-12 flex flex-col items-center justify-center gap-3 cursor-pointer transition-colors min-h-[160px]",
               isDragging
-                ? 'border-primary bg-primary/5'
-                : 'border-border hover:border-primary/50 bg-background'
+                ? "border-primary bg-primary/5"
+                : "border-border hover:border-primary/50 bg-background",
+              uploading && "opacity-50 cursor-not-allowed"
             )}
             onDragEnter={handleDragEnter}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
-            onClick={handleFileClick}
+            onClick={uploading ? undefined : handleFileClick}
+            onKeyDown={handleKeyDown}
+            role="button"
+            tabIndex={0}
+            aria-label="Upload audio files"
           >
-            <Upload className="h-12 w-12 text-muted-foreground" />
-            <div className="text-center space-y-2">
-              <p className="text-base font-medium text-foreground">
-                Upload Files
-              </p>
-              <p className="text-sm text-muted-foreground">
+            <div className="w-12 h-12 p-2 bg-white rounded-md border border-slate-200 flex items-center justify-center">
+              <Upload className="h-8 w-8 text-muted-foreground" />
+            </div>
+            <div className="text-center">
+              <p className="text-sm font-bold text-foreground">Upload Files</p>
+              <p className="text-sm font-normal text-foreground">
                 Drag and Drop or click to upload
               </p>
             </div>
           </div>
+
+          {/* Hidden file input */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".mp3,audio/mpeg"
+            multiple
+            onChange={handleFileInputChange}
+            className="hidden"
+            disabled={uploading}
+            aria-label="File input"
+          />
+
+          {/* File List */}
+          {selectedFiles.length > 0 && (
+            <>
+              <div className="text-sm font-bold text-foreground">
+                Files Selected:
+              </div>
+
+              <div className="inline-flex justify-start items-start">
+                {/* # Column */}
+                <div className="w-9 inline-flex flex-col justify-start items-center">
+                  <div className="self-stretch h-12 p-3 border-b border-border inline-flex justify-start items-center gap-2">
+                    <div className="flex-1 justify-start text-muted-foreground text-sm font-bold leading-5 line-clamp-1">
+                      #
+                    </div>
+                  </div>
+                  {selectedFiles.map((selectedFile, index) => (
+                    <div
+                      key={selectedFile.id}
+                      className="self-stretch p-3 border-b border-border inline-flex justify-start items-center gap-2"
+                    >
+                      <div className="flex-1 justify-start text-foreground text-sm font-normal leading-5 line-clamp-1">
+                        {index + 1}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* File Name Column */}
+                <div className="w-64 inline-flex flex-col justify-start items-center">
+                  <div className="self-stretch h-12 p-3 border-b border-border inline-flex justify-start items-center gap-2">
+                    <div className="flex-1 justify-start text-muted-foreground text-sm font-bold leading-5 line-clamp-1">
+                      File Name
+                    </div>
+                  </div>
+                  {selectedFiles.map((selectedFile) => (
+                    <div
+                      key={selectedFile.id}
+                      className="self-stretch p-3 border-b border-border inline-flex justify-start items-center gap-2"
+                    >
+                      <div className="flex-1 justify-start text-foreground text-sm font-normal leading-5 line-clamp-1">
+                        {selectedFile.file.name}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Duration Column */}
+                <div className="w-20 inline-flex flex-col justify-start items-start">
+                  <div className="self-stretch h-12 p-3 border-b border-border inline-flex justify-start items-center gap-2">
+                    <div className="flex-1 justify-start text-muted-foreground text-sm font-bold leading-5 line-clamp-1">
+                      Duration
+                    </div>
+                  </div>
+                  {selectedFiles.map((selectedFile) => (
+                    <div
+                      key={selectedFile.id}
+                      className="self-stretch p-3 border-b border-border inline-flex justify-start items-center gap-2"
+                    >
+                      <div className="flex-1 justify-start text-foreground text-sm font-normal leading-5 line-clamp-1">
+                        {selectedFile.duration !== null &&
+                        selectedFile.duration !== undefined
+                          ? formatDuration(selectedFile.duration)
+                          : "-"}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Status Column */}
+                <div className="w-32 inline-flex flex-col justify-start items-start">
+                  <div className="self-stretch h-12 p-3 border-b border-border inline-flex justify-start items-center gap-2">
+                    <div className="flex-1 justify-start text-muted-foreground text-sm font-bold leading-5 line-clamp-1">
+                      Status
+                    </div>
+                  </div>
+                  {selectedFiles.map((selectedFile) => (
+                    <div
+                      key={selectedFile.id}
+                      className="self-stretch px-3 py-2.5 border-b border-border inline-flex justify-start items-center gap-1.5"
+                    >
+                      <div className="size-6 relative overflow-hidden">
+                        {selectedFile.status === "completed" && (
+                          <CheckCircle2 className="w-4 h-3 left-[3px] top-[5px] absolute text-emerald-600 dark:text-emerald-500" />
+                        )}
+                        {selectedFile.status === "uploading" && (
+                          <Loader2 className="size-5 left-[2px] top-[2px] absolute text-slate-500 animate-spin" />
+                        )}
+                        {selectedFile.status === "failed" && (
+                          <X className="size-6 text-red-500" />
+                        )}
+                        {selectedFile.status === "validating" && (
+                          <Hourglass className="size-6 text-slate-500" />
+                        )}
+                      </div>
+                      <div className="justify-start text-foreground text-sm font-normal leading-5 line-clamp-1">
+                        {getStatusText(selectedFile.status)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Progress Column */}
+                <div className="w-28 inline-flex flex-col justify-start items-start">
+                  <div className="self-stretch h-12 p-3 border-b border-border inline-flex justify-start items-center gap-2">
+                    <div className="flex-1 justify-start text-muted-foreground text-sm font-bold leading-5 line-clamp-1">
+                      Progress
+                    </div>
+                  </div>
+                  {selectedFiles.map((selectedFile) => (
+                    <div
+                      key={selectedFile.id}
+                      className="self-stretch h-11 px-3 py-2.5 border-b border-border inline-flex justify-start items-center gap-1.5"
+                    >
+                      {selectedFile.status === "failed" ? (
+                        <div className="justify-start text-foreground text-sm font-normal leading-5 line-clamp-1">
+                          -
+                        </div>
+                      ) : (
+                        <>
+                          <div className="w-12 h-3 relative">
+                            <div className="w-12 h-3 left-0 top-0 absolute outline outline-1 outline-black dark:outline-white" />
+                            <div
+                              className="h-3 left-[-0.50px] top-[-0.50px] absolute bg-slate-900 dark:bg-foreground"
+                              style={{
+                                width: `${
+                                  (selectedFile.progress / 100) * 48
+                                }px`,
+                              }}
+                            />
+                          </div>
+                          <div className="justify-start text-foreground text-sm font-normal leading-5 line-clamp-1">
+                            {selectedFile.progress}%
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Actions Column */}
+                <div className="inline-flex flex-col justify-start items-start">
+                  <div className="self-stretch h-12 p-3 border-b border-border inline-flex justify-start items-center gap-2">
+                    <div className="flex-1 justify-start text-muted-foreground text-sm font-bold leading-5 line-clamp-1">
+                      Actions
+                    </div>
+                  </div>
+                  {selectedFiles.map((selectedFile) => (
+                    <div
+                      key={selectedFile.id}
+                      className={cn(
+                        "self-stretch px-3 py-2.5 border-b border-border inline-flex items-center gap-1.5",
+                        selectedFile.status === "failed"
+                          ? "justify-start"
+                          : "justify-center"
+                      )}
+                    >
+                      <div className="flex justify-start items-center gap-3">
+                        {selectedFile.status === "failed" && (
+                          <button
+                            onClick={() => handleRetryFile(selectedFile.id)}
+                            className="size-6 relative overflow-hidden flex items-center justify-center hover:opacity-70"
+                            aria-label="Retry upload"
+                          >
+                            <RefreshCw className="size-6 text-slate-500" />
+                          </button>
+                        )}
+                        <button
+                          onClick={() => handleRemoveFile(selectedFile.id)}
+                          className="size-6 relative overflow-hidden flex items-center justify-center hover:opacity-70"
+                          disabled={uploading}
+                          aria-label={`Remove ${selectedFile.file.name}`}
+                        >
+                          <Trash2 className="size-6 text-slate-500" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Metadata Section */}
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <Switch
+                    checked={applyMetadataToAll}
+                    onCheckedChange={setApplyMetadataToAll}
+                    className="data-[state=checked]:bg-slate-900"
+                  />
+                  <div className="text-sm font-medium text-black">
+                    Apply Metadata to all files
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <div className="text-sm font-medium text-slate-900">
+                      Company
+                    </div>
+                    <Select
+                      value={globalMetadata.companyId || ""}
+                      onValueChange={(value) =>
+                        setGlobalMetadata((prev) => ({
+                          ...prev,
+                          companyId: value,
+                        }))
+                      }
+                      disabled={loadingMetadata}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select Company..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {companies.map((company) => (
+                          <SelectItem key={company.id} value={company.id}>
+                            {company.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="text-sm font-medium text-slate-900">
+                      Project
+                    </div>
+                    <Select
+                      value={globalMetadata.projectId || ""}
+                      onValueChange={(value) =>
+                        setGlobalMetadata((prev) => ({
+                          ...prev,
+                          projectId: value,
+                        }))
+                      }
+                      disabled={loadingMetadata}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select Project..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {projects.map((project) => (
+                          <SelectItem key={project.id} value={project.id}>
+                            {project.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="text-sm font-medium text-slate-900">
+                      Agent
+                    </div>
+                    <Select
+                      value={globalMetadata.agentId || ""}
+                      onValueChange={(value) =>
+                        setGlobalMetadata((prev) => ({
+                          ...prev,
+                          agentId: value,
+                        }))
+                      }
+                      disabled={loadingMetadata}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select Agent..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {agents.map((agent) => (
+                          <SelectItem key={agent.id} value={agent.id}>
+                            {agent.firstname} {agent.lastname}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1">
+                  <div className="text-sm font-bold text-foreground">
+                    Individual Metadata Overrides: (click
+                  </div>
+                  <Pencil className="w-4 h-4" />
+                  <div className="text-sm font-bold text-foreground">
+                    to edit per file)
+                  </div>
+                </div>
+
+                <div className="text-sm">
+                  <span className="font-bold text-foreground">Limits:</span>
+                  <span className="font-normal text-foreground">
+                    {" "}
+                    Max {MAX_FILES} files / 25 min per call. Unsupported formats
+                    (.zip, .ogg) blocked.
+                  </span>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* Upload Error */}
+          {uploadError && (
+            <div className="flex items-start gap-2 p-3 bg-destructive/10 border border-destructive/20 rounded-md">
+              <AlertCircle className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0" />
+              <p className="text-sm text-destructive">{uploadError}</p>
+            </div>
+          )}
         </div>
 
-        <div className="px-6 py-4 border-t flex justify-end gap-3">
+        {/* Footer Actions */}
+        <div className="px-6 py-4 border-t flex justify-end gap-2 flex-shrink-0">
           <Button
             variant="outline"
             onClick={handleCancel}
-            className="h-10 px-4 bg-white border border-border text-foreground hover:bg-accent hover:text-accent-foreground"
+            disabled={uploading}
+            className="px-4 py-2 bg-white border border-slate-200 text-slate-900 hover:bg-accent"
           >
             Cancel
           </Button>
           <Button
             onClick={handleUpload}
-            className="h-10 px-4 bg-slate-900 text-white hover:bg-slate-800"
+            disabled={!canUpload}
+            className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50"
           >
             Upload
           </Button>
         </div>
       </DialogContent>
-    </Dialog>
-  )
-}
 
+      {/* Import Calls Modal */}
+      <ImportCallsModal
+        open={isImportModalOpen}
+        onOpenChange={setIsImportModalOpen}
+      />
+    </Dialog>
+  );
+}

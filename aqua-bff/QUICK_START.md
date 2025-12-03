@@ -26,6 +26,7 @@ npm run test:coverage
 - **100% pass rate**
 
 ### Test Breakdown:
+
 1. **Reference Service** - 7 tests (caching, API calls)
 2. **Reference Routes** - 6 tests (HTTP endpoints)
 3. **Calls Service** - 9 tests (aggregation logic)
@@ -51,6 +52,7 @@ aqua-bff/
 ## 🧪 What's Tested
 
 ### Reference Data Endpoints
+
 - ✅ GET /api/v1/companies
 - ✅ GET /api/v1/teams
 - ✅ GET /api/v1/projects
@@ -60,6 +62,7 @@ aqua-bff/
 - ✅ Error handling
 
 ### Call Details Endpoint
+
 - ✅ GET /api/v1/calls/:callId
 - ✅ Data aggregation from multiple sources
 - ✅ Partial data handling
@@ -89,12 +92,14 @@ aqua-bff/
 ## 🎯 Running Your First Test
 
 1. **Make sure dependencies are installed:**
+
    ```bash
    cd aqua-bff
    npm install
    ```
 
 2. **Run all tests:**
+
    ```bash
    npm test
    ```
@@ -108,12 +113,15 @@ aqua-bff/
 ## 🐛 Troubleshooting
 
 ### Issue: "Cannot find module"
+
 **Solution:** Run `npm install` to ensure all dependencies are installed.
 
 ### Issue: Tests timeout
+
 **Solution:** Check `jest.config.js` - timeout is set to 10 seconds. Increase if needed.
 
 ### Issue: TypeScript errors in tests
+
 **Solution:** Make sure `tsconfig.json` includes test files (already configured).
 
 ## 📚 More Information
@@ -129,4 +137,6 @@ aqua-bff/
 4. ✅ Watch mode for development
 
 **You're all set!** Run `npm test` to verify everything works.
+
+
 
