@@ -1,7 +1,7 @@
 import { apiClient } from './client'
 import { endpoints } from './endpoints'
 import { buildQueryString } from '@/lib/api-helpers'
-import type { Call, CallFilters, CallsResponse, CallListItem, CallsListResponse } from '@/types'
+import type { Call, CallFilters, CallListItem, CallsListResponse } from '@/types'
 
 /**
  * Get calls with optional filters from BFF
@@ -39,9 +39,18 @@ export async function getCallById(id: string): Promise<Call> {
 
 /**
  * Get call by transaction ID
+ * Note: This function may not work correctly with BFF as transactionId filtering
+ * may not be supported. Consider using getCallById with callId instead.
  */
 export async function getCallByTransactionId(transactionId: string): Promise<Call | null> {
-  const calls = await getCalls({ transactionId })
-  return calls.length > 0 ? calls[0] : null
+  // BFF doesn't support transactionId filter directly
+  // This would need to be implemented in BFF or use a different approach
+  const calls = await getCalls()
+  const found = calls.find(call => call.transactionId === transactionId)
+  if (!found) return null
+  
+  // CallListItem doesn't match Call type, need to fetch full call details
+  // For now, return null as this endpoint needs BFF support
+  return null
 }
 

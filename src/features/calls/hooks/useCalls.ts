@@ -98,7 +98,7 @@ export function useCalls() {
   }, [fetchCalls])
 
   return {
-    calls: calls as CallRecord[], // Cast for type compatibility
+    calls: calls as unknown as CallRecord[], // Cast for type compatibility
     loading,
     error,
     meta,

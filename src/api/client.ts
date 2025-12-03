@@ -109,28 +109,33 @@ export function handleApiError(error: unknown): ApiError {
     if (error.response) {
       const status = error.response.status
       const statusText = error.response.statusText
-
+      const responseData = error.response.data as unknown
+      
       // 404 Not Found
       if (status === 404) {
         return {
           message: `Endpoint not found: ${error.config?.url || 'Unknown endpoint'}. Please check if the BFF service is running and the route is correct.`,
           code: error.code,
-          details: error.response?.data,
+          details: responseData,
         }
       }
-
+      
+      const errorMessage = (responseData && typeof responseData === 'object' && 'message' in responseData)
+        ? String((responseData as { message?: unknown }).message)
+        : 'Please try again later.'
+      
       return {
-        message: `Server error (${status} ${statusText}). ${error.response?.data?.message || 'Please try again later.'}`,
+        message: `Server error (${status} ${statusText}). ${errorMessage}`,
         code: error.code,
-        details: error.response?.data,
+        details: responseData,
       }
     }
 
     // Other axios errors
     return {
       message: error.message || 'An error occurred while making the request',
-      code: error.code,
-      details: error.response?.data,
+      code: error.code || undefined,
+      details: undefined,
     }
   }
 

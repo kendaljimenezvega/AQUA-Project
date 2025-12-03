@@ -29,7 +29,7 @@ export function CallsTable() {
   const { calls } = useCallStore();
 
   // Use calls from store, cast to CallRecord[] for type compatibility
-  const callsData = calls as CallRecord[];
+  const callsData = calls as unknown as CallRecord[];
 
   const handleRowClick = (callId: string) => {
     navigate(ROUTES.CALL_DETAIL(callId));

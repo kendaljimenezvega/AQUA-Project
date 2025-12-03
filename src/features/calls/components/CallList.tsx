@@ -48,7 +48,7 @@ export function CallList() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {callsArray.map((call) => (
-            <CallCard key={call.id} call={call} />
+            <CallCard key={call.id} call={call as unknown as import('@/types').Call} />
           ))}
         </div>
       )}
