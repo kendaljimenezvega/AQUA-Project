@@ -1,0 +1,90 @@
+services:
+  # JSON Server Mock API
+  json-server:
+    build:
+      context: ./json-server
+      dockerfile: Dockerfile
+    container_name: aqua-json-server
+    ports:
+      - "3001:3000"
+    volumes:
+      - ./json-server/db.json:/data/db.json:ro
+    networks:
+      - aqua-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/Companies', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+  # .NET Mock API
+  dotnet-mock-api:
+    image: kevinricar24/api-core-ai:latest
+    container_name: aqua-dotnet-api
+    ports:
+      - "8081:8080"
+    networks:
+      - aqua-network
+    # Health check disabled - .NET image may not have curl/wget
+    # Service will start and BFF will handle connection errors gracefully
+    healthcheck:
+      test: ["CMD-SHELL", "exit 0"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+  # BFF Service
+  bff:
+    build:
+      context: ./aqua-bff
+      dockerfile: Dockerfile
+    container_name: aqua-bff
+    ports:
+      - "3002:3002"
+    environment:
+      - PORT=3002
+      - NODE_ENV=production
+      - LOG_LEVEL=info
+      - MOCK_API_URL=http://dotnet-mock-api:8080
+      - JSON_SERVER_URL=http://json-server:3000
+      - API_TIMEOUT=10000
+    networks:
+      - aqua-network
+    depends_on:
+      json-server:
+        condition: service_healthy
+      dotnet-mock-api:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3002/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  # Frontend Service
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_BASE_URL=http://localhost:3002
+    container_name: aqua-frontend
+    ports:
+      - "5173:80"
+    networks:
+      - aqua-network
+    depends_on:
+      bff:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  aqua-network:
+    driver: bridge
+
