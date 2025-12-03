@@ -751,13 +751,14 @@ export async function getCallsList(filters: {
       case 'dateTime':
         comparison = new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime();
         break;
-      case 'score':
+      case 'score': {
         // Use finalScore ?? aiScore for comparison
         const scoreA = a.finalScore ?? a.aiScore;
         const scoreB = b.finalScore ?? b.aiScore;
         comparison = scoreA - scoreB;
         break;
-      case 'flag':
+      }
+      case 'flag': {
         // Sort by flag severity: high > medium > low > none
         const getFlagSeverity = (item: CallListItem): number => {
           if (item.flags.length === 0) return 0;
@@ -770,21 +771,25 @@ export async function getCallsList(filters: {
         };
         comparison = getFlagSeverity(a) - getFlagSeverity(b);
         break;
-      case 'company':
+      }
+      case 'company': {
         const companyA = a.company?.name || '';
         const companyB = b.company?.name || '';
         comparison = companyA.localeCompare(companyB);
         break;
-      case 'project':
+      }
+      case 'project': {
         const projectA = a.project?.name || '';
         const projectB = b.project?.name || '';
         comparison = projectA.localeCompare(projectB);
         break;
-      case 'agent':
+      }
+      case 'agent': {
         const agentA = a.agent?.name || '';
         const agentB = b.agent?.name || '';
         comparison = agentA.localeCompare(agentB);
         break;
+      }
       default:
         // Default to dateTime
         comparison = new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime();

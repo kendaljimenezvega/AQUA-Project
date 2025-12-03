@@ -145,7 +145,7 @@ export function FiltersBar() {
       <div className="flex-shrink-0">
         <Select
           value={dateFilter}
-          onValueChange={(value) => {
+          onValueChange={(value: string) => {
             setDateFilter(value);
             const dateRange = convertDateFilterToRange(value);
             if (dateRange.from) {
@@ -177,7 +177,7 @@ export function FiltersBar() {
       <div className="flex-shrink-0">
         <Select
           value={flagFilter}
-          onValueChange={(value) => {
+          onValueChange={(value: string) => {
             setFlagFilter(value);
             const bffFlag = convertFlagFilterToBFF(value);
             updateFilter("flagged", bffFlag);
@@ -214,7 +214,7 @@ export function FiltersBar() {
       <div className="flex-shrink-0">
         <Select
           value={filters.companyId?.toString() || "all"}
-          onValueChange={(value) => {
+          onValueChange={(value: string) => {
             if (value === "all") {
               updateFilter("companyId", undefined);
             } else {
@@ -241,7 +241,7 @@ export function FiltersBar() {
       <div className="flex-shrink-0">
         <Select
           value={filters.projectId?.toString() || "all"}
-          onValueChange={(value) => {
+          onValueChange={(value: string) => {
             if (value === "all") {
               updateFilter("projectId", undefined);
             } else {
@@ -268,7 +268,7 @@ export function FiltersBar() {
       <div className="flex-shrink-0">
         <Select
           value={filters.agentId || "all"}
-          onValueChange={(value) => {
+          onValueChange={(value: string) => {
             if (value === "all") {
               updateFilter("agentId", undefined);
             } else {

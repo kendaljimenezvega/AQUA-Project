@@ -216,13 +216,8 @@ export function CallsTable() {
                     </div>
                   </TableCell>
                   <TableCell className="py-2 px-3">
-                    <div className="flex flex-col gap-0.5">
-                      <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                        {call.aiScore ?? "-"}
-                      </div>
-                      <div className="text-muted-foreground font-inter text-xs font-normal leading-4 tracking-0">
-                        Source: AI
-                      </div>
+                    <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+                      {call.aiScore ?? "-"}
                     </div>
                   </TableCell>
                   <TableCell className="py-2 px-3">
@@ -411,8 +406,13 @@ function FinalScoreCell({ call }: { call: CallRecord }) {
 
   if (call.finalScore === null) {
     return (
-      <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-        -
+      <div className="flex flex-col gap-0.5">
+        <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+          -
+        </div>
+        <div className="text-muted-foreground font-inter text-xs font-normal leading-4 tracking-0">
+          Source: AI
+        </div>
       </div>
     );
   }
@@ -494,39 +494,43 @@ function FinalScoreCell({ call }: { call: CallRecord }) {
             className="flex flex-col gap-0.5 cursor-help"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center gap-1.5">
-              <div className="text-foreground font-roboto text-base font-medium leading-6 tracking-[0.5px] whitespace-nowrap">
-                {call.finalScore}
+            <div className="flex flex-col gap-0.5">
+              <div className="flex items-center gap-1.5">
+                <div className="text-foreground font-roboto text-base font-medium leading-6 tracking-[0.5px] whitespace-nowrap">
+                  {call.finalScore}
+                </div>
+                {getScoreIcon(call.finalScore, true)}
+                <svg
+                  className="w-6 h-6"
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M20 9H11C9.89543 9 9 9.89543 9 11V20C9 21.1046 9.89543 22 11 22H20C21.1046 22 22 21.1046 22 20V11C22 9.89543 21.1046 9 20 9Z"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="text-muted-foreground"
+                  />
+                  <path
+                    d="M5 15H4C3.46957 15 2.96086 14.7893 2.58579 14.4142C2.21071 14.0391 2 13.5304 2 13V4C2 3.46957 2.21071 2.96086 2.58579 2.58579C2.96086 2.21071 3.46957 2 4 2H13C13.5304 2 14.0391 2.21071 14.4142 2.58579C14.7893 2.96086 15 3.46957 15 4V5"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="text-muted-foreground"
+                  />
+                </svg>
               </div>
-              {getScoreIcon(call.finalScore, true)}
-              <svg
-                className="w-6 h-6"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M20 9H11C9.89543 9 9 9.89543 9 11V20C9 21.1046 9.89543 22 11 22H20C21.1046 22 22 21.1046 22 20V11C22 9.89543 21.1046 9 20 9Z"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="text-muted-foreground"
-                />
-                <path
-                  d="M5 15H4C3.46957 15 2.96086 14.7893 2.58579 14.4142C2.21071 14.0391 2 13.5304 2 13V4C2 3.46957 2.21071 2.96086 2.58579 2.58579C2.96086 2.21071 3.46957 2 4 2H13C13.5304 2 14.0391 2.21071 14.4142 2.58579C14.7893 2.96086 15 3.46957 15 4V5"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="text-muted-foreground"
-                />
-              </svg>
-            </div>
-            <div className="text-muted-foreground font-inter text-xs font-normal leading-4 tracking-0">
-              Source: Final
+              <div className="text-muted-foreground font-inter text-xs font-normal leading-4 tracking-0">
+                {call.finalScore === call.aiScore
+                  ? "Source: AI"
+                  : "Source: Final"}
+              </div>
             </div>
           </div>
         </TooltipTrigger>
@@ -577,7 +581,14 @@ function FinalScoreCell({ call }: { call: CallRecord }) {
     );
   }
 
-  const sourceText = call.finalScore !== null ? "Source: Final" : "Source: AI";
+  // Determine source: AI if scores are equal, Final if they differ
+  // If finalScore is null, use AI. If finalScore exists, compare with aiScore
+  const sourceText =
+    call.finalScore === null
+      ? "Source: AI"
+      : call.finalScore === call.aiScore
+      ? "Source: AI"
+      : "Source: Final";
 
   return (
     <div className="flex flex-col gap-0.5">

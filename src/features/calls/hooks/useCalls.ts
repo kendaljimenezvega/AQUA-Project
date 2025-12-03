@@ -5,6 +5,7 @@ import { mapCallListItemToCallRecord } from "@/lib/call-mappers";
 import type { CallRecord } from "@/lib/call-mappers";
 import { buildQueryString } from "@/lib/api-helpers";
 import type { CallsListResponse } from "@/types/call";
+import type { Call } from "@/types";
 
 export function useCalls() {
   const {
@@ -75,15 +76,19 @@ export function useCalls() {
       const mappedCalls = callsData.map(mapCallListItemToCallRecord);
 
       // Store calls and meta
-      setCalls(mappedCalls as any);
+      setCalls(mappedCalls as unknown as Call[]);
       setMeta(metaData);
     } catch (err) {
       // Enhanced error logging
       console.error("Error fetching calls:", err);
+      const errorResponse =
+        err && typeof err === "object" && "response" in err
+          ? (err as { response?: { data?: unknown } })?.response?.data
+          : undefined;
       console.error("Error details:", {
         message: err instanceof Error ? err.message : String(err),
         stack: err instanceof Error ? err.stack : undefined,
-        response: (err as any)?.response?.data,
+        response: errorResponse,
       });
       const apiError = handleApiError(err);
       setError(apiError.message);

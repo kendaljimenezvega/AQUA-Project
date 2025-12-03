@@ -46,8 +46,21 @@ export default defineConfig({
     // Handle CommonJS modules for backend tests
     server: {
       deps: {
-        inline: ['pino', 'pino-http', 'supertest', 'uuid'],
+        inline: ['pino', 'pino-http', 'supertest'],
       },
+      fs: {
+        // Allow reading from BFF node_modules
+        allow: ['..'],
+      },
+    },
+    // Resolve modules from BFF directory
+    resolve: {
+      alias: [
+        {
+          find: /^uuid$/,
+          replacement: path.resolve(__dirname, './aqua-bff/node_modules/uuid/dist/index.js'),
+        },
+      ],
     },
   },
   // Optimize dependencies for Node.js modules
