@@ -70,6 +70,12 @@ export interface Anomaly {
   justification: string[];
 }
 
+export interface CallFlag {
+  code: string;
+  severity: "high" | "medium" | "low";
+  description: string;
+}
+
 export interface Call {
   transactionId: string;
   callId: string;
@@ -87,6 +93,17 @@ export interface Call {
   scoreCard: ScoreCard;
   sentimentAnalisys: SentimentAnalysisData;
   anomaly: Anomaly;
+  flags?: CallFlag[]; // Flags with codes from BFF
+  scores?: {
+    aiScore: number;
+    finalScore: number | null;
+    confidence: number;
+  };
+  qcFeedback?: {
+    summary: string | null;
+    lastUpdatedBy: string | null;
+    lastUpdatedAt: string | null;
+  };
   id: string;
 }
 

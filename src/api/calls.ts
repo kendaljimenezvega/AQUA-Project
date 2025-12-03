@@ -187,6 +187,9 @@ function mapCallDetailsToCall(details: CallDetailsResponse): Call {
       flag: anomalyFlag,
       justification: anomalyJustification,
     },
+    flags: details.flags, // Preserve flags with codes
+    scores: details.scores, // Preserve scores with finalScore
+    qcFeedback: details.qcFeedback, // Preserve QC feedback
   };
 }
 
