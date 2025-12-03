@@ -23,6 +23,7 @@ export const scoreOverrideSchema = z.object({
 /**
  * Calls list query parameters schema
  * Supports filtering by company, project, agent, date range, and flagged status
+ * Supports sorting by dateTime, score, flag, company, project, agent
  */
 export const callsListQuerySchema = z.object({
   companyId: z.coerce.number().optional(),
@@ -62,4 +63,8 @@ export const callsListQuerySchema = z.object({
   flagged: z.enum(["high", "medium", "low"]).optional(),
   page: z.coerce.number().min(1).default(1).optional(),
   pageSize: z.coerce.number().min(1).max(100).default(20).optional(),
+  sortBy: z
+    .enum(["dateTime", "score", "flag", "company", "project", "agent"])
+    .optional(),
+  sortOrder: z.enum(["asc", "desc"]).optional(),
 });

@@ -36,6 +36,8 @@ export function useCalls() {
       if (filters.page) params.page = filters.page;
       // Map page_size to pageSize for BFF
       if (filters.page_size) params.pageSize = filters.page_size;
+      if (filters.sortBy) params.sortBy = filters.sortBy;
+      if (filters.sortOrder) params.sortOrder = filters.sortOrder;
 
       const queryString = buildQueryString(params);
 

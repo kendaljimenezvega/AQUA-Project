@@ -603,6 +603,8 @@ export async function getCallsList(filters: {
   flagged?: 'high' | 'medium' | 'low';
   page?: number;
   pageSize?: number;
+  sortBy?: 'dateTime' | 'score' | 'flag' | 'company' | 'project' | 'agent';
+  sortOrder?: 'asc' | 'desc';
 }): Promise<CallsListResponse> {
   const page = filters.page || 1;
   const pageSize = filters.pageSize || 20;
@@ -738,8 +740,59 @@ export async function getCallsList(filters: {
     });
   }
 
-  // Sort by dateTime (most recent first)
-  items.sort((a, b) => new Date(b.dateTime).getTime() - new Date(a.dateTime).getTime());
+  // Dynamic sorting based on sortBy and sortOrder
+  const sortBy = filters.sortBy || 'dateTime';
+  const sortOrder = filters.sortOrder || 'desc';
+
+  items.sort((a, b) => {
+    let comparison = 0;
+
+    switch (sortBy) {
+      case 'dateTime':
+        comparison = new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime();
+        break;
+      case 'score':
+        // Use finalScore ?? aiScore for comparison
+        const scoreA = a.finalScore ?? a.aiScore;
+        const scoreB = b.finalScore ?? b.aiScore;
+        comparison = scoreA - scoreB;
+        break;
+      case 'flag':
+        // Sort by flag severity: high > medium > low > none
+        const getFlagSeverity = (item: CallListItem): number => {
+          if (item.flags.length === 0) return 0;
+          const highestFlag = item.flags.reduce((highest, flag) => {
+            const severity = flag.severity === 'high' ? 3 : flag.severity === 'medium' ? 2 : 1;
+            const currentHighest = highest.severity === 'high' ? 3 : highest.severity === 'medium' ? 2 : 1;
+            return severity > currentHighest ? flag : highest;
+          });
+          return highestFlag.severity === 'high' ? 3 : highestFlag.severity === 'medium' ? 2 : 1;
+        };
+        comparison = getFlagSeverity(a) - getFlagSeverity(b);
+        break;
+      case 'company':
+        const companyA = a.company?.name || '';
+        const companyB = b.company?.name || '';
+        comparison = companyA.localeCompare(companyB);
+        break;
+      case 'project':
+        const projectA = a.project?.name || '';
+        const projectB = b.project?.name || '';
+        comparison = projectA.localeCompare(projectB);
+        break;
+      case 'agent':
+        const agentA = a.agent?.name || '';
+        const agentB = b.agent?.name || '';
+        comparison = agentA.localeCompare(agentB);
+        break;
+      default:
+        // Default to dateTime
+        comparison = new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime();
+    }
+
+    // Apply sort order
+    return sortOrder === 'asc' ? comparison : -comparison;
+  });
 
   // Apply pagination
   const totalItems = items.length;

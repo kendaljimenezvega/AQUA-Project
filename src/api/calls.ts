@@ -24,6 +24,8 @@ export async function getCalls(filters?: CallFilters): Promise<CallListItem[]> {
   if (filters?.flagged) params.flagged = filters.flagged;
   if (filters?.page) params.page = filters.page;
   if (filters?.page_size) params.pageSize = filters.page_size;
+  if (filters?.sortBy) params.sortBy = filters.sortBy;
+  if (filters?.sortOrder) params.sortOrder = filters.sortOrder;
 
   const queryString = buildQueryString(params);
 

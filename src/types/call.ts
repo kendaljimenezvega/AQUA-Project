@@ -116,6 +116,8 @@ export interface CallFilters {
   flagged?: "high" | "medium" | "low";
   page?: number;
   page_size?: number;
+  sortBy?: "dateTime" | "score" | "flag" | "company" | "project" | "agent";
+  sortOrder?: "asc" | "desc";
 }
 
 // BFF Types

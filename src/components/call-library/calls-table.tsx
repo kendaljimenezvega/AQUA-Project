@@ -20,19 +20,71 @@ import {
 } from "@/components/ui/table";
 import { useCallStore } from "@/store/useCallStore";
 import type { CallRecord } from "@/lib/call-mappers";
+import { ChevronUp, ChevronDown } from "lucide-react";
 
 type FlagType = "Good" | "Warning" | "Critical";
+
+/**
+ * Format duration from seconds to MM:SS format
+ */
+function formatDuration(seconds: number): string {
+  if (!seconds || seconds < 0) return "00:00";
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = Math.floor(seconds % 60);
+  return `${minutes.toString().padStart(2, "0")}:${remainingSeconds
+    .toString()
+    .padStart(2, "0")}`;
+}
 type SentimentType = "Happy" | "Sad" | "Calm" | "Grateful" | "Upset";
 
 export function CallsTable() {
   const navigate = useNavigate();
-  const { calls } = useCallStore();
+  const { calls, filters, updateFilter } = useCallStore();
 
   // Use calls from store, cast to CallRecord[] for type compatibility
   const callsData = calls as unknown as CallRecord[];
 
   const handleRowClick = (callId: string) => {
     navigate(ROUTES.CALL_DETAIL(callId));
+  };
+
+  const handleSort = (
+    column: "dateTime" | "score" | "flag" | "company" | "project" | "agent"
+  ) => {
+    const currentSortBy = filters.sortBy;
+    const currentSortOrder = filters.sortOrder;
+
+    if (currentSortBy === column) {
+      // Toggle order: asc -> desc -> none -> asc
+      if (currentSortOrder === "asc") {
+        updateFilter("sortOrder", "desc");
+      } else if (currentSortOrder === "desc") {
+        // Remove sort
+        updateFilter("sortBy", undefined);
+        updateFilter("sortOrder", undefined);
+      } else {
+        updateFilter("sortOrder", "asc");
+      }
+    } else {
+      // New column, start with asc
+      updateFilter("sortBy", column);
+      updateFilter("sortOrder", "asc");
+    }
+  };
+
+  const getSortIcon = (
+    column: "dateTime" | "score" | "flag" | "company" | "project" | "agent"
+  ) => {
+    if (filters.sortBy !== column) {
+      return null;
+    }
+    if (filters.sortOrder === "asc") {
+      return <ChevronUp className="w-4 h-4" />;
+    }
+    if (filters.sortOrder === "desc") {
+      return <ChevronDown className="w-4 h-4" />;
+    }
+    return null;
   };
 
   return (
@@ -46,52 +98,56 @@ export function CallsTable() {
                   Call ID
                 </div>
               </TableHead>
-              <TableHead className="min-w-[150px] py-2 px-3">
-                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+              <TableHead
+                className="min-w-[150px] py-2 px-3 cursor-pointer hover:bg-muted/50"
+                onClick={() => handleSort("dateTime")}
+              >
+                <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
                   Date / Time
-                </div>
-              </TableHead>
-              <TableHead className="min-w-[200px] py-2 px-3">
-                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                  Agent
-                </div>
-              </TableHead>
-              <TableHead className="min-w-[300px] py-2 px-3">
-                <div className="flex items-center gap-2">
-                  <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                    Company - Project
-                  </div>
-                  <svg
-                    className="w-4 h-4 opacity-50 flex-shrink-0"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <g opacity="0.5">
-                      <path
-                        d="M4.35355 5.35355C4.15829 5.54881 3.84178 5.54881 3.64652 5.35355C3.45126 5.15829 3.45126 4.84178 3.64652 4.64652L7.64652 0.646522C7.84178 0.45126 8.15829 0.45126 8.35355 0.646522L12.3536 4.64652C12.5488 4.84178 12.5488 5.15829 12.3536 5.35355C12.1583 5.54882 11.8418 5.54882 11.6465 5.35355L8.00004 1.70707L4.35355 5.35355Z"
-                        fill="currentColor"
-                        className="text-muted-foreground"
-                      />
-                      <path
-                        d="M11.6464 10.6464C11.8417 10.4512 12.1582 10.4512 12.3535 10.6464C12.5487 10.8417 12.5487 11.1582 12.3535 11.3535L8.35348 15.3535C8.15822 15.5487 7.84171 15.5487 7.64645 15.3535L3.64645 11.3535C3.45118 11.1582 3.45118 10.8417 3.64645 10.6464C3.84171 10.4512 4.15822 10.4512 4.35348 10.6464L7.99996 14.2929L11.6464 10.6464Z"
-                        fill="currentColor"
-                        className="text-foreground"
-                      />
-                    </g>
-                  </svg>
+                  {getSortIcon("dateTime")}
                 </div>
               </TableHead>
               <TableHead className="min-w-[100px] py-2 px-3">
                 <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                  AI Score
+                  Duration
                 </div>
               </TableHead>
-              <TableHead className="min-w-[120px] py-2 px-3">
-                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+              <TableHead
+                className="min-w-[200px] py-2 px-3 cursor-pointer hover:bg-muted/50"
+                onClick={() => handleSort("agent")}
+              >
+                <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                  Agent
+                  {getSortIcon("agent")}
+                </div>
+              </TableHead>
+              <TableHead
+                className="min-w-[300px] py-2 px-3 cursor-pointer hover:bg-muted/50"
+                onClick={() => handleSort("company")}
+              >
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                    Company - Project
+                    {getSortIcon("company")}
+                  </div>
+                </div>
+              </TableHead>
+              <TableHead
+                className="min-w-[100px] py-2 px-3 cursor-pointer hover:bg-muted/50"
+                onClick={() => handleSort("score")}
+              >
+                <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                  AI Score
+                  {getSortIcon("score")}
+                </div>
+              </TableHead>
+              <TableHead
+                className="min-w-[120px] py-2 px-3 cursor-pointer hover:bg-muted/50"
+                onClick={() => handleSort("flag")}
+              >
+                <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
                   Flag
+                  {getSortIcon("flag")}
                 </div>
               </TableHead>
               <TableHead className="min-w-[120px] py-2 px-3">
@@ -99,9 +155,13 @@ export function CallsTable() {
                   Sentiment
                 </div>
               </TableHead>
-              <TableHead className="min-w-[140px] py-2 px-3">
-                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+              <TableHead
+                className="min-w-[140px] py-2 px-3 cursor-pointer hover:bg-muted/50"
+                onClick={() => handleSort("score")}
+              >
+                <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
                   Final Score
+                  {getSortIcon("score")}
                 </div>
               </TableHead>
               <TableHead className="min-w-[90px] py-2 px-3">
@@ -115,7 +175,7 @@ export function CallsTable() {
             {callsData.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={9}
+                  colSpan={10}
                   className="py-8 text-center text-muted-foreground"
                 >
                   No calls found
@@ -142,6 +202,11 @@ export function CallsTable() {
                   </TableCell>
                   <TableCell className="py-2 px-3">
                     <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+                      {formatDuration(call.duration)}
+                    </div>
+                  </TableCell>
+                  <TableCell className="py-2 px-3">
+                    <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
                       {call.agent}
                     </div>
                   </TableCell>
@@ -151,8 +216,13 @@ export function CallsTable() {
                     </div>
                   </TableCell>
                   <TableCell className="py-2 px-3">
-                    <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                      {call.aiScore ?? "-"}
+                    <div className="flex flex-col gap-0.5">
+                      <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+                        {call.aiScore ?? "-"}
+                      </div>
+                      <div className="text-muted-foreground font-inter text-xs font-normal leading-4 tracking-0">
+                        Source: AI
+                      </div>
                     </div>
                   </TableCell>
                   <TableCell className="py-2 px-3">
@@ -421,38 +491,43 @@ function FinalScoreCell({ call }: { call: CallRecord }) {
       <Tooltip>
         <TooltipTrigger asChild>
           <div
-            className="flex items-center gap-1.5 cursor-help"
+            className="flex flex-col gap-0.5 cursor-help"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="text-foreground font-roboto text-base font-medium leading-6 tracking-[0.5px] whitespace-nowrap">
-              {call.finalScore}
+            <div className="flex items-center gap-1.5">
+              <div className="text-foreground font-roboto text-base font-medium leading-6 tracking-[0.5px] whitespace-nowrap">
+                {call.finalScore}
+              </div>
+              {getScoreIcon(call.finalScore, true)}
+              <svg
+                className="w-6 h-6"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M20 9H11C9.89543 9 9 9.89543 9 11V20C9 21.1046 9.89543 22 11 22H20C21.1046 22 22 21.1046 22 20V11C22 9.89543 21.1046 9 20 9Z"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="text-muted-foreground"
+                />
+                <path
+                  d="M5 15H4C3.46957 15 2.96086 14.7893 2.58579 14.4142C2.21071 14.0391 2 13.5304 2 13V4C2 3.46957 2.21071 2.96086 2.58579 2.58579C2.96086 2.21071 3.46957 2 4 2H13C13.5304 2 14.0391 2.21071 14.4142 2.58579C14.7893 2.96086 15 3.46957 15 4V5"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="text-muted-foreground"
+                />
+              </svg>
             </div>
-            {getScoreIcon(call.finalScore, true)}
-            <svg
-              className="w-6 h-6"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M20 9H11C9.89543 9 9 9.89543 9 11V20C9 21.1046 9.89543 22 11 22H20C21.1046 22 22 21.1046 22 20V11C22 9.89543 21.1046 9 20 9Z"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="text-muted-foreground"
-              />
-              <path
-                d="M5 15H4C3.46957 15 2.96086 14.7893 2.58579 14.4142C2.21071 14.0391 2 13.5304 2 13V4C2 3.46957 2.21071 2.96086 2.58579 2.58579C2.96086 2.21071 3.46957 2 4 2H13C13.5304 2 14.0391 2.21071 14.4142 2.58579C14.7893 2.96086 15 3.46957 15 4V5"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="text-muted-foreground"
-              />
-            </svg>
+            <div className="text-muted-foreground font-inter text-xs font-normal leading-4 tracking-0">
+              Source: Final
+            </div>
           </div>
         </TooltipTrigger>
         <TooltipContent
@@ -502,75 +577,82 @@ function FinalScoreCell({ call }: { call: CallRecord }) {
     );
   }
 
+  const sourceText = call.finalScore !== null ? "Source: Final" : "Source: AI";
+
   return (
-    <div className="flex items-center gap-1.5">
-      <div className="text-foreground font-roboto text-base font-medium leading-6 tracking-[0.5px] whitespace-nowrap">
-        {call.finalScore}
-      </div>
-      {getScoreIcon(call.finalScore)}
-      {call.hasAlert && (
-        <div className="w-6 h-6 relative">
+    <div className="flex flex-col gap-0.5">
+      <div className="flex items-center gap-1.5">
+        <div className="text-foreground font-roboto text-base font-medium leading-6 tracking-[0.5px] whitespace-nowrap">
+          {call.finalScore}
+        </div>
+        {getScoreIcon(call.finalScore)}
+        {call.hasAlert && (
+          <div className="w-6 h-6 relative">
+            <svg
+              className="absolute left-0.5 top-0.5"
+              width="22"
+              height="22"
+              viewBox="0 0 22 22"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M11 0C17.0751 0 22 4.92487 22 11C22 17.0751 17.0751 22 11 22C4.92487 22 0 17.0751 0 11C0 4.92487 4.92487 0 11 0ZM11 14C10.4477 14 10 14.4477 10 15C10 15.5523 10.4477 16 11 16H11.0098C11.5621 16 12.0098 15.5523 12.0098 15C12.0098 14.4477 11.5621 14 11.0098 14H11ZM11 6C10.4477 6 10 6.44772 10 7V11C10 11.5523 10.4477 12 11 12C11.5523 12 12 11.5523 12 11V7C12 6.44772 11.5523 6 11 6Z"
+                fill="#FC8600"
+              />
+            </svg>
+          </div>
+        )}
+        {call.hasCopy && (
           <svg
-            className="absolute left-0.5 top-0.5"
-            width="22"
-            height="22"
-            viewBox="0 0 22 22"
+            className="w-6 h-6"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
           >
             <path
-              d="M11 0C17.0751 0 22 4.92487 22 11C22 17.0751 17.0751 22 11 22C4.92487 22 0 17.0751 0 11C0 4.92487 4.92487 0 11 0ZM11 14C10.4477 14 10 14.4477 10 15C10 15.5523 10.4477 16 11 16H11.0098C11.5621 16 12.0098 15.5523 12.0098 15C12.0098 14.4477 11.5621 14 11.0098 14H11ZM11 6C10.4477 6 10 6.44772 10 7V11C10 11.5523 10.4477 12 11 12C11.5523 12 12 11.5523 12 11V7C12 6.44772 11.5523 6 11 6Z"
-              fill="#FC8600"
+              d="M20 9H11C9.89543 9 9 9.89543 9 11V20C9 21.1046 9.89543 22 11 22H20C21.1046 22 22 21.1046 22 20V11C22 9.89543 21.1046 9 20 9Z"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="text-muted-foreground"
+            />
+            <path
+              d="M5 15H4C3.46957 15 2.96086 14.7893 2.58579 14.4142C2.21071 14.0391 2 13.5304 2 13V4C2 3.46957 2.21071 2.96086 2.58579 2.58579C2.96086 2.21071 3.46957 2 4 2H13C13.5304 2 14.0391 2.21071 14.4142 2.58579C14.7893 2.96086 15 3.46957 15 4V5"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="text-muted-foreground"
             />
           </svg>
-        </div>
-      )}
-      {call.hasCopy && (
-        <svg
-          className="w-6 h-6"
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M20 9H11C9.89543 9 9 9.89543 9 11V20C9 21.1046 9.89543 22 11 22H20C21.1046 22 22 21.1046 22 20V11C22 9.89543 21.1046 9 20 9Z"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="text-muted-foreground"
-          />
-          <path
-            d="M5 15H4C3.46957 15 2.96086 14.7893 2.58579 14.4142C2.21071 14.0391 2 13.5304 2 13V4C2 3.46957 2.21071 2.96086 2.58579 2.58579C2.96086 2.21071 3.46957 2 4 2H13C13.5304 2 14.0391 2.21071 14.4142 2.58579C14.7893 2.96086 15 3.46957 15 4V5"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="text-muted-foreground"
-          />
-        </svg>
-      )}
-      {call.hasAI && (
-        <svg
-          className="w-6 h-6"
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M15 2V4M15 20V22M2 15H4M2 9H4M20 15H22M20 9H22M9 2V4M9 20V22M6 4H18C19.1046 4 20 4.89543 20 6V18C20 19.1046 19.1046 20 18 20H6C4.89543 20 4 19.1046 4 18V6C4 4.89543 4.89543 4 6 4ZM10 9H14C14.5523 9 15 9.44772 15 10V14C15 14.5523 14.5523 15 14 15H10C9.44772 15 9 14.5523 9 14V10C9 9.44772 9.44772 9 10 9Z"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="text-muted-foreground"
-          />
-        </svg>
-      )}
+        )}
+        {call.hasAI && (
+          <svg
+            className="w-6 h-6"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M15 2V4M15 20V22M2 15H4M2 9H4M20 15H22M20 9H22M9 2V4M9 20V22M6 4H18C19.1046 4 20 4.89543 20 6V18C20 19.1046 19.1046 20 18 20H6C4.89543 20 4 19.1046 4 18V6C4 4.89543 4.89543 4 6 4ZM10 9H14C14.5523 9 15 9.44772 15 10V14C15 14.5523 14.5523 15 14 15H10C9.44772 15 9 14.5523 9 14V10C9 9.44772 9.44772 9 10 9Z"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="text-muted-foreground"
+            />
+          </svg>
+        )}
+      </div>
+      <div className="text-muted-foreground font-inter text-xs font-normal leading-4 tracking-0">
+        {sourceText}
+      </div>
     </div>
   );
 }

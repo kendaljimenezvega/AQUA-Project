@@ -38,6 +38,8 @@ router.get(
         flagged: req.query.flagged as 'high' | 'medium' | 'low' | undefined,
         page: req.query.page ? Number(req.query.page) : 1,
         pageSize: req.query.pageSize ? Number(req.query.pageSize) : 20,
+        sortBy: req.query.sortBy as 'dateTime' | 'score' | 'flag' | 'company' | 'project' | 'agent' | undefined,
+        sortOrder: req.query.sortOrder as 'asc' | 'desc' | undefined,
       };
 
       const result = await callsService.getCallsList(filters);

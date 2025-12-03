@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { StatsCards } from "@/components/call-library/stats-cards";
 import { FiltersBar } from "@/components/call-library/filters-bar";
 import { CallsTable } from "@/components/call-library/calls-table";
@@ -11,6 +11,7 @@ import { ingestAudio } from "@/api/audio";
 export function CallLibrary() {
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const { calls, loading, error, meta } = useCalls();
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const handleUploadClick = () => {
     console.log("Upload button clicked, opening modal");
@@ -37,8 +38,63 @@ export function CallLibrary() {
     });
   };
 
+  // Save scroll position before navigating away
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      if (scrollContainerRef.current) {
+        const scrollTop =
+          scrollContainerRef.current.scrollTop || window.scrollY;
+        sessionStorage.setItem(
+          "calls-library-scroll-position",
+          scrollTop.toString()
+        );
+      }
+    };
+
+    // Save scroll position when navigating to call details
+    const handleClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.closest("[data-call-row]")) {
+        handleBeforeUnload();
+      }
+    };
+
+    document.addEventListener("click", handleClick);
+    window.addEventListener("beforeunload", handleBeforeUnload);
+
+    return () => {
+      document.removeEventListener("click", handleClick);
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, []);
+
+  // Restore scroll position on mount if returning from call details
+  useEffect(() => {
+    if (!loading && calls.length > 0) {
+      const savedScrollPosition = sessionStorage.getItem(
+        "calls-library-scroll-position"
+      );
+      if (savedScrollPosition) {
+        const scrollTop = parseInt(savedScrollPosition, 10);
+        // Use setTimeout to ensure DOM is ready
+        setTimeout(() => {
+          if (scrollContainerRef.current) {
+            scrollContainerRef.current.scrollTop = scrollTop;
+          } else {
+            window.scrollTo(0, scrollTop);
+          }
+          // Clear after restoration
+          sessionStorage.removeItem("calls-library-scroll-position");
+        }, 100);
+      }
+    }
+  }, [loading, calls.length]);
+
   return (
-    <div className="flex flex-col items-start space-y-6 bg-background min-h-screen">
+    <div
+      ref={scrollContainerRef}
+      className="flex flex-col items-start space-y-6 bg-background min-h-screen"
+    >
       {/* Header Section */}
       <div className="space-y-4 self-stretch">
         <div className="flex justify-between items-start self-stretch">

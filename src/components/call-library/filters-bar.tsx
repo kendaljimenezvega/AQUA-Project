@@ -9,6 +9,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useCallStore } from "@/store/useCallStore";
+import { getCompanies } from "@/api/companies";
+import { getProjects } from "@/api/projects";
+import { getAgents } from "@/api/agents";
+import type { Company, Project, Agent } from "@/types";
 
 /**
  * Convert UI date filter to dateFrom/dateTo range
@@ -77,6 +81,34 @@ export function FiltersBar() {
   const [flagFilter, setFlagFilter] = useState("all");
   const [scoreFilter, setScoreFilter] = useState("all");
 
+  // Reference data for filters
+  const [companies, setCompanies] = useState<Company[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [agents, setAgents] = useState<Agent[]>([]);
+  const [loadingMetadata, setLoadingMetadata] = useState(false);
+
+  // Fetch reference data on mount
+  useEffect(() => {
+    const fetchMetadata = async () => {
+      setLoadingMetadata(true);
+      try {
+        const [companiesData, projectsData, agentsData] = await Promise.all([
+          getCompanies().catch(() => []),
+          getProjects().catch(() => []),
+          getAgents().catch(() => []),
+        ]);
+        setCompanies(Array.isArray(companiesData) ? companiesData : []);
+        setProjects(Array.isArray(projectsData) ? projectsData : []);
+        setAgents(Array.isArray(agentsData) ? agentsData : []);
+      } catch (error) {
+        console.error("Failed to load metadata:", error);
+      } finally {
+        setLoadingMetadata(false);
+      }
+    };
+    fetchMetadata();
+  }, []);
+
   // Initialize from store filters
   useEffect(() => {
     if (filters.date_from || filters.date_to) {
@@ -93,7 +125,7 @@ export function FiltersBar() {
       };
       setFlagFilter(flagMap[filters.flagged] || "all");
     }
-  }, []); // Only on mount
+  }, [filters.date_from, filters.date_to, filters.flagged]);
 
   return (
     <div className="flex items-center self-stretch gap-4 flex-wrap">
@@ -174,6 +206,87 @@ export function FiltersBar() {
             <SelectItem value="high">High (80-100)</SelectItem>
             <SelectItem value="medium">Medium (60-79)</SelectItem>
             <SelectItem value="low">Low (0-59)</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Company Filter */}
+      <div className="flex-shrink-0">
+        <Select
+          value={filters.companyId?.toString() || "all"}
+          onValueChange={(value) => {
+            if (value === "all") {
+              updateFilter("companyId", undefined);
+            } else {
+              updateFilter("companyId", Number(value));
+            }
+          }}
+          disabled={loadingMetadata}
+        >
+          <SelectTrigger className="w-[140px] h-10">
+            <SelectValue placeholder="Company" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Companies</SelectItem>
+            {companies.map((company) => (
+              <SelectItem key={company.id} value={company.id.toString()}>
+                {company.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Project Filter */}
+      <div className="flex-shrink-0">
+        <Select
+          value={filters.projectId?.toString() || "all"}
+          onValueChange={(value) => {
+            if (value === "all") {
+              updateFilter("projectId", undefined);
+            } else {
+              updateFilter("projectId", Number(value));
+            }
+          }}
+          disabled={loadingMetadata}
+        >
+          <SelectTrigger className="w-[140px] h-10">
+            <SelectValue placeholder="Project" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Projects</SelectItem>
+            {projects.map((project) => (
+              <SelectItem key={project.id} value={project.id.toString()}>
+                {project.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Agent Filter */}
+      <div className="flex-shrink-0">
+        <Select
+          value={filters.agentId || "all"}
+          onValueChange={(value) => {
+            if (value === "all") {
+              updateFilter("agentId", undefined);
+            } else {
+              updateFilter("agentId", value);
+            }
+          }}
+          disabled={loadingMetadata}
+        >
+          <SelectTrigger className="w-[140px] h-10">
+            <SelectValue placeholder="Agent" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Agents</SelectItem>
+            {agents.map((agent) => (
+              <SelectItem key={agent.id} value={agent.id}>
+                {agent.firstname} {agent.lastname}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>

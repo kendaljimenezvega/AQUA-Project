@@ -11,6 +11,7 @@ export interface CallRecord {
   id: string // Keep for backward compatibility, but use callId for display/navigation
   callId: string // The actual call ID to use for display and navigation
   dateTime: string
+  duration: number // Duration in seconds
   agent: string
   companyProject: string
   aiScore: number | null
@@ -64,6 +65,7 @@ export function mapCallListItemToCallRecord(item: CallListItem): CallRecord {
     id: item.id, // Keep for backward compatibility
     callId: item.callId, // Use callId for display and navigation
     dateTime: item.dateTime,
+    duration: item.duration, // Duration in seconds
     agent: item.agent?.name || 'Unknown',
     companyProject,
     aiScore: item.aiScore,
