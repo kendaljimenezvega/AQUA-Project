@@ -83,7 +83,9 @@ function CallDetailContent({
     0
   );
   // Use scores from API if available, otherwise calculate
-  const aiScore = call.scores?.aiScore ?? (maxScore > 0 ? Math.round((totalScore / maxScore) * 100) : 0);
+  const aiScore =
+    call.scores?.aiScore ??
+    (maxScore > 0 ? Math.round((totalScore / maxScore) * 100) : 0);
   const finalScore = call.scores?.finalScore ?? aiScore;
   const confidence = call.scores?.confidence ?? 0.83;
   const isOverridden = finalScore !== null && finalScore !== aiScore;
@@ -123,7 +125,11 @@ function CallDetailContent({
         <h1 className="text-[30px] font-semibold leading-9 tracking-[-0.225px] text-foreground">
           Call ID: {call.callId || call.id}
         </h1>
-        <StatusChip status={call.processState as "queued" | "processing" | "done" | "failed"} />
+        <StatusChip
+          status={
+            call.processState as "queued" | "processing" | "done" | "failed"
+          }
+        />
       </div>
 
       {/* Subtitle */}
@@ -203,14 +209,17 @@ function CallDetailContent({
             )}
             <div className="flex flex-col items-center justify-center">
               <div className="flex items-center gap-2 mb-1">
-                {isOverridden && <CheckCircle2 className="w-6 h-6 text-emerald-500" />}
+                {isOverridden && (
+                  <CheckCircle2 className="w-6 h-6 text-emerald-500" />
+                )}
                 <div className="text-center">
                   <span className="text-xl font-semibold text-foreground">
                     {finalScore}{" "}
                   </span>
                   {isOverridden && (
                     <span className="text-xl text-foreground">
-                      ({finalScore > aiScore ? '+' : ''}{finalScore - aiScore})
+                      ({finalScore > aiScore ? "+" : ""}
+                      {finalScore - aiScore})
                     </span>
                   )}
                 </div>
@@ -285,11 +294,16 @@ function CallDetailContent({
         {activeTab === "transcript" && (
           <div className="flex flex-col gap-4 w-full">
             {/* Audio Player - right below transcript tab */}
-            <AudioPlayer audioUrl={call.audio} callId={call.callId || call.id} />
+            <AudioPlayer
+              audioUrl={call.audio}
+              callId={call.callId || call.id}
+            />
             <TranscriptTab call={call} isReadOnly={isReadOnly} />
           </div>
         )}
-        {!isReadOnly && activeTab === "overrides" && <OverridesTab call={call} />}
+        {!isReadOnly && activeTab === "overrides" && (
+          <OverridesTab call={call} />
+        )}
       </div>
     </div>
   );
@@ -306,8 +320,7 @@ function SummaryTab({
   finalScore: number;
   confidence: number;
 }) {
-  const sentimentSummary =
-    call.sentimentAnalisys?.summary || "";
+  const sentimentSummary = call.sentimentAnalisys?.summary || "";
   const sentimentData = call.sentimentAnalisys?.sentiment || [];
   const hasSummary = sentimentSummary.length > 0;
 
@@ -654,7 +667,11 @@ function DetectedAnomalies({ call }: { call: Call }) {
   const flags = call.flags || [];
   const anomaly = call.anomaly || { flag: "Green" as const, justification: [] };
 
-  let flagItems: Array<{ code: string; description: string; severity: "high" | "medium" | "low" }> = [];
+  let flagItems: Array<{
+    code: string;
+    description: string;
+    severity: "high" | "medium" | "low";
+  }> = [];
 
   if (flags.length > 0) {
     // Use flags from BFF (with codes)
@@ -665,7 +682,12 @@ function DetectedAnomalies({ call }: { call: Call }) {
     }));
   } else if (anomaly.justification && anomaly.justification.length > 0) {
     // Fall back to anomaly justification (without codes)
-    const severity = anomaly.flag === "Red" ? "high" : anomaly.flag === "Yellow" ? "medium" : "low";
+    const severity =
+      anomaly.flag === "Red"
+        ? "high"
+        : anomaly.flag === "Yellow"
+        ? "medium"
+        : "low";
     flagItems = anomaly.justification.map((j, idx) => ({
       code: `FLAG_${idx + 1}`,
       description: j,
@@ -693,7 +715,8 @@ function DetectedAnomalies({ call }: { call: Call }) {
         {flagItems.map((item, idx) => (
           <div key={idx} className="flex items-center gap-2 flex-wrap">
             <span className="text-base text-primary">
-              <span className="font-semibold">{item.code}</span> - {item.description}
+              <span className="font-semibold">{item.code}</span> -{" "}
+              {item.description}
             </span>
             <AnomalyBadge
               type={item.severity === "high" ? "critical" : "moderate"}
@@ -757,8 +780,16 @@ function RelatedContext({ call: _call }: { call: Call }) {
   );
 }
 
-function TranscriptTab({ call, isReadOnly = false }: { call: Call; isReadOnly?: boolean }) {
-  const [transcriptTab, setTranscriptTab] = useState<"diarized" | "raw">("diarized");
+function TranscriptTab({
+  call,
+  isReadOnly = false,
+}: {
+  call: Call;
+  isReadOnly?: boolean;
+}) {
+  const [transcriptTab, setTranscriptTab] = useState<"diarized" | "raw">(
+    "diarized"
+  );
   const transcription = call.transcription || {
     transcriptionText: "",
     diarization: [],
@@ -802,22 +833,25 @@ function TranscriptTab({ call, isReadOnly = false }: { call: Call; isReadOnly?: 
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 w-full">
-
-        {/* Left Column */}
-        <div className="flex flex-col gap-5 w-full">
-          <div className="p-6 rounded-lg border border-primary/30 bg-card flex flex-col gap-4 w-full">
+      {/* Left Column */}
+      <div className="flex flex-col gap-5 w-full">
+        <div className="p-6 rounded-lg border border-primary/30 bg-card flex flex-col gap-4 w-full">
           {/* Tabs */}
           <div className="p-[5px] bg-slate-100 rounded-md inline-flex justify-start items-start w-fit mb-4">
             <div
               onClick={() => setTranscriptTab("diarized")}
-              data-state={transcriptTab === "diarized" ? "selected" : "unselected"}
+              data-state={
+                transcriptTab === "diarized" ? "selected" : "unselected"
+              }
               className={`px-3 py-1.5 rounded-[3px] flex justify-start items-start gap-2.5 cursor-pointer ${
                 transcriptTab === "diarized" ? "bg-white" : ""
               }`}
             >
               <div
                 className={`text-sm font-medium font-['Inter'] leading-5 ${
-                  transcriptTab === "diarized" ? "text-slate-900" : "text-slate-700"
+                  transcriptTab === "diarized"
+                    ? "text-slate-900"
+                    : "text-slate-700"
                 }`}
               >
                 Diarized
@@ -845,7 +879,9 @@ function TranscriptTab({ call, isReadOnly = false }: { call: Call; isReadOnly?: 
             <div className="flex items-center gap-2">
               <SoundWaveIcon />
               <h2 className="text-xl font-semibold text-primary leading-7">
-                {transcriptTab === "diarized" ? "Diarization" : "Raw Transcript"}
+                {transcriptTab === "diarized"
+                  ? "Diarization"
+                  : "Raw Transcript"}
               </h2>
             </div>
             {!isReadOnly && (
@@ -881,10 +917,14 @@ function TranscriptTab({ call, isReadOnly = false }: { call: Call; isReadOnly?: 
                 </p>
               </div>
             ) : (
-              <p className="text-muted-foreground">Raw transcript not available.</p>
+              <p className="text-muted-foreground">
+                Raw transcript not available.
+              </p>
             )
           ) : diarization.length === 0 ? (
-            <p className="text-muted-foreground">Diarized transcript not available.</p>
+            <p className="text-muted-foreground">
+              Diarized transcript not available.
+            </p>
           ) : (
             <div className="flex flex-col">
               {/* Table Header */}
@@ -981,7 +1021,11 @@ function TranscriptTab({ call, isReadOnly = false }: { call: Call; isReadOnly?: 
   );
 }
 
-function ConversationNotesSection({ isReadOnly = false }: { isReadOnly?: boolean }) {
+function ConversationNotesSection({
+  isReadOnly = false,
+}: {
+  isReadOnly?: boolean;
+}) {
   const handleAddNote = () => {
     // Placeholder functionality
     console.log("Add note clicked");
@@ -1288,18 +1332,32 @@ function SentimentLegend({ color, label }: { color: string; label: string }) {
   );
 }
 
-function StatusChip({ status }: { status: "queued" | "processing" | "done" | "failed" }) {
+function StatusChip({
+  status,
+}: {
+  status: "queued" | "processing" | "done" | "failed";
+}) {
   const statusConfig = {
-    queued: { label: "Queued", color: "bg-gray-500", textColor: "text-gray-700" },
-    processing: { label: "Processing", color: "bg-blue-500", textColor: "text-blue-700" },
-    done: { label: "Done", color: "bg-green-500", textColor: "text-green-700" },
-    failed: { label: "Failed", color: "bg-red-500", textColor: "text-red-700" },
+    queued: {
+      label: "Queued",
+      color: "bg-gray-500",
+      textColor: "text-white",
+    },
+    processing: {
+      label: "Processing",
+      color: "bg-blue-500",
+      textColor: "text-white",
+    },
+    done: { label: "Done", color: "bg-green-500", textColor: "text-white" },
+    failed: { label: "Failed", color: "bg-red-500", textColor: "text-white" },
   };
 
   const config = statusConfig[status] || statusConfig.queued;
 
   return (
-    <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border ${config.color} ${config.textColor} border-current`}>
+    <div
+      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border ${config.color} ${config.textColor} border-current`}
+    >
       <div className={`w-2 h-2 rounded-full ${config.color}`}></div>
       <span className="text-sm font-medium">{config.label}</span>
     </div>
