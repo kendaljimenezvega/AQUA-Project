@@ -4,11 +4,30 @@ import { useCallDetail } from "../hooks/useCallDetail";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { ROUTES } from "@/constants/routes";
 import { formatDate } from "@/lib/formatters";
-import { ChevronLeft, Cpu, CheckCircle2, Smile } from "lucide-react";
+import {
+  ChevronLeft,
+  Cpu,
+  CheckCircle2,
+  Smile,
+  Save,
+  Edit2,
+  ThumbsUp,
+} from "lucide-react";
 import { AudioPlayer } from "@/components/audio/AudioPlayer";
 import { useProfileStore } from "@/store/profileStore";
+import { saveQCFeedback } from "@/api/calls";
+import { handleApiError } from "@/api/client";
 import type { Call, SentimentAnalysis } from "@/types/call";
 
 export function CallDetail() {
@@ -51,7 +70,7 @@ export function CallDetail() {
 }
 
 function CallDetailContent({
-  call,
+  call: initialCall,
   activeTab,
   setActiveTab,
 }: {
@@ -61,6 +80,15 @@ function CallDetailContent({
 }) {
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
   const isReadOnly = selectedProfile?.id === "csa";
+  const isQC = selectedProfile?.id === "qc";
+
+  // Local state to update call after QC feedback save
+  const [call, setCall] = useState<Call>(initialCall);
+
+  // Update call when initialCall changes (e.g., after refetch)
+  useEffect(() => {
+    setCall(initialCall);
+  }, [initialCall]);
 
   // Redirect CSA users away from overrides tab if selected
   useEffect(() => {
@@ -302,7 +330,12 @@ function CallDetailContent({
           </div>
         )}
         {!isReadOnly && activeTab === "overrides" && (
-          <OverridesTab call={call} />
+          <OverridesTab
+            call={call}
+            isQC={isQC}
+            isReadOnly={isReadOnly}
+            onFeedbackSaved={(updatedCall) => setCall(updatedCall)}
+          />
         )}
       </div>
     </div>
@@ -366,11 +399,6 @@ function SummaryTab({
 
       {/* Right Column */}
       <div className="flex flex-col gap-5 w-full">
-        {/* QC Feedback Card - shown if QC manual summary exists */}
-        {call.qcFeedback?.summary && (
-          <QCFeedbackSection qcFeedback={call.qcFeedback} />
-        )}
-
         {/* Customer Sentiment Overview Card */}
         <CustomerSentimentOverview call={call} sentimentData={sentimentData} />
 
@@ -384,35 +412,247 @@ function SummaryTab({
   );
 }
 
-function QCFeedbackSection({
-  qcFeedback,
+function QCFeedbackEditor({
+  call,
+  isQC,
+  isReadOnly,
+  onFeedbackSaved,
 }: {
-  qcFeedback: NonNullable<Call["qcFeedback"]>;
+  call: Call;
+  isQC: boolean;
+  isReadOnly: boolean;
+  onFeedbackSaved: (updatedCall: Call) => void;
 }) {
-  if (!qcFeedback?.summary) {
-    return null;
+  const [isEditing, setIsEditing] = useState(false);
+  const [summary, setSummary] = useState(call.qcFeedback?.summary || "");
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [pendingSummary, setPendingSummary] = useState("");
+
+  const hasExistingFeedback = !!(call.qcFeedback && call.qcFeedback.summary);
+  const canEdit = isQC && !isReadOnly;
+
+  const handleEdit = () => {
+    setSummary(call.qcFeedback?.summary || "");
+    setIsEditing(true);
+    setError(null);
+  };
+
+  const handleCancel = () => {
+    setIsEditing(false);
+    setSummary(call.qcFeedback?.summary || "");
+    setError(null);
+  };
+
+  const handleSaveClick = () => {
+    const trimmedSummary = summary.trim();
+    if (!trimmedSummary) {
+      setError("Summary is required");
+      return;
+    }
+    if (trimmedSummary.length > 2000) {
+      setError("Summary must be 2000 characters or less");
+      return;
+    }
+    setPendingSummary(trimmedSummary);
+    setShowConfirmDialog(true);
+  };
+
+  const handleConfirmSave = async () => {
+    setShowConfirmDialog(false);
+    setIsSaving(true);
+    setError(null);
+
+    try {
+      const result = await saveQCFeedback(
+        call.callId || call.id,
+        pendingSummary
+      );
+
+      // Update call with new feedback
+      const updatedCall: Call = {
+        ...call,
+        qcFeedback: {
+          summary: result.summary,
+          lastUpdatedBy: result.savedBy,
+          lastUpdatedAt: result.savedAt,
+        },
+      };
+
+      onFeedbackSaved(updatedCall);
+      setIsEditing(false);
+    } catch (err) {
+      const apiError = handleApiError(err);
+      setError(apiError.message || "Failed to save QC feedback");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Read-only view for non-QC roles or when not editing
+  if (!canEdit || (!isEditing && hasExistingFeedback)) {
+    if (!hasExistingFeedback) {
+      return null; // Don't show anything if no feedback and can't edit
+    }
+
+    return (
+      <div className="p-6 rounded-lg border border-primary/30 bg-card">
+        <div className="flex items-center gap-2 mb-4">
+          <ThumbsUp className="w-6 h-6 text-primary" />
+          <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px]">
+            Feedback & Coaching
+          </h2>
+        </div>
+        <div className="text-base text-primary leading-7 whitespace-pre-wrap">
+          {call.qcFeedback?.summary || ""}
+        </div>
+        {call.qcFeedback?.lastUpdatedBy && (
+          <div className="mt-4 text-sm text-muted-foreground">
+            Last updated by {call.qcFeedback.lastUpdatedBy}
+            {call.qcFeedback.lastUpdatedAt && (
+              <> on {formatDate(call.qcFeedback.lastUpdatedAt)}</>
+            )}
+          </div>
+        )}
+        {canEdit && (
+          <div className="mt-4">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleEdit}
+              className="text-sm"
+            >
+              <Edit2 className="w-4 h-4 mr-2" />
+              Edit Feedback
+            </Button>
+          </div>
+        )}
+      </div>
+    );
   }
 
+  // Editable form for QC role
   return (
-    <div className="p-6 rounded-lg border border-primary/30 bg-card">
-      <div className="flex items-center gap-2 mb-4">
-        <CheckCircle2 className="w-6 h-6 text-primary" />
-        <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px]">
-          QC Feedback
-        </h2>
-      </div>
-      <div className="text-base text-primary leading-7 whitespace-pre-wrap">
-        {qcFeedback.summary}
-      </div>
-      {qcFeedback.lastUpdatedBy && (
-        <div className="mt-4 text-sm text-muted-foreground">
-          Last updated by {qcFeedback.lastUpdatedBy}
-          {qcFeedback.lastUpdatedAt && (
-            <> on {formatDate(qcFeedback.lastUpdatedAt)}</>
+    <>
+      <div className="p-6 rounded-lg border border-primary/30 bg-card">
+        <div className="flex items-center gap-2 mb-4">
+          <ThumbsUp className="w-6 h-6 text-primary" />
+          <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px]">
+            Feedback & Coaching
+          </h2>
+        </div>
+
+        {error && (
+          <div className="mb-4 p-3 rounded-md bg-destructive/10 border border-destructive/20">
+            <p className="text-sm text-destructive">{error}</p>
+          </div>
+        )}
+
+        <div className="space-y-4">
+          <div>
+            <label
+              htmlFor="qc-feedback-textarea"
+              className="block text-sm font-medium text-foreground mb-2"
+            >
+              Write your feedback for this call
+            </label>
+            <Textarea
+              id="qc-feedback-textarea"
+              value={summary}
+              onChange={(e) => {
+                setSummary(e.target.value);
+                setError(null);
+              }}
+              placeholder="Describe the agent's strengths, areas for improvement, or coaching notes..."
+              className="min-h-[120px] resize-y"
+              maxLength={2000}
+              disabled={isSaving}
+            />
+            <div className="mt-1 text-xs text-muted-foreground text-right">
+              {summary.length} / 2000 characters
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              onClick={handleSaveClick}
+              disabled={isSaving || !summary.trim()}
+              className="flex items-center gap-2"
+            >
+              {isSaving ? (
+                <>
+                  <LoadingSpinner size="sm" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <Save className="w-4 h-4" />
+                  Save Feedback
+                </>
+              )}
+            </Button>
+            {hasExistingFeedback && (
+              <Button
+                variant="outline"
+                onClick={handleCancel}
+                disabled={isSaving}
+              >
+                Cancel
+              </Button>
+            )}
+          </div>
+
+          {hasExistingFeedback && call.qcFeedback?.lastUpdatedBy && (
+            <div className="text-sm text-muted-foreground">
+              Last updated by {call.qcFeedback.lastUpdatedBy}
+              {call.qcFeedback.lastUpdatedAt && (
+                <> on {formatDate(call.qcFeedback.lastUpdatedAt)}</>
+              )}
+            </div>
           )}
         </div>
-      )}
-    </div>
+      </div>
+
+      {/* Confirmation Dialog */}
+      <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirm Save QC Feedback</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to save this QC feedback? This will be
+              visible to all roles after the page reloads.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <div className="p-3 rounded-md bg-muted border border-border">
+              <p className="text-sm text-foreground whitespace-pre-wrap">
+                {pendingSummary}
+              </p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowConfirmDialog(false)}
+              disabled={isSaving}
+            >
+              Cancel
+            </Button>
+            <Button onClick={handleConfirmSave} disabled={isSaving}>
+              {isSaving ? (
+                <>
+                  <LoadingSpinner size="sm" className="mr-2" />
+                  Saving...
+                </>
+              ) : (
+                "Save Feedback"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -1246,15 +1486,41 @@ function SoundWaveIcon() {
   );
 }
 
-function OverridesTab({ call: _call }: { call: Call }) {
+function OverridesTab({
+  call,
+  isQC,
+  isReadOnly,
+  onFeedbackSaved,
+}: {
+  call: Call;
+  isQC: boolean;
+  isReadOnly: boolean;
+  onFeedbackSaved: (updatedCall: Call) => void;
+}) {
   return (
-    <div className="p-6 rounded-lg border border-primary/30 bg-card">
-      <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px] mb-4">
-        Overrides
-      </h2>
-      <p className="text-muted-foreground">
-        No overrides applied to this call.
-      </p>
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 w-full">
+      {/* Left Column */}
+      <div className="flex flex-col gap-5 w-full">
+        {/* AI vs Human Scoring Section */}
+        <div className="p-6 rounded-lg border border-primary/30 bg-card">
+          <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px] mb-4">
+            Overrides
+          </h2>
+          <p className="text-muted-foreground">
+            No overrides applied to this call.
+          </p>
+        </div>
+      </div>
+
+      {/* Right Column - Feedback & Coaching */}
+      <div className="flex flex-col gap-5 w-full">
+        <QCFeedbackEditor
+          call={call}
+          isQC={isQC}
+          isReadOnly={isReadOnly}
+          onFeedbackSaved={onFeedbackSaved}
+        />
+      </div>
     </div>
   );
 }
