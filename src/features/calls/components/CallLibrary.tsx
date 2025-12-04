@@ -5,6 +5,7 @@ import { CallsTable } from "@/components/call-library/calls-table";
 import { Pagination } from "@/components/call-library/pagination";
 import { UploadModal } from "@/components/upload/UploadModal";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { Button } from "@/components/ui/button";
 import { useCalls } from "../hooks/useCalls";
 import { useCallStore } from "@/store/useCallStore";
 import { ingestAudio } from "@/api/audio";
@@ -149,7 +150,17 @@ export function CallLibrary() {
 
       {error && (
         <div className="self-stretch p-4 bg-destructive/10 border border-destructive/20 rounded-md">
-          <p className="text-destructive text-sm">{error}</p>
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-destructive text-sm flex-1">{error}</p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => refetch()}
+              disabled={loading}
+            >
+              Retry
+            </Button>
+          </div>
         </div>
       )}
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { AnalyticsPage } from "../AnalyticsPage";
 import { useStatistics } from "../../hooks/useStatistics";
 import type { StatisticsResponse } from "@/types/statistics";
@@ -88,12 +88,6 @@ describe("AnalyticsPage", () => {
     });
 
     render(<AnalyticsPage />);
-
-    // Check for loading spinner (LoadingSpinner component)
-    // The spinner might render as a div with specific classes or aria-label
-    const loadingElement = screen.queryByRole("status") ||
-      document.querySelector('[class*="spinner"]') ||
-      document.querySelector('[class*="loading"]');
 
     // At minimum, the header should not be visible during loading
     expect(screen.queryByTestId("analytics-header")).not.toBeInTheDocument();

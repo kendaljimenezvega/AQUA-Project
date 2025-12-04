@@ -5,10 +5,11 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { CallLibraryHeader } from "@/components/call-library";
 
 export function CallList() {
-  const { calls, loading, error } = useCalls();
+  const { calls, loading, error, refetch } = useCalls();
 
   // Ensure calls is always an array
   const callsArray = Array.isArray(calls) ? calls : [];
@@ -23,10 +24,22 @@ export function CallList() {
 
   if (error) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="text-center">
-          <p className="text-destructive mb-4">{error}</p>
-          <Button onClick={() => window.location.reload()}>Retry</Button>
+      <div className="space-y-6">
+        <CallLibraryHeader />
+        <PageHeader
+          title="Calls"
+          description="View and manage call recordings and analysis"
+        />
+        <CallFilters />
+        <div className="flex items-center justify-center min-h-[400px]">
+          <Card>
+            <CardContent className="pt-6">
+              <div className="text-center">
+                <p className="text-destructive mb-4">{error}</p>
+                <Button onClick={() => refetch()}>Retry</Button>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
     );

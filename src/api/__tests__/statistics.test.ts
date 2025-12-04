@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { getStatistics, getStatisticsDrillthrough } from "../statistics";
 import { apiClient } from "../client";
-import { endpoints } from "../endpoints";
 import type { StatisticsResponse, DrillthroughResponse } from "@/types/statistics";
 
 // Mock the API client
@@ -11,7 +10,7 @@ vi.mock("../client", () => ({
   },
 }));
 
-// Mock endpoints
+// Mock endpoints - endpoints are used in the actual implementation
 vi.mock("../endpoints", () => ({
   endpoints: {
     statistics: () => "/api/v1/statistics",
