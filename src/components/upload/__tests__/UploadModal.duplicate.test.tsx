@@ -67,7 +67,6 @@ describe("UploadModal - Duplicate Detection Integration (FR2b)", () => {
       // Simulate processFiles logic for two identical files
       const file1 = new File(["content"], "test.mp3", { type: "audio/mpeg" });
       const file2 = new File(["content"], "test.mp3", { type: "audio/mpeg" });
-      const fileArray = [file1, file2];
       const existingFiles: File[] = []; // No existing files
       const newFiles: Array<{ file: File; validation: ReturnType<typeof checkDuplicate> }> = [];
 
@@ -126,7 +125,6 @@ describe("UploadModal - Duplicate Detection Integration (FR2b)", () => {
       const file2 = new File(["content2"], "file2.mp3", { type: "audio/mpeg" });
       const file3 = new File(["content2"], "file2.mp3", { type: "audio/mpeg" }); // Duplicate of file2
 
-      const fileArray = [file1, file2, file3];
       const existingFiles: File[] = [];
       const newFiles: Array<{ file: File; validation: ReturnType<typeof checkDuplicate> }> = [];
 
