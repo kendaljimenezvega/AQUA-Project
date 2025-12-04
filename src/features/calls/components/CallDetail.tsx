@@ -5,6 +5,14 @@ import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -18,21 +26,23 @@ import { formatDate } from "@/lib/formatters";
 import {
   ChevronLeft,
   Cpu,
-  CheckCircle2,
   Smile,
   Save,
   Edit2,
   ThumbsUp,
+  FileText,
 } from "lucide-react";
 import { AudioPlayer } from "@/components/audio/AudioPlayer";
 import { useProfileStore } from "@/store/profileStore";
-import { saveQCFeedback } from "@/api/calls";
+import { useCallStore } from "@/store/useCallStore";
+import { saveQCFeedback, overrideScore } from "@/api/calls";
 import { handleApiError } from "@/api/client";
 import type { Call, SentimentAnalysis } from "@/types/call";
 
 export function CallDetail() {
   const { id } = useParams<{ id: string }>();
   const { call, loading, error, refetch } = useCallDetail(id || "");
+  const { invalidateCache } = useCallStore();
   const [activeTab, setActiveTab] = useState<
     "summary" | "transcript" | "overrides"
   >("summary");
@@ -61,12 +71,13 @@ export function CallDetail() {
   }
 
   return (
-    <CallDetailContent
-      call={call}
-      activeTab={activeTab}
-      setActiveTab={setActiveTab}
-      refetchCall={refetch}
-    />
+      <CallDetailContent
+        call={call}
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        refetchCall={refetch}
+        invalidateCache={invalidateCache}
+      />
   );
 }
 
@@ -75,11 +86,13 @@ function CallDetailContent({
   activeTab,
   setActiveTab,
   refetchCall,
+  invalidateCache,
 }: {
   call: Call;
   activeTab: "summary" | "transcript" | "overrides";
   setActiveTab: (tab: "summary" | "transcript" | "overrides") => void;
   refetchCall: () => Promise<void>;
+  invalidateCache: () => void;
 }) {
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
   const isReadOnly = selectedProfile?.id === "csa";
@@ -119,7 +132,17 @@ function CallDetailContent({
     (maxScore > 0 ? Math.round((totalScore / maxScore) * 100) : 0);
   const finalScore = call.scores?.finalScore ?? aiScore;
   const confidence = call.scores?.confidence ?? 0.83;
-  const isOverridden = finalScore !== null && finalScore !== aiScore;
+  const isOverridden =
+    finalScore !== null && finalScore !== aiScore && finalScore !== undefined;
+
+  // Callback for when score override is saved
+  const handleScoreOverrideSaved = (updatedCall: Call) => {
+    setCall(updatedCall);
+    // Refetch to ensure cross-role visibility after reload
+    refetchCall();
+    // Invalidate calls list cache so it refreshes when user navigates back
+    invalidateCache();
+  };
 
   // Get call metadata
   const date = formatDate(call.processDate);
@@ -141,32 +164,38 @@ function CallDetailContent({
       : "Critical";
 
   return (
-    <div className="flex flex-col items-start space-y-6 bg-background min-h-screen px-5 py-6 w-full">
-      {/* Back Button */}
-      <Link
-        to={ROUTES.CALLS}
-        className="flex items-center gap-2 text-foreground hover:text-primary transition-colors"
-      >
-        <ChevronLeft className="h-5 w-5" />
-        <span className="text-sm font-medium">Back to Calls</span>
-      </Link>
+    <div className="flex flex-col items-start space-y-6 bg-background min-h-screen w-full">
+      {/* Header Section - matching Call Library layout */}
+      <div className="space-y-4 self-stretch">
+        <div className="flex justify-between items-start self-stretch">
+          {/* Back Button - positioned where "Call Library" title is */}
+          <Link
+            to={ROUTES.CALLS}
+            className="flex items-center gap-2 text-foreground hover:text-primary transition-colors"
+          >
+            <ChevronLeft className="h-4 w-4 opacity-50" />
+            <span className="text-sm font-medium text-primary">
+              Back to Calls
+            </span>
+          </Link>
+        </div>
+      </div>
 
-      {/* Page Title with Status Chip */}
-      <div className="flex items-center gap-3 w-full flex-wrap">
-        <h1 className="text-[30px] font-semibold leading-9 tracking-[-0.225px] text-foreground">
+      {/* Page Title */}
+      <div className="flex items-start gap-2.5 w-full flex-wrap">
+        <h1 className="text-3xl font-semibold leading-9 text-slate-900">
           Call ID: {call.callId || call.id}
         </h1>
-        <StatusChip
-          status={
-            call.processState as "queued" | "processing" | "done" | "failed"
-          }
-        />
       </div>
 
       {/* Subtitle */}
-      <p className="text-base italic text-primary leading-7 w-full">
-        AI Analysis Completed | Reviewed by QC_Maria | {date} | Powered by AQUA
-        AI Scoring Engine — Results may require human review.
+      <p className="text-base text-primary leading-7 w-full">
+        <span className="text-primary text-base font-normal">
+          AI Analysis Completed | Reviewed by QC_Maria | {date} |{" "}
+        </span>
+        <span className="text-primary text-base font-normal">
+          Powered by AQUA AI Scoring Engine — Results may require human review.
+        </span>
       </p>
 
       {/* Top Cards Section */}
@@ -200,69 +229,87 @@ function CallDetailContent({
         </div>
 
         {/* Scores Card */}
-        <div className="flex-1 min-w-[300px] flex items-center gap-4 p-6 rounded-md border border-border bg-card shadow-sm">
-          <div className="flex-1 grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 auto-cols-fr">
-            <div className="flex flex-col items-center justify-center">
-              <div className="w-6 h-6 mb-2">
+        <div className="flex-1 flex items-center gap-4 p-6 bg-white rounded-md shadow-[0px_4px_6px_0px_rgba(0,0,0,0.09)] outline outline-1 outline-offset-[-1px] outline-slate-200">
+          <div className="flex-1 flex justify-start items-start gap-4">
+            <div className="flex-1 inline-flex flex-col justify-center items-center">
+              <div className="size-6 relative overflow-hidden mb-2">
                 {flagStatus === "Good" ? (
-                  <svg viewBox="0 0 20 20" fill="none" className="w-5 h-5">
+                  <svg viewBox="0 0 20 20" fill="none" className="w-6 h-6">
                     <path
                       d="M17 0C18.6569 0 20 1.34315 20 3V17C20 18.6569 18.6569 20 17 20H3C1.34315 20 0 18.6569 0 17V3C0 1.34315 1.34315 0 3 0H17ZM3 2C2.44772 2 2 2.44772 2 3V17C2 17.5523 2.44772 18 3 18H17C17.5523 18 18 17.5523 18 17V3C18 2.44772 17.5523 2 17 2H3ZM12.293 7.29297C12.6835 6.90248 13.3165 6.90246 13.707 7.29297C14.0975 7.68348 14.0975 8.31652 13.707 8.70703L9.70703 12.707C9.31652 13.0975 8.6835 13.0975 8.29297 12.707L6.29297 10.707C5.90244 10.3165 5.90244 9.68349 6.29297 9.29297C6.6835 8.90248 7.31652 8.90246 7.70703 9.29297L9 10.5859L12.293 7.29297Z"
                       fill="#009951"
                     />
                   </svg>
                 ) : (
-                  <div className="w-5 h-5 rounded bg-amber-400"></div>
+                  <div className="w-6 h-6 rounded bg-amber-400"></div>
                 )}
               </div>
-              <p className="text-sm text-foreground">Flag: {flagStatus}</p>
+              <div className="self-stretch text-center justify-start text-primary text-sm font-normal leading-5">
+                Flag: {flagStatus}
+              </div>
             </div>
-            <div className="flex flex-col items-center justify-center">
-              <div className="h-6 text-center mb-1">
-                <span className="text-xl font-semibold text-foreground">
+            <div className="flex-1 inline-flex flex-col justify-center items-center">
+              <div className="self-stretch h-6 text-center justify-start">
+                <span className="text-slate-900 text-xl font-semibold leading-7">
                   {aiScore}{" "}
                 </span>
-                <span className="text-xl text-foreground">
+                <span className="text-slate-900 text-xl font-normal leading-7">
                   ({confidence.toFixed(2)})
                 </span>
               </div>
-              <p className="text-sm text-foreground">AI Score</p>
+              <div className="self-stretch text-center justify-start text-primary text-sm font-normal leading-5">
+                AI Score
+              </div>
             </div>
             {isOverridden && (
-              <div className="flex flex-col items-center justify-center">
-                <div className="h-6 text-center mb-1">
-                  <span className="text-xl font-semibold text-foreground">
-                    Overridden
-                  </span>
+              <div className="flex-1 inline-flex flex-col justify-center items-center">
+                <div className="self-stretch h-6 text-center justify-start text-slate-900 text-xl font-semibold leading-7">
+                  QC_Maria
                 </div>
-                <p className="text-sm text-foreground">Status</p>
+                <div className="self-stretch text-center justify-start text-primary text-sm font-normal leading-5">
+                  Override
+                </div>
               </div>
             )}
-            <div className="flex flex-col items-center justify-center">
-              <div className="flex items-center gap-2 mb-1">
+            <div className="flex-1 inline-flex flex-col justify-center items-center">
+              <div className="self-stretch inline-flex justify-center items-center gap-2">
                 {isOverridden && (
-                  <CheckCircle2 className="w-6 h-6 text-emerald-500" />
+                  <div className="size-6 relative overflow-hidden">
+                    <svg
+                      className="w-6 h-6"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        d="M8 0C12.4183 0 16 3.58172 16 8C16 12.4183 12.4183 16 8 16C3.58172 16 0 12.4183 0 8C0 3.58172 3.58172 0 8 0Z"
+                        fill="#3B82F6"
+                      />
+                    </svg>
+                  </div>
                 )}
-                <div className="text-center">
-                  <span className="text-xl font-semibold text-foreground">
+                <div className="text-center justify-start">
+                  <span className="text-slate-900 text-xl font-semibold leading-7">
                     {finalScore}{" "}
                   </span>
                   {isOverridden && (
-                    <span className="text-xl text-foreground">
+                    <span className="text-slate-900 text-xl font-normal leading-7">
                       ({finalScore > aiScore ? "+" : ""}
                       {finalScore - aiScore})
                     </span>
                   )}
                 </div>
               </div>
-              <p className="text-sm text-foreground">Final</p>
+              <div className="self-stretch text-center justify-start text-primary text-sm font-normal leading-5">
+                Final
+              </div>
             </div>
           </div>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="p-[5px] bg-slate-100 rounded-md inline-flex justify-start items-start w-fit">
+      <div className="p-[5px] bg-slate-100 rounded-md inline-flex justify-start items-start">
         <div
           onClick={() => setActiveTab("summary")}
           data-state={activeTab === "summary" ? "selected" : "unselected"}
@@ -337,11 +384,16 @@ function CallDetailContent({
             call={call}
             isQC={isQC}
             isReadOnly={isReadOnly}
+            aiScore={aiScore}
+            finalScore={finalScore}
             onFeedbackSaved={(updatedCall) => {
               setCall(updatedCall);
               // Refetch to ensure cross-role visibility after reload
               refetchCall();
+              // Invalidate calls list cache so it refreshes when user navigates back
+              invalidateCache();
             }}
+            onScoreOverrideSaved={handleScoreOverrideSaved}
           />
         )}
       </div>
@@ -1508,30 +1560,473 @@ function SoundWaveIcon() {
   );
 }
 
-function OverridesTab({
+function ScoreOverrideEditor({
   call,
   isQC,
   isReadOnly,
-  onFeedbackSaved,
+  aiScore,
+  finalScore,
+  onScoreOverrideSaved,
 }: {
   call: Call;
   isQC: boolean;
   isReadOnly: boolean;
+  aiScore: number;
+  finalScore: number;
+  onScoreOverrideSaved: (updatedCall: Call) => void;
+}) {
+  const scoreCard = call.scoreCard || { groups: [] };
+  const groups = scoreCard.groups || [];
+
+  const [selectedGroup, setSelectedGroup] = useState<string>("");
+  const [overrideType, setOverrideType] = useState<string>("");
+  const [newScore, setNewScore] = useState<string>("");
+  const [reason, setReason] = useState<string>("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [endpointNotAvailable, setEndpointNotAvailable] = useState(false);
+
+  const canEdit = isQC && !isReadOnly;
+
+  // Hide editor if endpoint is not available (per AC requirement)
+  if (endpointNotAvailable) {
+    return null;
+  }
+
+  const handleResetForm = () => {
+    setSelectedGroup("");
+    setOverrideType("");
+    setNewScore("");
+    setReason("");
+    setError(null);
+  };
+
+  const handleSaveClick = () => {
+    // Validation
+    if (!selectedGroup) {
+      setError("Please select a group to adjust");
+      return;
+    }
+    if (!overrideType) {
+      setError("Please select an override type");
+      return;
+    }
+    const scoreNum = Number(newScore);
+    if (isNaN(scoreNum) || scoreNum < 0 || scoreNum > 15) {
+      setError("New score must be a number between 0 and 15");
+      return;
+    }
+    if (reason.trim().length > 500) {
+      setError("Reason must be 500 characters or less");
+      return;
+    }
+
+    setError(null);
+    setShowConfirmDialog(true);
+  };
+
+  const handleConfirmSave = async () => {
+    setShowConfirmDialog(false);
+    setIsSaving(true);
+    setError(null);
+
+    try {
+      // Calculate final score from group adjustment
+      const selectedGroupData = groups.find(
+        (g) => g.groupId.toString() === selectedGroup
+      );
+      if (!selectedGroupData) {
+        throw new Error("Selected group not found");
+      }
+
+      const groupCurrentScore = selectedGroupData.questions.reduce(
+        (sum, q) => sum + q.score,
+        0
+      );
+      const groupMaxScore = selectedGroupData.questions.reduce(
+        (sum, q) => sum + q.maxPoint,
+        0
+      );
+
+      let calculatedFinalScore = finalScore;
+      const scoreNum = Number(newScore);
+
+      if (overrideType === "increase") {
+        const scoreDiff = scoreNum - groupCurrentScore;
+        const proportionalDiff =
+          groupMaxScore > 0 ? (scoreDiff / groupMaxScore) * 100 : 0;
+        calculatedFinalScore = Math.min(
+          100,
+          Math.max(0, finalScore + proportionalDiff)
+        );
+      } else if (overrideType === "decrease") {
+        const scoreDiff = groupCurrentScore - scoreNum;
+        const proportionalDiff =
+          groupMaxScore > 0 ? (scoreDiff / groupMaxScore) * 100 : 0;
+        calculatedFinalScore = Math.min(
+          100,
+          Math.max(0, finalScore - proportionalDiff)
+        );
+      } else {
+        const groupPercentage =
+          groupMaxScore > 0 ? (scoreNum / groupMaxScore) * 100 : 0;
+        const totalMaxScore = groups.reduce(
+          (total, g) =>
+            total + g.questions.reduce((sum, q) => sum + q.maxPoint, 0),
+          0
+        );
+        const groupWeight =
+          totalMaxScore > 0 ? groupMaxScore / totalMaxScore : 0;
+        const currentGroupPercentage =
+          groupMaxScore > 0 ? (groupCurrentScore / groupMaxScore) * 100 : 0;
+        const adjustment =
+          (groupPercentage - currentGroupPercentage) * groupWeight;
+        calculatedFinalScore = Math.min(
+          100,
+          Math.max(0, Math.round(aiScore + adjustment))
+        );
+      }
+
+      const result = await overrideScore(
+        call.callId || call.id,
+        Math.round(calculatedFinalScore),
+        reason.trim() || undefined
+      );
+
+      // Update call with new score override
+      const updatedCall: Call = {
+        ...call,
+        scores: {
+          aiScore: result.aiScore,
+          finalScore: result.finalScore,
+          confidence: call.scores?.confidence ?? 0.83,
+        },
+      };
+
+      onScoreOverrideSaved(updatedCall);
+      // Reset form after successful save
+      setSelectedGroup("");
+      setOverrideType("");
+      setNewScore("");
+      setReason("");
+    } catch (err) {
+      const apiError = handleApiError(err);
+
+      // Check if endpoint is not available (WriteNotSupportedError - 501)
+      if (apiError.code === "WRITE_NOT_SUPPORTED") {
+        setEndpointNotAvailable(true);
+        return; // Hide the editor
+      }
+
+      setError(apiError.message || "Failed to override score");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Calculate final score for confirmation dialog
+  const calculateFinalScore = (): number => {
+    if (!selectedGroup || !overrideType || !newScore) return finalScore;
+
+    const selectedGroupData = groups.find(
+      (g) => g.groupId.toString() === selectedGroup
+    );
+    if (!selectedGroupData) return finalScore;
+
+    const groupCurrentScore = selectedGroupData.questions.reduce(
+      (sum, q) => sum + q.score,
+      0
+    );
+    const groupMaxScore = selectedGroupData.questions.reduce(
+      (sum, q) => sum + q.maxPoint,
+      0
+    );
+    const scoreNum = Number(newScore);
+
+    if (overrideType === "increase") {
+      const scoreDiff = scoreNum - groupCurrentScore;
+      const proportionalDiff =
+        groupMaxScore > 0 ? (scoreDiff / groupMaxScore) * 100 : 0;
+      return Math.min(
+        100,
+        Math.max(0, Math.round(finalScore + proportionalDiff))
+      );
+    } else if (overrideType === "decrease") {
+      const scoreDiff = groupCurrentScore - scoreNum;
+      const proportionalDiff =
+        groupMaxScore > 0 ? (scoreDiff / groupMaxScore) * 100 : 0;
+      return Math.min(
+        100,
+        Math.max(0, Math.round(finalScore - proportionalDiff))
+      );
+    } else {
+      const groupPercentage =
+        groupMaxScore > 0 ? (scoreNum / groupMaxScore) * 100 : 0;
+      const totalMaxScore = groups.reduce(
+        (total, g) =>
+          total + g.questions.reduce((sum, q) => sum + q.maxPoint, 0),
+        0
+      );
+      const groupWeight = totalMaxScore > 0 ? groupMaxScore / totalMaxScore : 0;
+      const currentGroupPercentage =
+        groupMaxScore > 0 ? (groupCurrentScore / groupMaxScore) * 100 : 0;
+      const adjustment =
+        (groupPercentage - currentGroupPercentage) * groupWeight;
+      return Math.min(100, Math.max(0, Math.round(aiScore + adjustment)));
+    }
+  };
+
+  // Editable form for QC role - matching Figma design
+  if (!canEdit) {
+    return null; // Hide for non-QC roles
+  }
+
+  return (
+    <>
+      <div className="self-stretch p-6 rounded-lg outline outline-1 outline-offset-[-1px] outline-primary/30 bg-card flex flex-col justify-start items-start gap-5">
+        {/* Title with icon */}
+        <div className="inline-flex justify-start items-center gap-2">
+          <div className="size-6 relative overflow-hidden">
+            <FileText className="w-6 h-6 text-primary" />
+          </div>
+          <div className="text-primary text-xl font-semibold font-['Inter'] leading-7">
+            Override Justification
+          </div>
+        </div>
+
+        {error && (
+          <div className="self-stretch p-3 rounded-md bg-destructive/10 border border-destructive/20">
+            <p className="text-sm text-destructive">{error}</p>
+          </div>
+        )}
+
+        {/* Three fields in a row */}
+        <div className="self-stretch inline-flex justify-start items-start gap-5 flex-nowrap">
+          {/* Group to adjust */}
+          <div className="w-60 flex flex-col justify-start items-start gap-1">
+            <div className="inline-flex justify-start items-center gap-2">
+              <div className="text-center justify-center text-primary text-sm font-medium font-['Inter'] leading-5">
+                Group to adjust
+              </div>
+            </div>
+            <Select value={selectedGroup} onValueChange={setSelectedGroup}>
+              <SelectTrigger className="self-stretch h-10 px-3 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-primary/40">
+                <SelectValue placeholder="Select..." />
+              </SelectTrigger>
+              <SelectContent>
+                {groups.map((group) => (
+                  <SelectItem
+                    key={group.groupId}
+                    value={group.groupId.toString()}
+                  >
+                    {group.groupName}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Override Type */}
+          <div className="w-60 flex flex-col justify-start items-start gap-1">
+            <div className="inline-flex justify-start items-center gap-2">
+              <div className="text-center justify-center text-primary text-sm font-medium font-['Inter'] leading-5">
+                Override Type
+              </div>
+            </div>
+            <Select value={overrideType} onValueChange={setOverrideType}>
+              <SelectTrigger className="self-stretch h-10 px-3 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-primary/40">
+                <SelectValue placeholder="Select..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="increase">Increase</SelectItem>
+                <SelectItem value="decrease">Decrease</SelectItem>
+                <SelectItem value="set">Set</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* New Score - smaller width to fit all three */}
+          <div className="w-40 flex flex-col justify-start items-start gap-1">
+            <div className="inline-flex justify-start items-center gap-2">
+              <div className="text-center justify-center text-primary text-sm font-medium font-['Inter'] leading-5">
+                New Score (max 15)
+              </div>
+            </div>
+            <Input
+              type="number"
+              min="0"
+              max="15"
+              value={newScore}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (
+                  value === "" ||
+                  (!isNaN(Number(value)) &&
+                    Number(value) >= 0 &&
+                    Number(value) <= 15)
+                ) {
+                  setNewScore(value);
+                  setError(null);
+                }
+              }}
+              placeholder="Enter score"
+              className="self-stretch h-10 px-3 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-primary/40"
+              disabled={isSaving}
+            />
+          </div>
+        </div>
+
+        {/* Reason for Override */}
+        <div className="self-stretch flex flex-col justify-start items-start gap-1.5">
+          <div className="self-stretch flex flex-col justify-start items-start gap-2">
+            <div className="justify-start text-foreground text-sm font-medium font-['Inter'] leading-4">
+              Reason for Override
+            </div>
+            <Textarea
+              value={reason}
+              onChange={(e) => {
+                setReason(e.target.value);
+                setError(null);
+              }}
+              placeholder="Explain why the AI score was adjusted..."
+              className="w-full h-20 px-3 py-2 bg-white rounded-md outline outline-1 outline-offset-[-1px] outline-slate-300 resize-none"
+              maxLength={500}
+              disabled={isSaving}
+            />
+          </div>
+        </div>
+
+        {/* Action buttons */}
+        <div className="self-stretch inline-flex justify-end items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={handleResetForm}
+            disabled={isSaving}
+            className="px-4 py-2 bg-white rounded-md outline outline-1 outline-offset-[-1px] outline-slate-200"
+          >
+            <div className="justify-start text-slate-900 text-sm font-medium font-['Inter'] leading-6">
+              Reset Form
+            </div>
+          </Button>
+          <Button
+            onClick={handleSaveClick}
+            disabled={
+              isSaving ||
+              !selectedGroup ||
+              !overrideType ||
+              !newScore ||
+              isNaN(Number(newScore)) ||
+              Number(newScore) < 0 ||
+              Number(newScore) > 15
+            }
+            className="px-4 py-2 bg-slate-900 rounded-md flex justify-center items-center gap-2"
+          >
+            {isSaving ? (
+              <>
+                <LoadingSpinner size="sm" />
+                <div className="justify-start text-white text-sm font-medium font-['Inter'] leading-6">
+                  Saving...
+                </div>
+              </>
+            ) : (
+              <div className="justify-start text-white text-sm font-medium font-['Inter'] leading-6">
+                Save Override
+              </div>
+            )}
+          </Button>
+        </div>
+      </div>
+
+      {/* Confirmation Dialog */}
+      <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirm Score Override</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to override the score? This will adjust the
+              final score based on your group selection. This change will be
+              visible to all roles after the page reloads.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <div className="p-3 rounded-md bg-muted border border-border">
+              <div className="text-sm text-foreground space-y-2">
+                <div>
+                  <span className="font-semibold">Group:</span>{" "}
+                  {groups.find((g) => g.groupId.toString() === selectedGroup)
+                    ?.groupName || "N/A"}
+                </div>
+                <div>
+                  <span className="font-semibold">Override Type:</span>{" "}
+                  {overrideType}
+                </div>
+                <div>
+                  <span className="font-semibold">New Score:</span> {newScore}
+                </div>
+                <div>
+                  <span className="font-semibold">AI Score:</span> {aiScore}
+                </div>
+                <div>
+                  <span className="font-semibold">Calculated Final Score:</span>{" "}
+                  {calculateFinalScore()}
+                </div>
+                {reason && (
+                  <div>
+                    <span className="font-semibold">Reason:</span>
+                    <p className="mt-1 whitespace-pre-wrap">{reason}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowConfirmDialog(false)}
+              disabled={isSaving}
+            >
+              Cancel
+            </Button>
+            <Button onClick={handleConfirmSave} disabled={isSaving}>
+              {isSaving ? "Saving..." : "Confirm Override"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+function OverridesTab({
+  call,
+  isQC,
+  isReadOnly,
+  aiScore,
+  finalScore,
+  onFeedbackSaved,
+  onScoreOverrideSaved,
+}: {
+  call: Call;
+  isQC: boolean;
+  isReadOnly: boolean;
+  aiScore: number;
+  finalScore: number;
   onFeedbackSaved: (updatedCall: Call) => void;
+  onScoreOverrideSaved: (updatedCall: Call) => void;
 }) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 w-full">
-      {/* Left Column */}
+      {/* Left Column - Score Override */}
       <div className="flex flex-col gap-5 w-full">
-        {/* AI vs Human Scoring Section */}
-        <div className="p-6 rounded-lg border border-primary/30 bg-card">
-          <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px] mb-4">
-            Overrides
-          </h2>
-          <p className="text-muted-foreground">
-            No overrides applied to this call.
-          </p>
-        </div>
+        <ScoreOverrideEditor
+          call={call}
+          isQC={isQC}
+          isReadOnly={isReadOnly}
+          aiScore={aiScore}
+          finalScore={finalScore}
+          onScoreOverrideSaved={onScoreOverrideSaved}
+        />
       </div>
 
       {/* Right Column - Feedback & Coaching */}
@@ -1616,38 +2111,6 @@ function SentimentLegend({ color, label }: { color: string; label: string }) {
         style={{ borderColor: actualColor }}
       ></div>
       <span className="text-xs text-muted-foreground">{label}</span>
-    </div>
-  );
-}
-
-function StatusChip({
-  status,
-}: {
-  status: "queued" | "processing" | "done" | "failed";
-}) {
-  const statusConfig = {
-    queued: {
-      label: "Queued",
-      color: "bg-gray-500",
-      textColor: "text-white",
-    },
-    processing: {
-      label: "Processing",
-      color: "bg-blue-500",
-      textColor: "text-white",
-    },
-    done: { label: "Done", color: "bg-green-500", textColor: "text-white" },
-    failed: { label: "Failed", color: "bg-red-500", textColor: "text-white" },
-  };
-
-  const config = statusConfig[status] || statusConfig.queued;
-
-  return (
-    <div
-      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border ${config.color} ${config.textColor} border-current`}
-    >
-      <div className={`w-2 h-2 rounded-full ${config.color}`}></div>
-      <span className="text-sm font-medium">{config.label}</span>
     </div>
   );
 }

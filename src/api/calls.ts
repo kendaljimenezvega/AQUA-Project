@@ -234,11 +234,31 @@ export interface QCFeedbackResult {
 }
 
 /**
+ * Score Override Result type (matches BFF response)
+ */
+export interface ScoreOverrideResult {
+  callId: string;
+  aiScore: number;
+  finalScore: number;
+  isOverridden: boolean;
+  overriddenAt: string;
+  overriddenBy: string;
+}
+
+/**
  * BFF response wrapper for QC feedback
  */
 interface QCFeedbackResponse {
   success: boolean;
   data: QCFeedbackResult;
+}
+
+/**
+ * BFF response wrapper for score override
+ */
+interface ScoreOverrideResponse {
+  success: boolean;
+  data: ScoreOverrideResult;
 }
 
 /**
@@ -267,6 +287,49 @@ export async function saveQCFeedback(
     const response = await apiClient.post<QCFeedbackResponse>(
       `${endpoints.calls()}/${callId}/feedback`,
       { summary: summary.trim() }
+    );
+
+    // Extract data from BFF response wrapper
+    return response.data.data;
+  } catch (error) {
+    // Use handleApiError to convert to ApiError format
+    throw handleApiError(error);
+  }
+}
+
+/**
+ * Override AI score with final score
+ * Only Quality Control role can override scores
+ *
+ * @param callId - The call ID to override score for
+ * @param finalScore - Final score to set (0-100)
+ * @param reason - Optional reason for override (max 500 characters)
+ * @returns Promise resolving to ScoreOverrideResult with override details
+ * @throws ApiError if the call is not found, user lacks permissions, or save fails
+ */
+export async function overrideScore(
+  callId: string,
+  finalScore: number,
+  reason?: string
+): Promise<ScoreOverrideResult> {
+  // Validate score range client-side (matches BFF validation)
+  if (finalScore < 0 || finalScore > 100) {
+    throw new Error("Score must be between 0 and 100");
+  }
+
+  // Validate reason length if provided
+  if (reason && reason.length > 500) {
+    throw new Error("Reason must be 500 characters or less");
+  }
+
+  try {
+    // Call BFF endpoint - response is wrapped in { success, data }
+    const response = await apiClient.put<ScoreOverrideResponse>(
+      `${endpoints.calls()}/${callId}/score`,
+      {
+        finalScore,
+        reason: reason?.trim() || undefined,
+      }
     );
 
     // Extract data from BFF response wrapper

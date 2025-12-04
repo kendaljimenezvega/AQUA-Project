@@ -6,11 +6,13 @@ import { Pagination } from "@/components/call-library/pagination";
 import { UploadModal } from "@/components/upload/UploadModal";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { useCalls } from "../hooks/useCalls";
+import { useCallStore } from "@/store/useCallStore";
 import { ingestAudio } from "@/api/audio";
 
 export function CallLibrary() {
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
-  const { calls, loading, error, meta } = useCalls();
+  const { calls, loading, error, meta, refetch } = useCalls();
+  const { qcChangeTimestamp } = useCallStore();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const handleUploadClick = () => {
@@ -89,6 +91,13 @@ export function CallLibrary() {
       }
     }
   }, [loading, calls.length]);
+
+  // Auto-refresh calls list when QC changes occur (US6 requirement)
+  useEffect(() => {
+    if (qcChangeTimestamp !== null) {
+      refetch();
+    }
+  }, [qcChangeTimestamp, refetch]);
 
   return (
     <div

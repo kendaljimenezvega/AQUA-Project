@@ -1,5 +1,6 @@
 import { useEffect, useCallback } from "react";
 import { useCallStore } from "@/store/useCallStore";
+import { useProfileStore } from "@/store/profileStore";
 import { handleApiError, apiClient } from "@/api/client";
 import { mapCallListItemToCallRecord } from "@/lib/call-mappers";
 import type { CallRecord } from "@/lib/call-mappers";
@@ -19,6 +20,7 @@ export function useCalls() {
     setLoading,
     setError,
   } = useCallStore();
+  const { selectedProfile } = useProfileStore();
 
   const fetchCalls = useCallback(async () => {
     setLoading(true);
@@ -107,6 +109,14 @@ export function useCalls() {
   useEffect(() => {
     fetchCalls();
   }, [fetchCalls]);
+
+  // Auto-refresh when role/profile changes (US6 requirement)
+  useEffect(() => {
+    if (selectedProfile) {
+      fetchCalls();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedProfile?.id]);
 
   return {
     calls: calls as unknown as CallRecord[], // Cast for type compatibility
