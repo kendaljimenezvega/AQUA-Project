@@ -1,12 +1,12 @@
-import { API_ENDPOINTS } from '@/constants/api'
-import { getApiBaseUrl } from '@/lib/api-helpers'
+import { API_ENDPOINTS } from "@/constants/api";
+import { getApiBaseUrl } from "@/lib/api-helpers";
 
 /**
  * Get full endpoint URL
  */
 export function getEndpoint(path: string): string {
-  const baseUrl = getApiBaseUrl()
-  return `${baseUrl}${path}`
+  const baseUrl = getApiBaseUrl();
+  return `${baseUrl}${path}`;
 }
 
 /**
@@ -28,8 +28,11 @@ export const endpoints = {
 
   // BFF upload endpoints
   uploads: () => getEndpoint(API_ENDPOINTS.UPLOADS),
+  // BFF statistics endpoints
+  statistics: () => getEndpoint(API_ENDPOINTS.STATISTICS),
+  statisticsDrillthrough: () =>
+    getEndpoint(API_ENDPOINTS.STATISTICS_DRILLTHROUGH),
   // .NET API endpoints (legacy)
   ingestAudio: () => getEndpoint(API_ENDPOINTS.INGEST_AUDIO),
   audios: () => getEndpoint(API_ENDPOINTS.AUDIOS),
-} as const
-
+} as const;

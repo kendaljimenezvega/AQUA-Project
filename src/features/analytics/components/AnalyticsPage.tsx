@@ -2,14 +2,63 @@ import { AnalyticsHeader } from '@/components/analytics/analytics-header'
 import { SummaryKPIs } from '@/components/analytics/summary-kpis'
 import { QACategoriesPerformance } from '@/components/analytics/qa-categories-performance'
 import { AIHumanAlignment } from '@/components/analytics/ai-human-alignment'
+import { useStatistics } from '../hooks/useStatistics'
+import { LoadingSpinner } from '@/components/common/LoadingSpinner'
+import { EmptyState } from '@/components/common/EmptyState'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 
 export function AnalyticsPage() {
+  const { statistics, loading, error, refetch } = useStatistics()
+
+  // Loading state
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <LoadingSpinner size="lg" />
+      </div>
+    )
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <AnalyticsHeader />
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex flex-col items-center justify-center py-8 text-center">
+              <p className="text-destructive mb-4">{error}</p>
+              <Button onClick={refetch} variant="outline">
+                Retry
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  // Empty state - when no data matches filters
+  if (!statistics || statistics.data.totalCalls === 0) {
+    return (
+      <div className="space-y-6">
+        <AnalyticsHeader />
+        <EmptyState
+          title="No statistics available"
+          description="No call data matches the current filters. Try adjusting your date range or filter criteria."
+        />
+      </div>
+    )
+  }
+
+  // Success state - render statistics
   return (
     <div className="space-y-6">
       <AnalyticsHeader />
-      <SummaryKPIs />
-      <QACategoriesPerformance />
-      <AIHumanAlignment />
+      <SummaryKPIs statistics={statistics} />
+      <QACategoriesPerformance statistics={statistics} />
+      <AIHumanAlignment statistics={statistics} />
     </div>
   )
 }

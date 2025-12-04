@@ -5,6 +5,11 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
+import type { StatisticsResponse } from "@/types/statistics";
+
+interface AIHumanAlignmentProps {
+  statistics?: StatisticsResponse | null;
+}
 
 const alignmentData = [
   { month: "Jan", alignment: 85 },
@@ -22,7 +27,9 @@ const overridesData = [
   { reviewer: "System", type: "Auto Correction", count: 4 },
 ];
 
-export function AIHumanAlignment() {
+export function AIHumanAlignment({
+  statistics: _statistics,
+}: AIHumanAlignmentProps = {}) {
   return (
     <div className="bg-background border border-input rounded-lg p-6">
       <div className="space-y-3">
