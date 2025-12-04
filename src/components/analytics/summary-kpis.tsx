@@ -55,14 +55,8 @@ export function SummaryKPIs({ statistics }: SummaryKPIsProps = {}) {
             />
             <KPICard
               label="Sentiment"
-              value={
-                statistics
-                  ? `${Math.round(
-                      statistics.data.flaggedCalls.byLevel.low.percentage
-                    )}%`
-                  : "67%"
-              }
-              suffix="Positive"
+              value={statistics ? "N/A" : "67%"}
+              suffix={statistics ? undefined : "Positive"}
             />
           </div>
 

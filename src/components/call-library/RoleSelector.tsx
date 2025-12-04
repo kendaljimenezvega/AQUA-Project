@@ -1,39 +1,39 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useProfileStore } from '@/store/profileStore'
-import { PROFILES } from '@/features/intro/constants/profiles'
-import { ROUTES } from '@/constants/routes'
-import { Button } from '@/components/ui/button'
-import { ChevronDown } from 'lucide-react'
-import { cn } from '@/lib/utils'
-import type { ProfileOption } from '@/features/intro/types'
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useProfileStore } from "@/store/profileStore";
+import { PROFILES } from "@/features/intro/constants/profiles";
+import { ROUTES } from "@/constants/routes";
+import { Button } from "@/components/ui/button";
+import { ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { ProfileOption } from "@/features/intro/types";
 
 const colorClasses = {
-  blue: 'bg-blue-500',
-  yellow: 'bg-yellow-400',
-  green: 'bg-green-500',
-  red: 'bg-red-500',
-  grey: 'bg-gray-500',
-}
+  blue: "bg-blue-500",
+  yellow: "bg-yellow-400",
+  green: "bg-green-500",
+  red: "bg-red-500",
+  grey: "bg-gray-500",
+};
 
 export function RoleSelector() {
-  const { selectedProfile, setSelectedProfile } = useProfileStore()
-  const navigate = useNavigate()
-  const [isOpen, setIsOpen] = useState(false)
+  const { selectedProfile, setSelectedProfile } = useProfileStore();
+  const navigate = useNavigate();
+  const [isOpen, setIsOpen] = useState(false);
 
   const handleProfileSelect = (profile: ProfileOption) => {
-    setSelectedProfile(profile)
-    setIsOpen(false)
-    // Optionally navigate to intro to show the selection, or stay on current page
-    // navigate(ROUTES.INTRO)
-  }
+    setSelectedProfile(profile);
+    setIsOpen(false);
+    // Navigate to the new role's default entry point as per PRD FR1
+    navigate(profile.defaultRoute);
+  };
 
   const handleChangeRole = () => {
-    navigate(ROUTES.INTRO)
-  }
+    navigate(ROUTES.ROLE_PICKER);
+  };
 
   if (!selectedProfile) {
-    return null
+    return null;
   }
 
   return (
@@ -45,7 +45,7 @@ export function RoleSelector() {
       >
         <div
           className={cn(
-            'w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-semibold',
+            "w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-semibold",
             colorClasses[selectedProfile.color]
           )}
         >
@@ -72,14 +72,16 @@ export function RoleSelector() {
                 <div className="flex items-center gap-3">
                   <div
                     className={cn(
-                      'w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-semibold',
+                      "w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-semibold",
                       colorClasses[selectedProfile.color]
                     )}
                   >
                     {selectedProfile.initials}
                   </div>
                   <div className="flex-1">
-                    <div className="text-sm font-medium">{selectedProfile.label}</div>
+                    <div className="text-sm font-medium">
+                      {selectedProfile.label}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -87,23 +89,25 @@ export function RoleSelector() {
                 Switch Role
               </div>
               <div className="space-y-1">
-                {PROFILES.filter(p => p.id !== selectedProfile.id).map((profile) => (
-                  <button
-                    key={profile.id}
-                    onClick={() => handleProfileSelect(profile)}
-                    className="w-full flex items-center gap-3 px-3 py-2 rounded-md hover:bg-accent transition-colors text-left"
-                  >
-                    <div
-                      className={cn(
-                        'w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-semibold',
-                        colorClasses[profile.color]
-                      )}
+                {PROFILES.filter((p) => p.id !== selectedProfile.id).map(
+                  (profile) => (
+                    <button
+                      key={profile.id}
+                      onClick={() => handleProfileSelect(profile)}
+                      className="w-full flex items-center gap-3 px-3 py-2 rounded-md hover:bg-accent transition-colors text-left"
                     >
-                      {profile.initials}
-                    </div>
-                    <span className="text-sm">{profile.label}</span>
-                  </button>
-                ))}
+                      <div
+                        className={cn(
+                          "w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-semibold",
+                          colorClasses[profile.color]
+                        )}
+                      >
+                        {profile.initials}
+                      </div>
+                      <span className="text-sm">{profile.label}</span>
+                    </button>
+                  )
+                )}
               </div>
               <div className="mt-2 pt-2 border-t">
                 <Button
@@ -120,10 +124,5 @@ export function RoleSelector() {
         </>
       )}
     </div>
-  )
+  );
 }
-
-
-
-
-

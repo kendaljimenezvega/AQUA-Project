@@ -16,7 +16,12 @@ export function CallList() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
+      <div
+        aria-live="polite"
+        aria-busy="true"
+        aria-label="Loading calls"
+        className="flex items-center justify-center min-h-[400px]"
+      >
         <LoadingSpinner size="lg" />
       </div>
     );
@@ -35,7 +40,14 @@ export function CallList() {
           <Card>
             <CardContent className="pt-6">
               <div className="text-center">
-                <p className="text-destructive mb-4">{error}</p>
+                <div
+                  role="alert"
+                  aria-live="assertive"
+                  aria-atomic="true"
+                  className="text-destructive mb-4"
+                >
+                  {error}
+                </div>
                 <Button onClick={() => refetch()}>Retry</Button>
               </div>
             </CardContent>

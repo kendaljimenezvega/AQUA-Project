@@ -150,7 +150,12 @@ export function CallLibrary() {
       <FiltersBar />
 
       {error && (
-        <div className="self-stretch p-4 bg-destructive/10 border border-destructive/20 rounded-md">
+        <div
+          role="alert"
+          aria-live="assertive"
+          aria-atomic="true"
+          className="self-stretch p-4 bg-destructive/10 border border-destructive/20 rounded-md"
+        >
           <div className="flex items-center justify-between gap-4">
             <p className="text-destructive text-sm flex-1">{error}</p>
             <Button
@@ -166,7 +171,12 @@ export function CallLibrary() {
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center min-h-[400px] w-full">
+        <div
+          aria-live="polite"
+          aria-busy="true"
+          aria-label="Loading calls"
+          className="flex items-center justify-center min-h-[400px] w-full"
+        >
           <LoadingSpinner size="lg" />
         </div>
       ) : calls.length === 0 && !error ? (
@@ -183,7 +193,8 @@ export function CallLibrary() {
         <>
           <div className="self-stretch text-muted-foreground font-inter text-sm font-normal leading-5">
             Showing {meta?.count ?? calls.length}{" "}
-            {meta?.count === 1 || (meta?.count === undefined && calls.length === 1)
+            {meta?.count === 1 ||
+            (meta?.count === undefined && calls.length === 1)
               ? "record"
               : "records"}
           </div>

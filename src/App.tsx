@@ -73,7 +73,7 @@ function ProtectedLayout() {
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
 
   if (!selectedProfile) {
-    return <Navigate to={ROUTES.INTRO} replace />;
+    return <Navigate to={ROUTES.ROLE_PICKER} replace />;
   }
 
   return <MainLayout />;
@@ -83,7 +83,7 @@ function ProtectedCallLibraryLayout() {
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
 
   if (!selectedProfile) {
-    return <Navigate to={ROUTES.INTRO} replace />;
+    return <Navigate to={ROUTES.ROLE_PICKER} replace />;
   }
 
   return <CallLibraryLayout />;
@@ -102,8 +102,7 @@ function App() {
       <BrowserRouter>
         <Suspense fallback={<RouteLoader />}>
           <Routes>
-            <Route path={ROUTES.INTRO} element={<Intro />} />
-            <Route path="/" element={<Navigate to={ROUTES.CALLS} replace />} />
+            <Route path={ROUTES.ROLE_PICKER} element={<Intro />} />
             <Route element={<ProtectedLayout />}>
               <Route path="agents" element={<AgentList />} />
               <Route path="companies" element={<CompanyList />} />

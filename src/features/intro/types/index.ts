@@ -6,5 +6,6 @@ export interface ProfileOption {
   label: string
   initials: string
   color: 'blue' | 'yellow' | 'green' | 'red' | 'grey'
+  defaultRoute: string
 }
 
