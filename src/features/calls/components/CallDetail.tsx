@@ -183,20 +183,20 @@ function CallDetailContent({
 
       {/* Page Title */}
       <div className="flex items-start gap-2.5 w-full flex-wrap">
-        <h1 className="text-3xl font-semibold leading-9 text-slate-900">
+        <h1 className="text-3xl font-semibold leading-9 text-foreground">
           Call ID: {call.callId || call.id}
         </h1>
       </div>
 
       {/* Subtitle */}
-      <p className="text-base text-primary leading-7 w-full">
-        <span className="text-primary text-base font-normal">
+      <div className="self-stretch justify-start">
+        <span className="text-primary text-base font-normal font-['Inter'] leading-7">
           AI Analysis Completed | Reviewed by QC_Maria | {date} |{" "}
         </span>
-        <span className="text-primary text-base font-normal">
+        <span className="text-primary text-base font-normal font-['Inter'] leading-7">
           Powered by AQUA AI Scoring Engine — Results may require human review.
         </span>
-      </p>
+      </div>
 
       {/* Top Cards Section */}
       <div className="flex gap-5 flex-wrap lg:flex-nowrap w-full">
@@ -229,19 +229,58 @@ function CallDetailContent({
         </div>
 
         {/* Scores Card */}
-        <div className="flex-1 flex items-center gap-4 p-6 bg-white rounded-md shadow-[0px_4px_6px_0px_rgba(0,0,0,0.09)] outline outline-1 outline-offset-[-1px] outline-slate-200">
+        <div className="flex-1 flex items-center gap-4 p-6 bg-card rounded-md shadow-[0px_4px_6px_0px_rgba(0,0,0,0.09)] outline outline-1 outline-offset-[-1px] outline-border">
           <div className="flex-1 flex justify-start items-start gap-4">
             <div className="flex-1 inline-flex flex-col justify-center items-center">
               <div className="size-6 relative overflow-hidden mb-2">
                 {flagStatus === "Good" ? (
-                  <svg viewBox="0 0 20 20" fill="none" className="w-6 h-6">
-                    <path
-                      d="M17 0C18.6569 0 20 1.34315 20 3V17C20 18.6569 18.6569 20 17 20H3C1.34315 20 0 18.6569 0 17V3C0 1.34315 1.34315 0 3 0H17ZM3 2C2.44772 2 2 2.44772 2 3V17C2 17.5523 2.44772 18 3 18H17C17.5523 18 18 17.5523 18 17V3C18 2.44772 17.5523 2 17 2H3ZM12.293 7.29297C12.6835 6.90248 13.3165 6.90246 13.707 7.29297C14.0975 7.68348 14.0975 8.31652 13.707 8.70703L9.70703 12.707C9.31652 13.0975 8.6835 13.0975 8.29297 12.707L6.29297 10.707C5.90244 10.3165 5.90244 9.68349 6.29297 9.29297C6.6835 8.90248 7.31652 8.90246 7.70703 9.29297L9 10.5859L12.293 7.29297Z"
-                      fill="#009951"
-                    />
-                  </svg>
+                  <div className="w-6 h-6 relative">
+                    <svg
+                      className="absolute left-0.5 top-0.5"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        d="M17 0C18.6569 0 20 1.34315 20 3V17C20 18.6569 18.6569 20 17 20H3C1.34315 20 0 18.6569 0 17V3C0 1.34315 1.34315 0 3 0H17ZM3 2C2.44772 2 2 2.44772 2 3V17C2 17.5523 2.44772 18 3 18H17C17.5523 18 18 17.5523 18 17V3C18 2.44772 17.5523 2 17 2H3ZM12.293 7.29297C12.6835 6.90248 13.3165 6.90246 13.707 7.29297C14.0975 7.68348 14.0975 8.31652 13.707 8.70703L9.70703 12.707C9.31652 13.0975 8.6835 13.0975 8.29297 12.707L6.29297 10.707C5.90244 10.3165 5.90244 9.68349 6.29297 9.29297C6.6835 8.90248 7.31652 8.90246 7.70703 9.29297L9 10.5859L12.293 7.29297Z"
+                        fill="#009951"
+                      />
+                    </svg>
+                  </div>
+                ) : flagStatus === "Warning" ? (
+                  <div className="w-6 h-6 relative">
+                    <svg
+                      className="absolute left-0.5 top-0.5"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        d="M17 0C18.6569 0 20 1.34315 20 3V17C20 18.6569 18.6569 20 17 20H3C1.34315 20 0 18.6569 0 17V3C0 1.34315 1.34315 0 3 0H17ZM3 2C2.44772 2 2 2.44772 2 3V17C2 17.5523 2.44772 18 3 18H17C17.5523 18 18 17.5523 18 17V3C18 2.44772 17.5523 2 17 2H3ZM10.0098 13C10.5621 13 11.0098 13.4477 11.0098 14C11.0098 14.5523 10.5621 15 10.0098 15H10C9.44771 15 9 14.5523 9 14C9 13.4477 9.44771 13 10 13H10.0098ZM10 5C10.5523 5 11 5.44772 11 6V10C11 10.5523 10.5523 11 10 11C9.44771 11 9 10.5523 9 10V6C9 5.44772 9.44771 5 10 5Z"
+                        fill="#FC8600"
+                      />
+                    </svg>
+                  </div>
                 ) : (
-                  <div className="w-6 h-6 rounded bg-amber-400"></div>
+                  <div className="w-6 h-6 relative">
+                    <svg
+                      className="absolute left-0.5 top-0.5"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        d="M17 0C18.6569 0 20 1.34315 20 3V17C20 18.6569 18.6569 20 17 20H3C1.34315 20 0 18.6569 0 17V3C0 1.34315 1.34315 0 3 0H17ZM3 2C2.44772 2 2 2.44772 2 3V17C2 17.5523 2.44772 18 3 18H17C17.5523 18 18 17.5523 18 17V3C18 2.44772 17.5523 2 17 2H3ZM14 9C14.5523 9 15 9.44771 15 10C15 10.5523 14.5523 11 14 11H6C5.44772 11 5 10.5523 5 10C5 9.44771 5.44772 9 6 9H14Z"
+                        fill="#EC221F"
+                      />
+                    </svg>
+                  </div>
                 )}
               </div>
               <div className="self-stretch text-center justify-start text-primary text-sm font-normal leading-5">
@@ -250,10 +289,10 @@ function CallDetailContent({
             </div>
             <div className="flex-1 inline-flex flex-col justify-center items-center">
               <div className="self-stretch h-6 text-center justify-start">
-                <span className="text-slate-900 text-xl font-semibold leading-7">
+                <span className="text-foreground text-xl font-semibold leading-7">
                   {aiScore}{" "}
                 </span>
-                <span className="text-slate-900 text-xl font-normal leading-7">
+                <span className="text-foreground text-xl font-normal leading-7">
                   ({confidence.toFixed(2)})
                 </span>
               </div>
@@ -263,7 +302,7 @@ function CallDetailContent({
             </div>
             {isOverridden && (
               <div className="flex-1 inline-flex flex-col justify-center items-center">
-                <div className="self-stretch h-6 text-center justify-start text-slate-900 text-xl font-semibold leading-7">
+                <div className="self-stretch h-6 text-center justify-start text-foreground text-xl font-semibold leading-7">
                   QC_Maria
                 </div>
                 <div className="self-stretch text-center justify-start text-primary text-sm font-normal leading-5">
@@ -289,11 +328,11 @@ function CallDetailContent({
                   </div>
                 )}
                 <div className="text-center justify-start">
-                  <span className="text-slate-900 text-xl font-semibold leading-7">
+                  <span className="text-foreground text-xl font-semibold leading-7">
                     {finalScore}{" "}
                   </span>
                   {isOverridden && (
-                    <span className="text-slate-900 text-xl font-normal leading-7">
+                    <span className="text-foreground text-xl font-normal leading-7">
                       ({finalScore > aiScore ? "+" : ""}
                       {finalScore - aiScore})
                     </span>
@@ -309,32 +348,74 @@ function CallDetailContent({
       </div>
 
       {/* Tabs */}
-      <div className="p-[5px] bg-slate-100 rounded-md inline-flex justify-start items-start">
+      <div
+        role="tablist"
+        aria-label="Call detail sections"
+        className="p-[5px] bg-muted rounded-md inline-flex justify-start items-start"
+      >
         <div
+          role="tab"
+          tabIndex={activeTab === "summary" ? 0 : -1}
+          aria-selected={activeTab === "summary"}
+          aria-controls="summary-tabpanel"
+          id="summary-tab"
           onClick={() => setActiveTab("summary")}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setActiveTab("summary");
+            } else if (e.key === "ArrowRight") {
+              e.preventDefault();
+              setActiveTab("transcript");
+            } else if (e.key === "ArrowLeft" && !isReadOnly) {
+              e.preventDefault();
+              setActiveTab("overrides");
+            }
+          }}
           data-state={activeTab === "summary" ? "selected" : "unselected"}
-          className={`px-3 py-1.5 rounded-[3px] flex justify-start items-start gap-2.5 cursor-pointer ${
-            activeTab === "summary" ? "bg-white" : ""
+          className={`px-3 py-1.5 rounded-[3px] flex justify-start items-start gap-2.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+            activeTab === "summary" ? "bg-card" : ""
           }`}
         >
           <div
             className={`text-sm font-medium font-['Inter'] leading-5 ${
-              activeTab === "summary" ? "text-slate-900" : "text-slate-700"
+              activeTab === "summary"
+                ? "text-foreground"
+                : "text-muted-foreground"
             }`}
           >
             Summary
           </div>
         </div>
         <div
+          role="tab"
+          tabIndex={activeTab === "transcript" ? 0 : -1}
+          aria-selected={activeTab === "transcript"}
+          aria-controls="transcript-tabpanel"
+          id="transcript-tab"
           onClick={() => setActiveTab("transcript")}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setActiveTab("transcript");
+            } else if (e.key === "ArrowRight" && !isReadOnly) {
+              e.preventDefault();
+              setActiveTab("overrides");
+            } else if (e.key === "ArrowLeft") {
+              e.preventDefault();
+              setActiveTab("summary");
+            }
+          }}
           data-state={activeTab === "transcript" ? "selected" : "unselected"}
-          className={`px-3 py-1.5 rounded-[3px] flex justify-start items-start gap-2.5 cursor-pointer ${
-            activeTab === "transcript" ? "bg-white" : ""
+          className={`px-3 py-1.5 rounded-[3px] flex justify-start items-start gap-2.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+            activeTab === "transcript" ? "bg-card" : ""
           }`}
         >
           <div
             className={`text-sm font-medium font-['Inter'] leading-5 ${
-              activeTab === "transcript" ? "text-slate-900" : "text-slate-700"
+              activeTab === "transcript"
+                ? "text-foreground"
+                : "text-muted-foreground"
             }`}
           >
             Transcript
@@ -342,15 +423,34 @@ function CallDetailContent({
         </div>
         {!isReadOnly && (
           <div
+            role="tab"
+            tabIndex={activeTab === "overrides" ? 0 : -1}
+            aria-selected={activeTab === "overrides"}
+            aria-controls="overrides-tabpanel"
+            id="overrides-tab"
             onClick={() => setActiveTab("overrides")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setActiveTab("overrides");
+              } else if (e.key === "ArrowRight") {
+                e.preventDefault();
+                setActiveTab("summary");
+              } else if (e.key === "ArrowLeft") {
+                e.preventDefault();
+                setActiveTab("transcript");
+              }
+            }}
             data-state={activeTab === "overrides" ? "selected" : "unselected"}
-            className={`px-3 py-1.5 rounded-[3px] flex justify-start items-start gap-2.5 cursor-pointer ${
-              activeTab === "overrides" ? "bg-white" : ""
+            className={`px-3 py-1.5 rounded-[3px] flex justify-start items-start gap-2.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+              activeTab === "overrides" ? "bg-card" : ""
             }`}
           >
             <div
               className={`text-sm font-medium font-['Inter'] leading-5 ${
-                activeTab === "overrides" ? "text-slate-900" : "text-slate-700"
+                activeTab === "overrides"
+                  ? "text-foreground"
+                  : "text-muted-foreground"
               }`}
             >
               Overrides
@@ -1151,36 +1251,76 @@ function TranscriptTab({
       <div className="flex flex-col gap-5 w-full">
         <div className="p-6 rounded-lg border border-primary/30 bg-card flex flex-col gap-4 w-full">
           {/* Tabs */}
-          <div className="p-[5px] bg-slate-100 rounded-md inline-flex justify-start items-start w-fit mb-4">
+          <div
+            role="tablist"
+            aria-label="Transcript view options"
+            className="p-[5px] bg-muted rounded-md inline-flex justify-start items-start w-fit mb-4"
+          >
             <div
+              role="tab"
+              tabIndex={transcriptTab === "diarized" ? 0 : -1}
+              aria-selected={transcriptTab === "diarized"}
+              aria-controls="diarized-transcript-panel"
+              id="diarized-transcript-tab"
               onClick={() => setTranscriptTab("diarized")}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setTranscriptTab("diarized");
+                } else if (e.key === "ArrowRight") {
+                  e.preventDefault();
+                  setTranscriptTab("raw");
+                } else if (e.key === "ArrowLeft") {
+                  e.preventDefault();
+                  setTranscriptTab("raw");
+                }
+              }}
               data-state={
                 transcriptTab === "diarized" ? "selected" : "unselected"
               }
-              className={`px-3 py-1.5 rounded-[3px] flex justify-start items-start gap-2.5 cursor-pointer ${
-                transcriptTab === "diarized" ? "bg-white" : ""
+              className={`px-3 py-1.5 rounded-[3px] flex justify-start items-start gap-2.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                transcriptTab === "diarized" ? "bg-card" : ""
               }`}
             >
               <div
                 className={`text-sm font-medium font-['Inter'] leading-5 ${
                   transcriptTab === "diarized"
-                    ? "text-slate-900"
-                    : "text-slate-700"
+                    ? "text-foreground"
+                    : "text-muted-foreground"
                 }`}
               >
                 Diarized
               </div>
             </div>
             <div
+              role="tab"
+              tabIndex={transcriptTab === "raw" ? 0 : -1}
+              aria-selected={transcriptTab === "raw"}
+              aria-controls="raw-transcript-panel"
+              id="raw-transcript-tab"
               onClick={() => setTranscriptTab("raw")}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setTranscriptTab("raw");
+                } else if (e.key === "ArrowRight") {
+                  e.preventDefault();
+                  setTranscriptTab("diarized");
+                } else if (e.key === "ArrowLeft") {
+                  e.preventDefault();
+                  setTranscriptTab("diarized");
+                }
+              }}
               data-state={transcriptTab === "raw" ? "selected" : "unselected"}
-              className={`px-3 py-1.5 rounded-[3px] flex justify-start items-start gap-2.5 cursor-pointer ${
-                transcriptTab === "raw" ? "bg-white" : ""
+              className={`px-3 py-1.5 rounded-[3px] flex justify-start items-start gap-2.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                transcriptTab === "raw" ? "bg-card" : ""
               }`}
             >
               <div
                 className={`text-sm font-medium font-['Inter'] leading-5 ${
-                  transcriptTab === "raw" ? "text-slate-900" : "text-slate-700"
+                  transcriptTab === "raw"
+                    ? "text-foreground"
+                    : "text-muted-foreground"
                 }`}
               >
                 Raw
@@ -1203,18 +1343,18 @@ function TranscriptTab({
                 <Button
                   variant="outline"
                   onClick={handleDownloadJson}
-                  className="px-4 py-2 bg-white rounded-md border border-slate-200"
+                  className="px-4 py-2 bg-card rounded-md border border-border"
                 >
-                  <span className="text-sm font-medium text-slate-900">
+                  <span className="text-sm font-medium text-foreground">
                     Download .json
                   </span>
                 </Button>
                 <Button
                   variant="outline"
                   onClick={handleExportCsv}
-                  className="px-4 py-2 bg-white rounded-md border border-slate-200"
+                  className="px-4 py-2 bg-card rounded-md border border-border"
                 >
-                  <span className="text-sm font-medium text-slate-900">
+                  <span className="text-sm font-medium text-foreground">
                     Export to CSV
                   </span>
                 </Button>
@@ -1224,94 +1364,110 @@ function TranscriptTab({
 
           {/* Content */}
           {transcriptTab === "raw" ? (
-            rawText ? (
-              <div className="p-4 bg-muted rounded-lg">
-                <p className="text-sm whitespace-pre-wrap text-foreground leading-6">
-                  {rawText}
+            <div
+              role="tabpanel"
+              id="raw-transcript-panel"
+              aria-labelledby="raw-transcript-tab"
+              tabIndex={0}
+            >
+              {rawText ? (
+                <div className="p-4 bg-muted rounded-lg">
+                  <p className="text-sm whitespace-pre-wrap text-foreground leading-6">
+                    {rawText}
+                  </p>
+                </div>
+              ) : (
+                <p className="text-muted-foreground">
+                  Raw transcript not available.
                 </p>
-              </div>
-            ) : (
-              <p className="text-muted-foreground">
-                Raw transcript not available.
-              </p>
-            )
-          ) : diarization.length === 0 ? (
-            <p className="text-muted-foreground">
-              Diarized transcript not available.
-            </p>
+              )}
+            </div>
           ) : (
-            <div className="flex flex-col">
-              {/* Table Header */}
-              <div className="flex border-b border-border">
-                <div className="w-16 p-3">
-                  <div className="text-sm font-bold text-muted-foreground line-clamp-1">
-                    Turn
-                  </div>
-                </div>
-                <div className="w-28 p-3">
-                  <div className="text-sm font-bold text-muted-foreground line-clamp-1">
-                    Speaker
-                  </div>
-                </div>
-                <div className="flex-1 p-3">
-                  <div className="text-sm font-bold text-muted-foreground line-clamp-1">
-                    Text
-                  </div>
-                </div>
-                <div className="w-28 p-3">
-                  <div className="text-sm font-bold text-muted-foreground line-clamp-1">
-                    Sentiment
-                  </div>
-                </div>
-              </div>
-
-              {/* Table Rows */}
-              {diarization.map((turn, idx) => {
-                const isEven = idx % 2 === 0;
-                const sentimentType = getSentimentType(
-                  turn.sentiment || "Calm"
-                );
-                const sentimentLabel = getSentimentLabel(
-                  turn.sentiment || "Calm"
-                );
-
-                return (
-                  <div
-                    key={turn.turnIndex ?? idx}
-                    className={`flex border-b border-border ${
-                      isEven ? "bg-primary/10" : ""
-                    }`}
-                  >
-                    {/* Turn Column */}
+            <div
+              role="tabpanel"
+              id="diarized-transcript-panel"
+              aria-labelledby="diarized-transcript-tab"
+              tabIndex={0}
+            >
+              {diarization.length === 0 ? (
+                <p className="text-muted-foreground">
+                  Diarized transcript not available.
+                </p>
+              ) : (
+                <div className="flex flex-col">
+                  {/* Table Header */}
+                  <div className="flex border-b border-border">
                     <div className="w-16 p-3">
-                      <div className="text-sm text-foreground line-clamp-1">
-                        {turn.turnIndex ?? idx}
+                      <div className="text-sm font-bold text-muted-foreground line-clamp-1">
+                        Turn
                       </div>
                     </div>
-                    {/* Speaker Column */}
                     <div className="w-28 p-3">
-                      <div className="text-sm text-foreground line-clamp-1">
-                        {turn.speaker}
+                      <div className="text-sm font-bold text-muted-foreground line-clamp-1">
+                        Speaker
                       </div>
                     </div>
-                    {/* Text Column */}
                     <div className="flex-1 p-3">
-                      <div className="text-sm text-foreground leading-5">
-                        {turn.text}
+                      <div className="text-sm font-bold text-muted-foreground line-clamp-1">
+                        Text
                       </div>
                     </div>
-                    {/* Sentiment Column */}
-                    <div className="w-28 px-3 py-2.5">
-                      <div className="flex items-center gap-1.5">
-                        <SentimentIcon type={sentimentType} />
-                        <span className="text-sm text-foreground line-clamp-1">
-                          {sentimentLabel}
-                        </span>
+                    <div className="w-28 p-3">
+                      <div className="text-sm font-bold text-muted-foreground line-clamp-1">
+                        Sentiment
                       </div>
                     </div>
                   </div>
-                );
-              })}
+
+                  {/* Table Rows */}
+                  {diarization.map((turn, idx) => {
+                    const isEven = idx % 2 === 0;
+                    const sentimentType = getSentimentType(
+                      turn.sentiment || "Calm"
+                    );
+                    const sentimentLabel = getSentimentLabel(
+                      turn.sentiment || "Calm"
+                    );
+
+                    return (
+                      <div
+                        key={turn.turnIndex ?? idx}
+                        className={`flex border-b border-border ${
+                          isEven ? "bg-primary/10" : ""
+                        }`}
+                      >
+                        {/* Turn Column */}
+                        <div className="w-16 p-3">
+                          <div className="text-sm text-foreground line-clamp-1">
+                            {turn.turnIndex ?? idx}
+                          </div>
+                        </div>
+                        {/* Speaker Column */}
+                        <div className="w-28 p-3">
+                          <div className="text-sm text-foreground line-clamp-1">
+                            {turn.speaker}
+                          </div>
+                        </div>
+                        {/* Text Column */}
+                        <div className="flex-1 p-3">
+                          <div className="text-sm text-foreground leading-5">
+                            {turn.text}
+                          </div>
+                        </div>
+                        {/* Sentiment Column */}
+                        <div className="w-28 px-3 py-2.5">
+                          <div className="flex items-center gap-1.5">
+                            <SentimentIcon type={sentimentType} />
+                            <span className="text-sm text-foreground line-clamp-1">
+                              {sentimentLabel}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -2007,7 +2163,7 @@ function ScoreOverrideEditor({
                 setError(null);
               }}
               placeholder="Explain why the AI score was adjusted..."
-              className="w-full h-20 px-3 py-2 bg-white rounded-md outline outline-1 outline-offset-[-1px] outline-slate-300 resize-none"
+              className="w-full h-20 px-3 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-border resize-none"
               maxLength={500}
               disabled={isSaving}
             />
@@ -2020,9 +2176,9 @@ function ScoreOverrideEditor({
             variant="outline"
             onClick={handleResetForm}
             disabled={isSaving}
-            className="px-4 py-2 bg-white rounded-md outline outline-1 outline-offset-[-1px] outline-slate-200"
+            className="px-4 py-2 bg-card rounded-md outline outline-1 outline-offset-[-1px] outline-border"
           >
-            <div className="justify-start text-slate-900 text-sm font-medium font-['Inter'] leading-6">
+            <div className="justify-start text-foreground text-sm font-medium font-['Inter'] leading-6">
               Reset Form
             </div>
           </Button>
@@ -2037,17 +2193,17 @@ function ScoreOverrideEditor({
               Number(newScore) < 0 ||
               Number(newScore) > 15
             }
-            className="px-4 py-2 bg-slate-900 rounded-md flex justify-center items-center gap-2"
+            className="px-4 py-2 bg-primary text-primary-foreground rounded-md flex justify-center items-center gap-2"
           >
             {isSaving ? (
               <>
                 <LoadingSpinner size="sm" />
-                <div className="justify-start text-white text-sm font-medium font-['Inter'] leading-6">
+                <div className="justify-start text-primary-foreground text-sm font-medium font-['Inter'] leading-6">
                   Saving...
                 </div>
               </>
             ) : (
-              <div className="justify-start text-white text-sm font-medium font-['Inter'] leading-6">
+              <div className="justify-start text-primary-foreground text-sm font-medium font-['Inter'] leading-6">
                 Save Override
               </div>
             )}
