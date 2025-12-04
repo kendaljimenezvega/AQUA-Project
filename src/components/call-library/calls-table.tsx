@@ -185,10 +185,20 @@ export function CallsTable() {
               callsData.map((call, idx) => (
                 <TableRow
                   key={call.id}
-                  className={`hover:bg-transparent cursor-pointer ${
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`View details for call ${call.callId || call.id}`}
+                  data-call-row
+                  className={`hover:bg-transparent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                     idx < callsData.length - 1 ? "border-b border-border" : ""
                   }`}
                   onClick={() => handleRowClick(call.callId)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      handleRowClick(call.callId);
+                    }
+                  }}
                 >
                   <TableCell className="py-2 px-3">
                     <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
