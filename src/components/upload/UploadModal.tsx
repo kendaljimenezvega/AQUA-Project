@@ -412,8 +412,8 @@ export function UploadModal({
       }
     }
 
-    setSelectedFiles((prev) =>
-      prev.map((f) =>
+    setSelectedFiles((prev) => {
+      const updated = prev.map((f) =>
         f.id === id
           ? {
               ...f,
@@ -424,8 +424,10 @@ export function UploadModal({
               validation,
             }
           : f
-      )
-    );
+      );
+      selectedFilesRef.current = updated;
+      return updated;
+    });
   };
 
   const handleCancel = () => {
