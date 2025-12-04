@@ -3,8 +3,13 @@ import {
   SentimentIcon,
   sentimentConfig,
 } from "@/components/common/SentimentIcon";
+import type { StatisticsResponse } from "@/types/statistics";
 
 type SentimentType = "Happy" | "Sad" | "Calm" | "Grateful" | "Upset";
+
+interface QACategoriesPerformanceProps {
+  statistics?: StatisticsResponse | null;
+}
 
 const teamPerformanceData = [
   { group: "Opening", ai: 100, weight: "10%", final: 100 },
@@ -76,7 +81,9 @@ const agentPerformanceData: Array<{
   },
 ];
 
-export function QACategoriesPerformance() {
+export function QACategoriesPerformance({
+  statistics: _statistics,
+}: QACategoriesPerformanceProps = {}) {
   return (
     <div className="bg-background border border-input rounded-lg p-6">
       <div className="space-y-3">

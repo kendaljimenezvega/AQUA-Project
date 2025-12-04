@@ -1,6 +1,11 @@
 import { Users } from "lucide-react";
+import type { StatisticsResponse } from "@/types/statistics";
 
-export function SummaryKPIs() {
+interface SummaryKPIsProps {
+  statistics?: StatisticsResponse | null;
+}
+
+export function SummaryKPIs({ statistics }: SummaryKPIsProps = {}) {
   return (
     <div className="bg-background border border-input rounded-lg p-6">
       <div className="space-y-3">
@@ -13,12 +18,52 @@ export function SummaryKPIs() {
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
           <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-4">
-            <KPICard label="QA Score" value="91%" change="+3%" positive />
-            <KPICard label="Resolution" value="92%" change="+1%" positive />
-            <KPICard label="AHT" value="214s" change="(-15s)" neutral />
-            <KPICard label="Overrides" value="27" suffix="Total" />
-            <KPICard label="Confidence" value="0.83" change="+1%" positive />
-            <KPICard label="Sentiment" value="67%" suffix="Positive" />
+            <KPICard
+              label="QA Score"
+              value={
+                statistics
+                  ? `${Math.round(statistics.data.scores.average)}%`
+                  : "91%"
+              }
+              change={statistics ? undefined : "+3%"}
+              positive={statistics ? undefined : true}
+            />
+            <KPICard
+              label="Resolution"
+              value={statistics ? "N/A" : "92%"}
+              change={statistics ? undefined : "+1%"}
+              positive={statistics ? undefined : true}
+            />
+            <KPICard
+              label="AHT"
+              value={statistics ? "N/A" : "214s"}
+              change={statistics ? undefined : "(-15s)"}
+              neutral={statistics ? undefined : true}
+            />
+            <KPICard
+              label="Overrides"
+              value={
+                statistics ? String(statistics.data.flaggedCalls.total) : "27"
+              }
+              suffix="Total"
+            />
+            <KPICard
+              label="Confidence"
+              value={statistics ? "N/A" : "0.83"}
+              change={statistics ? undefined : "+1%"}
+              positive={statistics ? undefined : true}
+            />
+            <KPICard
+              label="Sentiment"
+              value={
+                statistics
+                  ? `${Math.round(
+                      statistics.data.flaggedCalls.byLevel.low.percentage
+                    )}%`
+                  : "67%"
+              }
+              suffix="Positive"
+            />
           </div>
 
           <div className="bg-background border border-input rounded-lg p-4">
