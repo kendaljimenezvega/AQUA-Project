@@ -374,7 +374,11 @@ export function UploadModal({
   };
 
   const handleRemoveFile = (id: string) => {
-    setSelectedFiles((prev) => prev.filter((f) => f.id !== id));
+    setSelectedFiles((prev) => {
+      const updated = prev.filter((f) => f.id !== id);
+      selectedFilesRef.current = updated;
+      return updated;
+    });
     const newFileMetadata = { ...fileMetadata };
     delete newFileMetadata[id];
     setFileMetadata(newFileMetadata);
