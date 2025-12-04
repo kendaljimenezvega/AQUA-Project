@@ -14,7 +14,12 @@ export function AnalyticsPage() {
   // Loading state
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
+      <div
+        aria-live="polite"
+        aria-busy="true"
+        aria-label="Loading statistics"
+        className="flex items-center justify-center min-h-[400px]"
+      >
         <LoadingSpinner size="lg" />
       </div>
     )
@@ -28,7 +33,14 @@ export function AnalyticsPage() {
         <Card>
           <CardContent className="pt-6">
             <div className="flex flex-col items-center justify-center py-8 text-center">
-              <p className="text-destructive mb-4">{error}</p>
+              <div
+                role="alert"
+                aria-live="assertive"
+                aria-atomic="true"
+                className="text-destructive mb-4"
+              >
+                {error}
+              </div>
               <Button onClick={refetch} variant="outline">
                 Retry
               </Button>
