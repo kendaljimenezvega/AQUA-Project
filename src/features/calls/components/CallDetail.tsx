@@ -379,9 +379,14 @@ function CallDetailContent({
             } else if (e.key === "ArrowRight") {
               e.preventDefault();
               setActiveTab("transcript");
-            } else if (e.key === "ArrowLeft" && !isReadOnly) {
+            } else if (e.key === "ArrowLeft") {
               e.preventDefault();
-              setActiveTab("overrides");
+              if (isReadOnly) {
+                // Wrap to last tab (transcript) when read-only
+                setActiveTab("transcript");
+              } else {
+                setActiveTab("overrides");
+              }
             }
           }}
           data-state={activeTab === "summary" ? "selected" : "unselected"}
@@ -410,9 +415,14 @@ function CallDetailContent({
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
               setActiveTab("transcript");
-            } else if (e.key === "ArrowRight" && !isReadOnly) {
+            } else if (e.key === "ArrowRight") {
               e.preventDefault();
-              setActiveTab("overrides");
+              if (isReadOnly) {
+                // Wrap to first tab (summary) when read-only
+                setActiveTab("summary");
+              } else {
+                setActiveTab("overrides");
+              }
             } else if (e.key === "ArrowLeft") {
               e.preventDefault();
               setActiveTab("summary");
