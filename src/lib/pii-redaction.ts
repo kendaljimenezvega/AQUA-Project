@@ -1,6 +1,6 @@
 /**
  * PII (Personally Identifiable Information) Redaction Utility
- * 
+ *
  * Detects and redacts sensitive information from text to comply with US10 privacy requirements.
  * Replaces detected PII with [REDACTED] placeholder.
  */
@@ -11,25 +11,25 @@
 const PII_PATTERNS = {
   // Email addresses
   email: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g,
-  
+
   // Phone numbers (various formats)
   phone: /(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}|\d{3}-\d{3}-\d{4}|\d{10}/g,
-  
+
   // Social Security Numbers (SSN)
   ssn: /\b\d{3}-\d{2}-\d{4}\b|\b\d{9}\b/g,
-  
+
   // Credit card numbers (16 digits, may have spaces or dashes)
   creditCard: /\b\d{4}[-\s]?\d{4}[-\s]?\d{4}[-\s]?\d{4}\b/g,
-  
+
   // Account numbers (8-20 digits, may have spaces or dashes)
   accountNumber: /\b\d{4}[-\s]?\d{4}[-\s]?\d{4,12}\b/g,
-  
+
   // IP addresses
   ipAddress: /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g,
-  
+
   // URLs (may contain sensitive info)
   url: /https?:\/\/[^\s]+/g,
-  
+
   // Dates that might be birth dates (MM/DD/YYYY or YYYY-MM-DD)
   // More specific patterns can be added if needed
   date: /\b\d{1,2}\/\d{1,2}\/\d{4}\b|\b\d{4}-\d{2}-\d{2}\b/g,
