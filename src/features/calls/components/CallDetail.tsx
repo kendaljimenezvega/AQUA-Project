@@ -71,13 +71,13 @@ export function CallDetail() {
   }
 
   return (
-      <CallDetailContent
-        call={call}
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        refetchCall={refetch}
-        invalidateCache={invalidateCache}
-      />
+    <CallDetailContent
+      call={call}
+      activeTab={activeTab}
+      setActiveTab={setActiveTab}
+      refetchCall={refetch}
+      invalidateCache={invalidateCache}
+    />
   );
 }
 
@@ -1323,7 +1323,7 @@ function TranscriptTab({
         <ConversationNotesSection isReadOnly={isReadOnly} />
 
         {/* Flags Section */}
-        <FlagsSection isReadOnly={isReadOnly} />
+        <FlagsSection call={call} isReadOnly={isReadOnly} />
 
         {/* Detected Anomalies Section */}
         <DetectedAnomaliesSection />
@@ -1372,11 +1372,60 @@ function ConversationNotesSection({
   );
 }
 
-function FlagsSection({ isReadOnly = false }: { isReadOnly?: boolean }) {
-  const handleOpenQAReview = () => {
-    // Placeholder functionality
-    console.log("Open QA Review clicked");
-  };
+function FlagsSection({
+  call,
+  isReadOnly: _isReadOnly = false,
+}: {
+  call: Call;
+  isReadOnly?: boolean;
+}) {
+  // Use flags with codes if available, otherwise fall back to anomaly justification
+  const flags = call.flags || [];
+  const anomaly = call.anomaly || { flag: "Green" as const, justification: [] };
+
+  let flagItems: Array<{
+    code: string;
+    description: string;
+    severity: "high" | "medium" | "low";
+  }> = [];
+
+  if (flags.length > 0) {
+    // Use flags from BFF (with codes)
+    flagItems = flags.map((flag) => ({
+      code: flag.code,
+      description: flag.description,
+      severity: flag.severity,
+    }));
+  } else if (anomaly.justification && anomaly.justification.length > 0) {
+    // Fall back to anomaly justification (without codes)
+    const severity =
+      anomaly.flag === "Red"
+        ? "high"
+        : anomaly.flag === "Yellow"
+        ? "medium"
+        : "low";
+    flagItems = anomaly.justification.map((j, idx) => ({
+      code: `FLAG_${idx + 1}`,
+      description: j,
+      severity,
+    }));
+  }
+
+  // Group flags by severity
+  const criticalFlags = flagItems.filter((f) => f.severity === "high");
+  const warningFlags = flagItems.filter((f) => f.severity === "medium");
+  const goodFlags = flagItems.filter((f) => f.severity === "low");
+
+  if (flagItems.length === 0) {
+    return (
+      <div className="p-6 rounded-lg border border-primary/30 bg-card">
+        <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px] mb-4">
+          Flags
+        </h2>
+        <p className="text-muted-foreground">No flags detected</p>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 rounded-lg border border-primary/30 bg-card">
@@ -1384,54 +1433,122 @@ function FlagsSection({ isReadOnly = false }: { isReadOnly?: boolean }) {
         Flags
       </h2>
       <div className="flex flex-col gap-4">
-        {/* Critical Flag */}
-        <div className="p-4 rounded-lg border border-red-500 bg-red-500/10">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="w-5 h-5 rounded bg-red-500"></div>
-            <span className="text-base font-semibold text-foreground">
-              Critical - Action Required
-            </span>
-          </div>
-
-          {/* Justifications */}
-          <div className="mb-3">
-            <p className="text-sm font-semibold text-foreground mb-2">
-              Justifications:
-            </p>
-            <ul className="list-disc list-inside space-y-1 text-sm text-foreground">
-              <li>&lt;75% of total score points from 100%</li>
-              <li>Agent did not verify the Account</li>
-              <li>Unresolved Issue</li>
-            </ul>
-          </div>
-
-          {/* Insights */}
-          <div className="mb-3">
-            <p className="text-sm font-semibold text-foreground mb-2">
-              Insight:
-            </p>
-            <ul className="list-disc list-inside space-y-1 text-sm text-foreground">
-              <li>The call shows critical compliance deviations.</li>
-              <li>Recommend manual QA review and coaching follow-up.</li>
-            </ul>
-          </div>
-
-          {/* Suggested Next Step */}
-          {!isReadOnly && (
-            <div>
-              <p className="text-sm font-semibold text-foreground mb-2">
-                Suggested Next Step:
-              </p>
-              <Button
-                variant="outline"
-                onClick={handleOpenQAReview}
-                className="text-sm"
-              >
-                Open QA Review → Assign Reviewer
-              </Button>
+        {/* Critical Flags */}
+        {criticalFlags.length > 0 && (
+          <div className="p-4 rounded-lg border border-red-500 bg-red-500/10">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="w-5 h-5 rounded bg-red-500 flex items-center justify-center">
+                <svg
+                  className="w-3 h-3 text-white"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M17 0C18.6569 0 20 1.34315 20 3V17C20 18.6569 18.6569 20 17 20H3C1.34315 20 0 18.6569 0 17V3C0 1.34315 1.34315 0 3 0H17ZM3 2C2.44772 2 2 2.44772 2 3V17C2 17.5523 2.44772 18 3 18H17C17.5523 18 18 17.5523 18 17V3C18 2.44772 17.5523 2 17 2H3ZM14 9C14.5523 9 15 9.44771 15 10C15 10.5523 14.5523 11 14 11H6C5.44772 11 5 10.5523 5 10C5 9.44771 5.44772 9 6 9H14Z"
+                    fill="currentColor"
+                  />
+                </svg>
+              </div>
+              <span className="text-base font-semibold text-foreground">
+                Critical - Action Required
+              </span>
             </div>
-          )}
-        </div>
+
+            {/* Flag Items */}
+            <div className="mb-3">
+              <p className="text-sm font-semibold text-foreground mb-2">
+                Issues Detected:
+              </p>
+              <ul className="list-disc list-inside space-y-1 text-sm text-foreground">
+                {criticalFlags.map((flag, idx) => (
+                  <li key={idx}>
+                    <span className="font-semibold">{flag.code}</span>:{" "}
+                    {flag.description}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+
+        {/* Warning Flags */}
+        {warningFlags.length > 0 && (
+          <div className="p-4 rounded-lg border border-amber-500 bg-amber-500/10">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="w-5 h-5 rounded bg-amber-500 flex items-center justify-center">
+                <svg
+                  className="w-3 h-3 text-white"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M17 0C18.6569 0 20 1.34315 20 3V17C20 18.6569 18.6569 20 17 20H3C1.34315 20 0 18.6569 0 17V3C0 1.34315 1.34315 0 3 0H17ZM3 2C2.44772 2 2 2.44772 2 3V17C2 17.5523 2.44772 18 3 18H17C17.5523 18 18 17.5523 18 17V3C18 2.44772 17.5523 2 17 2H3ZM10.0098 13C10.5621 13 11.0098 13.4477 11.0098 14C11.0098 14.5523 10.5621 15 10.0098 15H10C9.44771 15 9 14.5523 9 14C9 13.4477 9.44771 13 10 13H10.0098ZM10 5C10.5523 5 11 5.44772 11 6V10C11 10.5523 10.5523 11 10 11C9.44771 11 9 10.5523 9 10V6C9 5.44772 9.44771 5 10 5Z"
+                    fill="currentColor"
+                  />
+                </svg>
+              </div>
+              <span className="text-base font-semibold text-foreground">
+                Warning
+              </span>
+            </div>
+
+            {/* Flag Items */}
+            <div className="mb-3">
+              <p className="text-sm font-semibold text-foreground mb-2">
+                Issues Detected:
+              </p>
+              <ul className="list-disc list-inside space-y-1 text-sm text-foreground">
+                {warningFlags.map((flag, idx) => (
+                  <li key={idx}>
+                    <span className="font-semibold">{flag.code}</span>:{" "}
+                    {flag.description}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+
+        {/* Good Flags (if any) */}
+        {goodFlags.length > 0 && (
+          <div className="p-4 rounded-lg border border-green-500 bg-green-500/10">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="w-5 h-5 rounded bg-green-500 flex items-center justify-center">
+                <svg
+                  className="w-3 h-3 text-white"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M17 0C18.6569 0 20 1.34315 20 3V17C20 18.6569 18.6569 20 17 20H3C1.34315 20 0 18.6569 0 17V3C0 1.34315 1.34315 0 3 0H17ZM3 2C2.44772 2 2 2.44772 2 3V17C2 17.5523 2.44772 18 3 18H17C17.5523 18 18 17.5523 18 17V3C18 2.44772 17.5523 2 17 2H3ZM12.293 7.29297C12.6835 6.90248 13.3165 6.90246 13.707 7.29297C14.0975 7.68348 14.0975 8.31652 13.707 8.70703L9.70703 12.707C9.31652 13.0975 8.6835 13.0975 8.29297 12.707L6.29297 10.707C5.90244 10.3165 5.90244 9.68349 6.29297 9.29297C6.6835 8.90248 7.31652 8.90246 7.70703 9.29297L9 10.5859L12.293 7.29297Z"
+                    fill="currentColor"
+                  />
+                </svg>
+              </div>
+              <span className="text-base font-semibold text-foreground">
+                Good
+              </span>
+            </div>
+
+            {/* Flag Items */}
+            <div className="mb-3">
+              <p className="text-sm font-semibold text-foreground mb-2">
+                Notes:
+              </p>
+              <ul className="list-disc list-inside space-y-1 text-sm text-foreground">
+                {goodFlags.map((flag, idx) => (
+                  <li key={idx}>
+                    <span className="font-semibold">{flag.code}</span>:{" "}
+                    {flag.description}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
