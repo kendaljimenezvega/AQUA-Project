@@ -14,11 +14,11 @@ export function EmptyState({
   action,
 }: EmptyStateProps) {
   return (
-    <Card>
+    <Card data-testid="empty-state">
       <CardContent className="flex flex-col items-center justify-center py-12">
         {icon && <div className="mb-4 text-muted-foreground">{icon}</div>}
-        <h3 className="text-lg font-semibold mb-2">{title}</h3>
-        <p className="text-sm text-muted-foreground mb-4 text-center max-w-sm">
+        <h3 data-testid="empty-state-title" className="text-lg font-semibold mb-2">{title}</h3>
+        <p data-testid="empty-state-description" className="text-sm text-muted-foreground mb-4 text-center max-w-sm">
           {description}
         </p>
         {action && <div>{action}</div>}
