@@ -680,7 +680,8 @@ export function UploadModal({
           >
             {uploading && (
               <span>
-                Uploading {validFiles.length} file{validFiles.length !== 1 ? "s" : ""}
+                Uploading {validFiles.length} file
+                {validFiles.length !== 1 ? "s" : ""}
               </span>
             )}
             {selectedFiles.some((f) => f.status === "done") && (
