@@ -216,7 +216,7 @@ describe("RoleSelector - FR1 Role Switching", () => {
       // Find all buttons with the profile label text
       // We need to find the one in the dropdown (not the header)
       const allButtons = screen.getAllByRole("button");
-      
+
       // Filter to find the dropdown button (not the main button, not disabled)
       // The dropdown buttons are after the main button and "Change Role" button
       const dropdownButtons = allButtons.filter(
