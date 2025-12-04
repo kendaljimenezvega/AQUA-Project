@@ -34,7 +34,10 @@ npm install
 2. Set up environment variables:
 ```bash
 cp .env.example .env
+# Edit .env and fill in your values (see .env.example for required variables)
 ```
+
+**Note:** The `.env` file is gitignored and should never be committed. Always use `.env.example` as a template.
 
 3. Start the JSON Server mock API:
 ```bash

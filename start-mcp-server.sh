@@ -4,9 +4,15 @@ echo "=== Starting Obsidian MCP Server ==="
 echo ""
 
 # Set environment variables from config
-export OBSIDIAN_API_KEY="506e010dc818a9e9d97af06d01e7f6ad7964db2ae0acdcf8ebecdaf5f776c84a"
-export OBSIDIAN_HOST="127.0.0.1"
-export OBSIDIAN_PORT="27124"
+# Load from .env file if it exists, otherwise use defaults
+if [ -f .env ]; then
+  export $(grep -v '^#' .env | xargs)
+fi
+
+# Use environment variables with defaults
+export OBSIDIAN_API_KEY="${OBSIDIAN_API_KEY:-}"
+export OBSIDIAN_HOST="${OBSIDIAN_HOST:-127.0.0.1}"
+export OBSIDIAN_PORT="${OBSIDIAN_PORT:-27124}"
 
 echo "Environment variables set:"
 echo "  OBSIDIAN_API_KEY: ${OBSIDIAN_API_KEY:0:20}..."
