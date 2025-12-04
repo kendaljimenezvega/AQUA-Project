@@ -97,6 +97,9 @@ VITE_API_PROVIDER=json-server  # or 'dotnet'
 - `npm run build` - Build for production
 - `npm run preview` - Preview production build
 - `npm run lint` - Run ESLint
+- `npm run type-check` - Run TypeScript type checking
+- `npm run audit` - Run dependency security audit (moderate+ severity)
+- `npm run check` - Run all checks (type-check, lint, audit) - recommended before committing
 
 ## Features Overview
 
