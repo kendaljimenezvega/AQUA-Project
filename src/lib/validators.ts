@@ -117,6 +117,29 @@ export function validateFile(file: File): FileValidationResult {
 }
 
 /**
+ * Check for duplicate files by filename and size
+ * FR2b requirement: Validate duplicate by checksum or filename+size
+ */
+export function checkDuplicate(
+  file: File,
+  existingFiles: File[]
+): FileValidationResult {
+  const isDuplicate = existingFiles.some(
+    (existingFile) =>
+      existingFile.name === file.name && existingFile.size === file.size
+  )
+
+  if (isDuplicate) {
+    return {
+      valid: false,
+      error: `Duplicate file detected: ${file.name}. A file with the same name and size already exists.`,
+    }
+  }
+
+  return { valid: true }
+}
+
+/**
  * Validate multiple files (type, size, count, and batch size)
  */
 export function validateFiles(files: File[]): FileValidationResult {

@@ -32,6 +32,7 @@ import { formatDuration, formatFileSize } from "@/lib/formatters";
 import {
   validateFile,
   validateFiles,
+  checkDuplicate,
   MAX_FILES,
   type FileValidationResult,
 } from "@/lib/validators";
@@ -180,9 +181,28 @@ export function UploadModal({ open, onOpenChange, onUpload }: UploadModalProps) 
   ): Promise<SelectedFile[]> => {
     const fileArray = Array.from(files);
     const newFiles: SelectedFile[] = [];
+    const existingFiles = selectedFiles.map((sf) => sf.file);
 
     for (const file of fileArray) {
-      const validation = validateFile(file);
+      const fileValidation = validateFile(file);
+      let validation = fileValidation;
+
+      // FR2b: Check for duplicates (filename + size)
+      if (validation.valid) {
+        // Check against existing files in selectedFiles
+        const duplicateCheck = checkDuplicate(file, existingFiles);
+        if (!duplicateCheck.valid) {
+          validation = duplicateCheck;
+        } else {
+          // Check against other files in the same batch
+          const batchFiles = fileArray.filter((f) => f !== file);
+          const batchDuplicateCheck = checkDuplicate(file, batchFiles);
+          if (!batchDuplicateCheck.valid) {
+            validation = batchDuplicateCheck;
+          }
+        }
+      }
+
       const fileId = generateFileId();
 
       // Get duration
@@ -206,7 +226,7 @@ export function UploadModal({ open, onOpenChange, onUpload }: UploadModalProps) 
     }
 
     // Check batch validation if adding to existing files
-    const allFiles = [...selectedFiles.map((sf) => sf.file), ...fileArray];
+    const allFiles = [...existingFiles, ...fileArray];
     const batchValidation = validateFiles(allFiles);
 
     // If batch validation fails, mark new files with batch error
