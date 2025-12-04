@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { useCallStore } from "@/store/useCallStore";
+import { useProfileStore } from "@/store/profileStore";
 import { getCallById } from "@/api/calls";
 import { handleApiError } from "@/api/client";
 import type { Call } from "@/types";
 
 export function useCallDetail(id: string) {
   const { setSelectedCall } = useCallStore();
+  const { selectedProfile } = useProfileStore();
   const [call, setCall] = useState<Call | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -35,6 +37,14 @@ export function useCallDetail(id: string) {
   useEffect(() => {
     fetchCall();
   }, [fetchCall]);
+
+  // Auto-refresh when role/profile changes (US6 requirement)
+  useEffect(() => {
+    if (selectedProfile && id) {
+      fetchCall();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedProfile?.id, id]);
 
   return { call, loading, error, refetch: fetchCall };
 }
