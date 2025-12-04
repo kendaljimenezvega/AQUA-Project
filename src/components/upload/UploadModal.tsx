@@ -299,11 +299,14 @@ export function UploadModal({
           // Get latest state synchronously before processing
           const currentFiles = selectedFilesRef.current;
           const newFiles = await processFiles(filesArray, currentFiles);
+          // Calculate updated value synchronously
+          const updated = [...currentFiles, ...newFiles];
+          // Update ref synchronously BEFORE state update to ensure next batch sees correct value
+          selectedFilesRef.current = updated;
           // Update state with functional update to ensure we merge with latest state
           setSelectedFiles((prev) => {
-            const updated = [...prev, ...newFiles];
-            selectedFilesRef.current = updated;
-            return updated;
+            // Use functional updater for safety, but ref is already updated synchronously
+            return [...prev, ...newFiles];
           });
           setUploadError(null);
         })
@@ -336,11 +339,14 @@ export function UploadModal({
           // Get latest state synchronously before processing
           const currentFiles = selectedFilesRef.current;
           const newFiles = await processFiles(filesArray, currentFiles);
+          // Calculate updated value synchronously
+          const updated = [...currentFiles, ...newFiles];
+          // Update ref synchronously BEFORE state update to ensure next batch sees correct value
+          selectedFilesRef.current = updated;
           // Update state with functional update to ensure we merge with latest state
           setSelectedFiles((prev) => {
-            const updated = [...prev, ...newFiles];
-            selectedFilesRef.current = updated;
-            return updated;
+            // Use functional updater for safety, but ref is already updated synchronously
+            return [...prev, ...newFiles];
           });
           setUploadError(null);
         })
