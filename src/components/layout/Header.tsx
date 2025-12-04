@@ -1,13 +1,14 @@
-import { Link } from 'react-router-dom'
-import { ROUTES } from '@/constants/routes'
-import { Button } from '@/components/ui/button'
-import { useNotificationStore } from '@/store'
-import { Bell } from 'lucide-react'
-import { NavigationMenuItem } from './NavigationMenuItem'
-import { ThemeToggle } from '@/components/theme/ThemeToggle'
+import { Link } from "react-router-dom";
+import { ROUTES } from "@/constants/routes";
+import { Button } from "@/components/ui/button";
+import { useNotificationStore } from "@/store";
+import { Bell } from "lucide-react";
+import { NavigationMenuItem } from "./NavigationMenuItem";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { HealthIndicator } from "./HealthIndicator";
 
 export function Header() {
-  const { unreadCount } = useNotificationStore()
+  const { unreadCount } = useNotificationStore();
 
   return (
     <header className="border-b bg-background">
@@ -25,6 +26,7 @@ export function Header() {
           </nav>
         </div>
         <div className="flex items-center gap-4">
+          <HealthIndicator />
           <ThemeToggle />
           <Button variant="ghost" size="icon" className="relative">
             <Bell className="h-5 w-5" />
@@ -35,6 +37,5 @@ export function Header() {
         </div>
       </div>
     </header>
-  )
+  );
 }
-
