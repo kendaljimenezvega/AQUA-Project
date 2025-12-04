@@ -31,8 +31,8 @@ describe("FiltersBar - Filter Preservation", () => {
       filters: {
         page: 1,
         page_size: 20,
-        companyId: "1",
-        projectId: "2",
+        companyId: 1,
+        projectId: 2,
         flagged: "high",
       },
     });
@@ -48,14 +48,14 @@ describe("FiltersBar - Filter Preservation", () => {
     render(<FiltersBar />);
 
     // Update filters in store
-    useCallStore.getState().updateFilter("companyId", "5");
-    useCallStore.getState().updateFilter("projectId", "10");
+    useCallStore.getState().updateFilter("companyId", 5);
+    useCallStore.getState().updateFilter("projectId", 10);
     useCallStore.getState().updateFilter("flagged", "medium");
 
     await waitFor(() => {
       const storeState = useCallStore.getState();
-      expect(storeState.filters.companyId).toBe("5");
-      expect(storeState.filters.projectId).toBe("10");
+      expect(storeState.filters.companyId).toBe(5);
+      expect(storeState.filters.projectId).toBe(10);
       expect(storeState.filters.flagged).toBe("medium");
     });
   });
@@ -66,7 +66,7 @@ describe("FiltersBar - Filter Preservation", () => {
       filters: {
         page: 1,
         page_size: 20,
-        companyId: "1",
+        companyId: 1,
         date_from: "2024-01-01",
         date_to: "2024-12-31",
       },
@@ -79,7 +79,7 @@ describe("FiltersBar - Filter Preservation", () => {
 
     // Filters should still be in store
     const storeState = useCallStore.getState();
-    expect(storeState.filters.companyId).toBe("1");
+    expect(storeState.filters.companyId).toBe(1);
     expect(storeState.filters.date_from).toBe("2024-01-01");
   });
 });

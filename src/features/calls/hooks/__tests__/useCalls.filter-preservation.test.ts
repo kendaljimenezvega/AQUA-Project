@@ -72,8 +72,8 @@ describe("useCalls - Filter Preservation", () => {
     const testFilters = {
       page: 2,
       page_size: 50,
-      companyId: "1",
-      projectId: "2",
+      companyId: 1,
+      projectId: 2,
       agentId: "3",
       date_from: "2024-01-01",
       date_to: "2024-12-31",
@@ -104,8 +104,8 @@ describe("useCalls - Filter Preservation", () => {
     const testFilters = {
       page: 1,
       page_size: 20,
-      companyId: "1",
-      projectId: "2",
+      companyId: 1,
+      projectId: 2,
       date_from: "2024-01-01",
       date_to: "2024-12-31",
     };
@@ -131,8 +131,8 @@ describe("useCalls - Filter Preservation", () => {
     // Verify filters are STILL in store (not reset)
     const storeState = useCallStore.getState();
     expect(storeState.filters).toEqual(testFilters);
-    expect(storeState.filters.companyId).toBe("1");
-    expect(storeState.filters.projectId).toBe("2");
+    expect(storeState.filters.companyId).toBe(1);
+    expect(storeState.filters.projectId).toBe(2);
     expect(storeState.filters.date_from).toBe("2024-01-01");
   });
 
@@ -140,7 +140,7 @@ describe("useCalls - Filter Preservation", () => {
     const testFilters = {
       page: 1,
       page_size: 20,
-      companyId: "1",
+      companyId: 1,
       agentId: "3",
     };
 
@@ -194,8 +194,8 @@ describe("useCalls - Filter Preservation", () => {
     const testFilters = {
       page: 2,
       page_size: 50,
-      companyId: "1",
-      projectId: "2",
+      companyId: 1,
+      projectId: 2,
       sortBy: "score" as const,
       sortOrder: "asc" as const,
     };
@@ -228,7 +228,7 @@ describe("useCalls - Filter Preservation", () => {
     const storeState = useCallStore.getState();
     expect(storeState.filters).toEqual(testFilters);
     expect(storeState.filters.page).toBe(2);
-    expect(storeState.filters.companyId).toBe("1");
+    expect(storeState.filters.companyId).toBe(1);
     expect(storeState.filters.sortBy).toBe("score");
   });
 
@@ -237,8 +237,8 @@ describe("useCalls - Filter Preservation", () => {
     const complexFilters = {
       page: 3,
       page_size: 100,
-      companyId: "5",
-      projectId: "10",
+      companyId: 5,
+      projectId: 10,
       agentId: "15",
       date_from: "2024-06-01",
       date_to: "2024-06-30",
@@ -265,8 +265,8 @@ describe("useCalls - Filter Preservation", () => {
     const storeState = useCallStore.getState();
     expect(storeState.filters.page).toBe(3);
     expect(storeState.filters.page_size).toBe(100);
-    expect(storeState.filters.companyId).toBe("5");
-    expect(storeState.filters.projectId).toBe("10");
+    expect(storeState.filters.companyId).toBe(5);
+    expect(storeState.filters.projectId).toBe(10);
     expect(storeState.filters.agentId).toBe("15");
     expect(storeState.filters.date_from).toBe("2024-06-01");
     expect(storeState.filters.date_to).toBe("2024-06-30");

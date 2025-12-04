@@ -5,6 +5,7 @@ import { CallsTable } from "@/components/call-library/calls-table";
 import { Pagination } from "@/components/call-library/pagination";
 import { UploadModal } from "@/components/upload/UploadModal";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { EmptyState } from "@/components/common/EmptyState";
 import { Button } from "@/components/ui/button";
 import { useCalls } from "../hooks/useCalls";
 import { useCallStore } from "@/store/useCallStore";
@@ -164,19 +165,28 @@ export function CallLibrary() {
         </div>
       )}
 
-      <div className="self-stretch text-muted-foreground font-inter text-sm font-normal leading-5">
-        Showing {meta?.count ?? calls.length}{" "}
-        {meta?.count === 1 || (meta?.count === undefined && calls.length === 1)
-          ? "record"
-          : "records"}
-      </div>
-
       {loading ? (
         <div className="flex items-center justify-center min-h-[400px] w-full">
           <LoadingSpinner size="lg" />
         </div>
+      ) : calls.length === 0 && !error ? (
+        // Explicit empty state when no calls match filters
+        <EmptyState
+          title="No calls found"
+          description={
+            meta?.count === 0
+              ? "No call recordings match the current filters. Try adjusting your search criteria, date range, or filter selections."
+              : "No call recordings available at this time."
+          }
+        />
       ) : (
         <>
+          <div className="self-stretch text-muted-foreground font-inter text-sm font-normal leading-5">
+            Showing {meta?.count ?? calls.length}{" "}
+            {meta?.count === 1 || (meta?.count === undefined && calls.length === 1)
+              ? "record"
+              : "records"}
+          </div>
           <CallsTable />
           <Pagination />
         </>
