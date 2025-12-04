@@ -671,6 +671,38 @@ export function UploadModal({
         </DialogHeader>
 
         <div className="px-6 pb-6 flex-1 overflow-y-auto space-y-4">
+          {/* Upload Status Announcements */}
+          <div
+            aria-live="polite"
+            aria-atomic="true"
+            className="sr-only"
+            role="status"
+          >
+            {uploading && (
+              <span>
+                Uploading {validFiles.length} file{validFiles.length !== 1 ? "s" : ""}
+              </span>
+            )}
+            {selectedFiles.some((f) => f.status === "done") && (
+              <span>
+                {selectedFiles.filter((f) => f.status === "done").length} file
+                {selectedFiles.filter((f) => f.status === "done").length !== 1
+                  ? "s"
+                  : ""}{" "}
+                uploaded successfully
+              </span>
+            )}
+            {selectedFiles.some((f) => f.status === "failed") && (
+              <span>
+                {selectedFiles.filter((f) => f.status === "failed").length} file
+                {selectedFiles.filter((f) => f.status === "failed").length !== 1
+                  ? "s"
+                  : ""}{" "}
+                failed to upload
+              </span>
+            )}
+          </div>
+
           {/* Upload Area */}
           <div
             className={cn(

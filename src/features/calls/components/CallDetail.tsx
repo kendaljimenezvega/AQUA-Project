@@ -598,6 +598,7 @@ function QCFeedbackEditor({
   const [summary, setSummary] = useState(call.qcFeedback?.summary || "");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [pendingSummary, setPendingSummary] = useState("");
   const [endpointNotAvailable, setEndpointNotAvailable] = useState(false);
@@ -659,6 +660,9 @@ function QCFeedbackEditor({
 
       onFeedbackSaved(updatedCall);
       setIsEditing(false);
+      setSuccessMessage("QC feedback saved successfully");
+      // Clear success message after 3 seconds
+      setTimeout(() => setSuccessMessage(null), 3000);
     } catch (err) {
       const apiError = handleApiError(err);
 
@@ -737,6 +741,19 @@ function QCFeedbackEditor({
             className="mb-4 p-3 rounded-md bg-destructive/10 border border-destructive/20"
           >
             <p className="text-sm text-destructive">{error}</p>
+          </div>
+        )}
+
+        {successMessage && (
+          <div
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            className="mb-4 p-3 rounded-md bg-green-50 border border-green-200 dark:bg-green-900/20 dark:border-green-800"
+          >
+            <p className="text-sm text-green-800 dark:text-green-200">
+              {successMessage}
+            </p>
           </div>
         )}
 
@@ -1874,6 +1891,7 @@ function ScoreOverrideEditor({
   const [reason, setReason] = useState<string>("");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [endpointNotAvailable, setEndpointNotAvailable] = useState(false);
 
@@ -2000,6 +2018,9 @@ function ScoreOverrideEditor({
       setOverrideType("");
       setNewScore("");
       setReason("");
+      setSuccessMessage("Score override saved successfully");
+      // Clear success message after 3 seconds
+      setTimeout(() => setSuccessMessage(null), 3000);
     } catch (err) {
       const apiError = handleApiError(err);
 
@@ -2096,6 +2117,19 @@ function ScoreOverrideEditor({
             className="self-stretch p-3 rounded-md bg-destructive/10 border border-destructive/20"
           >
             <p className="text-sm text-destructive">{error}</p>
+          </div>
+        )}
+
+        {successMessage && (
+          <div
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            className="self-stretch p-3 rounded-md bg-green-50 border border-green-200 dark:bg-green-900/20 dark:border-green-800"
+          >
+            <p className="text-sm text-green-800 dark:text-green-200">
+              {successMessage}
+            </p>
           </div>
         )}
 
