@@ -27,7 +27,7 @@ describe("CallDetail ARIA Live Regions", () => {
     vi.clearAllMocks();
     mockUseCallStore.mockReturnValue({
       invalidateCache: vi.fn(),
-    } as any);
+    } as ReturnType<typeof useCallStore>);
   });
 
   it("should have aria-live='polite' and aria-busy='true' when loading", () => {

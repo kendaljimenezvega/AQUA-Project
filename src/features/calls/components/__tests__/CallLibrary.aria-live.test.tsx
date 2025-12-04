@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { CallLibrary } from "../CallLibrary";
 import { useCalls } from "../../hooks/useCalls";
+import type { CallRecord } from "@/lib/call-mappers";
 
 vi.mock("../../hooks/useCalls");
 vi.mock("@/components/call-library/calls-table", () => ({
@@ -72,7 +73,7 @@ describe("CallLibrary ARIA Live Regions", () => {
 
   it("should remove aria-busy when not loading", async () => {
     mockUseCalls.mockReturnValue({
-      calls: [{ id: "1", callId: "call-1" } as any],
+      calls: [{ id: "1", callId: "call-1" } as Partial<CallRecord> as CallRecord],
       loading: false,
       error: null,
       meta: { count: 1, page: 1, pageSize: 10, totalPages: 1 },
