@@ -12,7 +12,8 @@ export function Intro() {
 
   const handleProfileSelect = (profile: ProfileOption) => {
     setSelectedProfile(profile)
-    navigate(ROUTES.CALLS)
+    // Navigate to role-specific default entry point as per PRD FR1
+    navigate(profile.defaultRoute)
   }
 
   return (

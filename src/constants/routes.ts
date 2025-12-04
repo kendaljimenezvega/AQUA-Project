@@ -4,7 +4,7 @@
 export const ROUTES = {
   HOME: "/",
   DASHBOARD: "/",
-  INTRO: "/intro",
+  ROLE_PICKER: "/",
   CALLS: "/calls",
   CALL_DETAIL: (id: string) => `/calls/${id}`,
   UPLOAD: "/upload",

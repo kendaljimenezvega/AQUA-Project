@@ -24,12 +24,12 @@ export function RoleSelector() {
   const handleProfileSelect = (profile: ProfileOption) => {
     setSelectedProfile(profile)
     setIsOpen(false)
-    // Optionally navigate to intro to show the selection, or stay on current page
-    // navigate(ROUTES.INTRO)
+    // Navigate to the new role's default entry point as per PRD FR1
+    navigate(profile.defaultRoute)
   }
 
   const handleChangeRole = () => {
-    navigate(ROUTES.INTRO)
+    navigate(ROUTES.ROLE_PICKER)
   }
 
   if (!selectedProfile) {
