@@ -91,7 +91,7 @@ export function redactPIIFromObject<T extends Record<string, unknown>>(
     } else if (Array.isArray(redacted[key])) {
       redacted[key] = (redacted[key] as unknown[]).map((item: unknown) => {
         if (typeof item === 'string') {
-          return redactPII(item);
+          return fieldsToRedact.includes(key) ? redactPII(item) : item;
         } else if (typeof item === 'object' && item !== null) {
           return redactPIIFromObject(item as Record<string, unknown>, fieldsToRedact);
         }
