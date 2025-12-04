@@ -8,7 +8,7 @@ import { PROFILES } from "../../constants/profiles";
 // Mock the profile store
 const mockSetSelectedProfile = vi.fn();
 vi.mock("@/store/profileStore", () => ({
-  useProfileStore: (selector: any) => {
+  useProfileStore: (selector: (state: unknown) => unknown) => {
     if (selector.toString().includes("setSelectedProfile")) {
       return mockSetSelectedProfile;
     }
