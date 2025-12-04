@@ -289,20 +289,35 @@ export function UploadModal({
 
     const files = e.dataTransfer.files;
     if (files && files.length > 0) {
+      // Convert FileList to array immediately for consistency and to ensure
+      // we have a snapshot that won't be affected by any event cleanup
+      const filesArray = Array.from(files);
       // Queue processing to ensure sequential execution and prevent race conditions
       // Each batch waits for previous batches to complete before processing
-      processingQueueRef.current = processingQueueRef.current.then(async () => {
-        // Get latest state synchronously before processing
-        const currentFiles = selectedFilesRef.current;
-        const newFiles = await processFiles(files, currentFiles);
-        // Update state with functional update to ensure we merge with latest state
-        setSelectedFiles((prev) => {
-          const updated = [...prev, ...newFiles];
-          selectedFilesRef.current = updated;
-          return updated;
+      processingQueueRef.current = processingQueueRef.current
+        .then(async () => {
+          // Get latest state synchronously before processing
+          const currentFiles = selectedFilesRef.current;
+          const newFiles = await processFiles(filesArray, currentFiles);
+          // Update state with functional update to ensure we merge with latest state
+          setSelectedFiles((prev) => {
+            const updated = [...prev, ...newFiles];
+            selectedFilesRef.current = updated;
+            return updated;
+          });
+          setUploadError(null);
+        })
+        .catch((error) => {
+          // Handle errors gracefully to prevent queue from breaking
+          console.error("Error processing dropped files:", error);
+          setUploadError(
+            error instanceof Error
+              ? error.message
+              : "Failed to process files. Please try again."
+          );
+          // Return resolved promise to allow queue to continue processing
+          return Promise.resolve();
         });
-        setUploadError(null);
-      });
     }
   };
 
@@ -311,20 +326,35 @@ export function UploadModal({
   ) => {
     const files = e.target.files;
     if (files && files.length > 0) {
+      // Convert FileList to array immediately to prevent it from being cleared
+      // when the input value is reset below (FileList gets cleared when input.value = "")
+      const filesArray = Array.from(files);
       // Queue processing to ensure sequential execution and prevent race conditions
       // Each batch waits for previous batches to complete before processing
-      processingQueueRef.current = processingQueueRef.current.then(async () => {
-        // Get latest state synchronously before processing
-        const currentFiles = selectedFilesRef.current;
-        const newFiles = await processFiles(files, currentFiles);
-        // Update state with functional update to ensure we merge with latest state
-        setSelectedFiles((prev) => {
-          const updated = [...prev, ...newFiles];
-          selectedFilesRef.current = updated;
-          return updated;
+      processingQueueRef.current = processingQueueRef.current
+        .then(async () => {
+          // Get latest state synchronously before processing
+          const currentFiles = selectedFilesRef.current;
+          const newFiles = await processFiles(filesArray, currentFiles);
+          // Update state with functional update to ensure we merge with latest state
+          setSelectedFiles((prev) => {
+            const updated = [...prev, ...newFiles];
+            selectedFilesRef.current = updated;
+            return updated;
+          });
+          setUploadError(null);
+        })
+        .catch((error) => {
+          // Handle errors gracefully to prevent queue from breaking
+          console.error("Error processing selected files:", error);
+          setUploadError(
+            error instanceof Error
+              ? error.message
+              : "Failed to process files. Please try again."
+          );
+          // Return resolved promise to allow queue to continue processing
+          return Promise.resolve();
         });
-        setUploadError(null);
-      });
     }
     // Reset input to allow selecting the same file again
     if (fileInputRef.current) {
