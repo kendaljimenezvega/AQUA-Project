@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import { AudioPlayer } from "@/components/audio/AudioPlayer";
 import { useProfileStore } from "@/store/profileStore";
+import { useCallStore } from "@/store/useCallStore";
 import { saveQCFeedback, overrideScore } from "@/api/calls";
 import { handleApiError } from "@/api/client";
 import type { Call, SentimentAnalysis } from "@/types/call";
@@ -41,6 +42,7 @@ import type { Call, SentimentAnalysis } from "@/types/call";
 export function CallDetail() {
   const { id } = useParams<{ id: string }>();
   const { call, loading, error, refetch } = useCallDetail(id || "");
+  const { invalidateCache } = useCallStore();
   const [activeTab, setActiveTab] = useState<
     "summary" | "transcript" | "overrides"
   >("summary");
@@ -69,12 +71,13 @@ export function CallDetail() {
   }
 
   return (
-    <CallDetailContent
-      call={call}
-      activeTab={activeTab}
-      setActiveTab={setActiveTab}
-      refetchCall={refetch}
-    />
+      <CallDetailContent
+        call={call}
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        refetchCall={refetch}
+        invalidateCache={invalidateCache}
+      />
   );
 }
 
@@ -83,11 +86,13 @@ function CallDetailContent({
   activeTab,
   setActiveTab,
   refetchCall,
+  invalidateCache,
 }: {
   call: Call;
   activeTab: "summary" | "transcript" | "overrides";
   setActiveTab: (tab: "summary" | "transcript" | "overrides") => void;
   refetchCall: () => Promise<void>;
+  invalidateCache: () => void;
 }) {
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
   const isReadOnly = selectedProfile?.id === "csa";
@@ -135,6 +140,8 @@ function CallDetailContent({
     setCall(updatedCall);
     // Refetch to ensure cross-role visibility after reload
     refetchCall();
+    // Invalidate calls list cache so it refreshes when user navigates back
+    invalidateCache();
   };
 
   // Get call metadata
@@ -383,6 +390,8 @@ function CallDetailContent({
               setCall(updatedCall);
               // Refetch to ensure cross-role visibility after reload
               refetchCall();
+              // Invalidate calls list cache so it refreshes when user navigates back
+              invalidateCache();
             }}
             onScoreOverrideSaved={handleScoreOverrideSaved}
           />

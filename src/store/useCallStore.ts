@@ -15,6 +15,7 @@ interface CallState {
   meta: PaginationMeta | null;
   loading: boolean;
   error: string | null;
+  qcChangeTimestamp: number | null; // Track when QC changes occur to invalidate cache
 
   // Actions
   setCalls: (calls: Call[]) => void;
@@ -28,6 +29,7 @@ interface CallState {
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
   resetFilters: () => void;
+  invalidateCache: () => void; // Mark cache as invalid after QC changes
 }
 
 const initialFilters: CallFilters = {
@@ -42,6 +44,7 @@ export const useCallStore = create<CallState>((set) => ({
   meta: null,
   loading: false,
   error: null,
+  qcChangeTimestamp: null,
 
   setCalls: (calls) => set({ calls }),
   setSelectedCall: (call) => set({ selectedCall: call }),
@@ -54,4 +57,5 @@ export const useCallStore = create<CallState>((set) => ({
   setLoading: (loading) => set({ loading }),
   setError: (error) => set({ error }),
   resetFilters: () => set({ filters: initialFilters }),
+  invalidateCache: () => set({ qcChangeTimestamp: Date.now() }),
 }));
