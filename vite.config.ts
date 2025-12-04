@@ -39,21 +39,17 @@ export default defineConfig({
         'dist/',
       ],
     },
-    // Use node environment for backend tests
     environmentMatchGlobs: [
       ['aqua-bff/**', 'node'],
     ],
-    // Handle CommonJS modules for backend tests
     server: {
       deps: {
         inline: ['pino', 'pino-http', 'supertest'],
       },
       fs: {
-        // Allow reading from BFF node_modules
         allow: ['..'],
       },
     },
-    // Resolve modules from BFF directory
     resolve: {
       alias: [
         {
@@ -63,7 +59,6 @@ export default defineConfig({
       ],
     },
   },
-  // Optimize dependencies for Node.js modules
   optimizeDeps: {
     exclude: ['pino', 'pino-http', 'supertest'],
   },
