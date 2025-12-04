@@ -111,6 +111,10 @@ export function UploadModal({
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragCounterRef = useRef(0);
+  // Ref to track latest selectedFiles state to avoid closure stale data in concurrent batches
+  const selectedFilesRef = useRef<SelectedFile[]>([]);
+  // Processing queue to ensure sequential processing and prevent race conditions
+  const processingQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   // Metadata state
   const [applyMetadataToAll, setApplyMetadataToAll] = useState(true);
@@ -156,10 +160,17 @@ export function UploadModal({
     }
   }, [open]);
 
+  // Keep ref in sync with state to avoid closure stale data
+  React.useEffect(() => {
+    selectedFilesRef.current = selectedFiles;
+  }, [selectedFiles]);
+
   // Reset state when modal closes
   React.useEffect(() => {
     if (!open) {
       setSelectedFiles([]);
+      selectedFilesRef.current = [];
+      processingQueueRef.current = Promise.resolve(); // Reset processing queue
       setUploading(false);
       setUploadError(null);
       setIsDragging(false);
@@ -176,11 +187,14 @@ export function UploadModal({
   };
 
   const processFiles = async (
-    files: FileList | File[]
+    files: FileList | File[],
+    currentSelectedFiles: SelectedFile[]
   ): Promise<SelectedFile[]> => {
     const fileArray = Array.from(files);
     const newFiles: SelectedFile[] = [];
-    const existingFiles = selectedFiles.map((sf) => sf.file);
+    // Use passed current state instead of closure to prevent race conditions
+    // when multiple batches are processed concurrently
+    const existingFiles = currentSelectedFiles.map((sf) => sf.file);
 
     for (const file of fileArray) {
       const fileValidation = validateFile(file);
@@ -275,9 +289,20 @@ export function UploadModal({
 
     const files = e.dataTransfer.files;
     if (files && files.length > 0) {
-      const newFiles = await processFiles(files);
-      setSelectedFiles((prev) => [...prev, ...newFiles]);
-      setUploadError(null);
+      // Queue processing to ensure sequential execution and prevent race conditions
+      // Each batch waits for previous batches to complete before processing
+      processingQueueRef.current = processingQueueRef.current.then(async () => {
+        // Get latest state synchronously before processing
+        const currentFiles = selectedFilesRef.current;
+        const newFiles = await processFiles(files, currentFiles);
+        // Update state with functional update to ensure we merge with latest state
+        setSelectedFiles((prev) => {
+          const updated = [...prev, ...newFiles];
+          selectedFilesRef.current = updated;
+          return updated;
+        });
+        setUploadError(null);
+      });
     }
   };
 
@@ -286,9 +311,20 @@ export function UploadModal({
   ) => {
     const files = e.target.files;
     if (files && files.length > 0) {
-      const newFiles = await processFiles(files);
-      setSelectedFiles((prev) => [...prev, ...newFiles]);
-      setUploadError(null);
+      // Queue processing to ensure sequential execution and prevent race conditions
+      // Each batch waits for previous batches to complete before processing
+      processingQueueRef.current = processingQueueRef.current.then(async () => {
+        // Get latest state synchronously before processing
+        const currentFiles = selectedFilesRef.current;
+        const newFiles = await processFiles(files, currentFiles);
+        // Update state with functional update to ensure we merge with latest state
+        setSelectedFiles((prev) => {
+          const updated = [...prev, ...newFiles];
+          selectedFilesRef.current = updated;
+          return updated;
+        });
+        setUploadError(null);
+      });
     }
     // Reset input to allow selecting the same file again
     if (fileInputRef.current) {
