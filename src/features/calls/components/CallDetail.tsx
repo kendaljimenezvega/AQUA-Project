@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useCallDetail } from "../hooks/useCallDetail";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
@@ -602,9 +602,33 @@ function QCFeedbackEditor({
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [pendingSummary, setPendingSummary] = useState("");
   const [endpointNotAvailable, setEndpointNotAvailable] = useState(false);
+  const successMessageTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const hasExistingFeedback = !!(call.qcFeedback && call.qcFeedback.summary);
   const canEdit = isQC && !isReadOnly;
+
+  // Cleanup timeout on unmount or when successMessage changes
+  useEffect(() => {
+    if (successMessage) {
+      // Clear any existing timeout
+      if (successMessageTimeoutRef.current) {
+        clearTimeout(successMessageTimeoutRef.current);
+      }
+      // Set new timeout
+      successMessageTimeoutRef.current = setTimeout(() => {
+        setSuccessMessage(null);
+        successMessageTimeoutRef.current = null;
+      }, 3000);
+    }
+
+    // Cleanup function
+    return () => {
+      if (successMessageTimeoutRef.current) {
+        clearTimeout(successMessageTimeoutRef.current);
+        successMessageTimeoutRef.current = null;
+      }
+    };
+  }, [successMessage]);
 
   // Hide editor if endpoint is not available (per AC requirement)
   if (endpointNotAvailable) {
@@ -661,8 +685,6 @@ function QCFeedbackEditor({
       onFeedbackSaved(updatedCall);
       setIsEditing(false);
       setSuccessMessage("QC feedback saved successfully");
-      // Clear success message after 3 seconds
-      setTimeout(() => setSuccessMessage(null), 3000);
     } catch (err) {
       const apiError = handleApiError(err);
 
@@ -1894,8 +1916,32 @@ function ScoreOverrideEditor({
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [endpointNotAvailable, setEndpointNotAvailable] = useState(false);
+  const successMessageTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const canEdit = isQC && !isReadOnly;
+
+  // Cleanup timeout on unmount or when successMessage changes
+  useEffect(() => {
+    if (successMessage) {
+      // Clear any existing timeout
+      if (successMessageTimeoutRef.current) {
+        clearTimeout(successMessageTimeoutRef.current);
+      }
+      // Set new timeout
+      successMessageTimeoutRef.current = setTimeout(() => {
+        setSuccessMessage(null);
+        successMessageTimeoutRef.current = null;
+      }, 3000);
+    }
+
+    // Cleanup function
+    return () => {
+      if (successMessageTimeoutRef.current) {
+        clearTimeout(successMessageTimeoutRef.current);
+        successMessageTimeoutRef.current = null;
+      }
+    };
+  }, [successMessage]);
 
   // Hide editor if endpoint is not available (per AC requirement)
   if (endpointNotAvailable) {
@@ -2019,8 +2065,6 @@ function ScoreOverrideEditor({
       setNewScore("");
       setReason("");
       setSuccessMessage("Score override saved successfully");
-      // Clear success message after 3 seconds
-      setTimeout(() => setSuccessMessage(null), 3000);
     } catch (err) {
       const apiError = handleApiError(err);
 
