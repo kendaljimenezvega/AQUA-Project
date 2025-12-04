@@ -9,13 +9,21 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { Button } from "@/components/ui/button";
 import { useCalls } from "../hooks/useCalls";
 import { useCallStore } from "@/store/useCallStore";
+import { useProfileStore } from "@/store/profileStore";
 import { ingestAudio } from "@/api/audio";
 
 export function CallLibrary() {
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const { calls, loading, error, meta, refetch } = useCalls();
   const { qcChangeTimestamp } = useCallStore();
+  const selectedProfile = useProfileStore((state) => state.selectedProfile);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  // FR2a: Role-based access control for upload
+  // Visible to: QC and Supervisor (CSS)
+  // Hidden from: Viewer, CSA
+  // Read-only for: Tenant Admin (uploads list only - handled separately if endpoint exists)
+  const canUpload = selectedProfile?.id === "qc" || selectedProfile?.id === "supervisor";
 
   const handleUploadClick = () => {
     console.log("Upload button clicked, opening modal");
@@ -112,30 +120,34 @@ export function CallLibrary() {
           <div className="text-foreground font-inter text-[30px] font-semibold leading-9 tracking-[-0.225px]">
             Call Library
           </div>
-          <button
-            type="button"
-            onClick={handleUploadClick}
-            className="flex px-4 py-2 justify-center items-center gap-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
-          >
-            <div className="w-4 h-4 relative">
-              <svg
-                className="absolute left-[1px] top-[1px]"
-                width="14"
-                height="14"
-                viewBox="0 0 14 14"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M12.667 8C13.0352 8 13.334 8.2988 13.334 8.66699V11.334C13.3339 11.8643 13.123 12.3731 12.748 12.748C12.3731 13.123 11.8643 13.3339 11.334 13.334H2C1.46968 13.3339 0.960933 13.123 0.585938 12.748C0.210942 12.3731 8.60426e-05 11.8643 0 11.334V8.66699C3.54171e-07 8.2988 0.298803 8 0.666992 8C1.03518 8 1.33398 8.2988 1.33398 8.66699V11.334L1.33691 11.3994C1.35204 11.5521 1.41987 11.6953 1.5293 11.8047C1.65424 11.9296 1.82331 11.9999 2 12H11.334C11.5107 11.9999 11.6797 11.9296 11.8047 11.8047C11.9296 11.6797 11.9999 11.5107 12 11.334V8.66699C12 8.2988 12.2988 8 12.667 8ZM6.68262 0.000976562C6.70817 0.00156048 6.73343 0.00528152 6.75879 0.00878906C6.77615 0.0111882 6.79364 0.0119155 6.81055 0.015625C6.83425 0.0208165 6.85676 0.0302827 6.87988 0.0380859C6.93721 0.0574846 6.99188 0.0818601 7.04102 0.115234C7.07529 0.138523 7.10828 0.164924 7.13867 0.195312L10.4717 3.5293C10.7319 3.78966 10.732 4.21138 10.4717 4.47168C10.2114 4.73196 9.78965 4.73188 9.5293 4.47168L7.33398 2.27637V8.66699C7.33398 9.03518 7.03518 9.33398 6.66699 9.33398C6.2988 9.33398 6 9.03518 6 8.66699V2.27637L3.80469 4.47168C3.54432 4.73185 3.12259 4.73197 2.8623 4.47168C2.60203 4.21139 2.60214 3.78966 2.8623 3.5293L6.19531 0.195312L6.24609 0.150391C6.2525 0.145165 6.26005 0.140694 6.2666 0.135742C6.28536 0.121583 6.30497 0.108828 6.3252 0.0966797C6.34156 0.08685 6.35803 0.0776373 6.375 0.0693359C6.39594 0.0590877 6.41735 0.0500396 6.43945 0.0419922C6.45686 0.0356575 6.47441 0.0302271 6.49219 0.0253906C6.51306 0.0197187 6.53404 0.0143845 6.55566 0.0107422C6.57996 0.00662927 6.60437 0.0043408 6.62891 0.00292969C6.64154 0.00221653 6.65418 3.36109e-09 6.66699 0C6.67222 0 6.67742 0.000856946 6.68262 0.000976562Z"
-                  fill="currentColor"
-                />
-              </svg>
-            </div>
-            <div className="font-inter text-sm font-medium leading-6">
-              Upload new file
-            </div>
-          </button>
+          {/* FR2a: Role-based access control - only show upload button for QC and Supervisor */}
+          {canUpload && (
+            <button
+              type="button"
+              onClick={handleUploadClick}
+              className="flex px-4 py-2 justify-center items-center gap-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
+              aria-label="Upload new audio file"
+            >
+              <div className="w-4 h-4 relative">
+                <svg
+                  className="absolute left-[1px] top-[1px]"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 14 14"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M12.667 8C13.0352 8 13.334 8.2988 13.334 8.66699V11.334C13.3339 11.8643 13.123 12.3731 12.748 12.748C12.3731 13.123 11.8643 13.3339 11.334 13.334H2C1.46968 13.3339 0.960933 13.123 0.585938 12.748C0.210942 12.3731 8.60426e-05 11.8643 0 11.334V8.66699C3.54171e-07 8.2988 0.298803 8 0.666992 8C1.03518 8 1.33398 8.2988 1.33398 8.66699V11.334L1.33691 11.3994C1.35204 11.5521 1.41987 11.6953 1.5293 11.8047C1.65424 11.9296 1.82331 11.9999 2 12H11.334C11.5107 11.9999 11.6797 11.9296 11.8047 11.8047C11.9296 11.6797 11.9999 11.5107 12 11.334V8.66699C12 8.2988 12.2988 8 12.667 8ZM6.68262 0.000976562C6.70817 0.00156048 6.73343 0.00528152 6.75879 0.00878906C6.77615 0.0111882 6.79364 0.0119155 6.81055 0.015625C6.83425 0.0208165 6.85676 0.0302827 6.87988 0.0380859C6.93721 0.0574846 6.99188 0.0818601 7.04102 0.115234C7.07529 0.138523 7.10828 0.164924 7.13867 0.195312L10.4717 3.5293C10.7319 3.78966 10.732 4.21138 10.4717 4.47168C10.2114 4.73196 9.78965 4.73188 9.5293 4.47168L7.33398 2.27637V8.66699C7.33398 9.03518 7.03518 9.33398 6.66699 9.33398C6.2988 9.33398 6 9.03518 6 8.66699V2.27637L3.80469 4.47168C3.54432 4.73185 3.12259 4.73197 2.8623 4.47168C2.60203 4.21139 2.60214 3.78966 2.8623 3.5293L6.19531 0.195312L6.24609 0.150391C6.2525 0.145165 6.26005 0.140694 6.2666 0.135742C6.28536 0.121583 6.30497 0.108828 6.3252 0.0966797C6.34156 0.08685 6.35803 0.0776373 6.375 0.0693359C6.39594 0.0590877 6.41735 0.0500396 6.43945 0.0419922C6.45686 0.0356575 6.47441 0.0302271 6.49219 0.0253906C6.51306 0.0197187 6.53404 0.0143845 6.55566 0.0107422C6.57996 0.00662927 6.60437 0.0043408 6.62891 0.00292969C6.64154 0.00221653 6.65418 3.36109e-09 6.66699 0C6.67222 0 6.67742 0.000856946 6.68262 0.000976562Z"
+                    fill="currentColor"
+                  />
+                </svg>
+              </div>
+              <div className="font-inter text-sm font-medium leading-6">
+                Upload new file
+              </div>
+            </button>
+          )}
         </div>
       </div>
 
