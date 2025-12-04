@@ -183,6 +183,11 @@ describe("RoleSelector - FR1 Role Switching", () => {
     ];
 
     for (const { id, route } of roleRoutes) {
+      // Skip if trying to switch to the same role (won't be in dropdown)
+      if (id === currentProfile.id) {
+        continue;
+      }
+
       vi.clearAllMocks();
       const newProfile = PROFILES.find((p) => p.id === id)!;
 
@@ -203,23 +208,34 @@ describe("RoleSelector - FR1 Role Switching", () => {
       const mainButton = buttons[0];
       await user.click(mainButton);
 
-      // Find the profile button in the dropdown by querying for the span with the label
-      // The dropdown buttons contain a span with the profile label
-      const profileSpan = screen.getByText(newProfile.label, {
-        selector: 'span.text-sm', // Match the span class in the dropdown
+      // Wait for dropdown to be visible
+      await waitFor(() => {
+        expect(screen.getByText("Switch Role")).toBeInTheDocument();
       });
 
-      // Get the parent button element
-      const profileButton = profileSpan.closest('button');
+      // Find all buttons with the profile label text
+      // We need to find the one in the dropdown (not the header)
+      const allButtons = screen.getAllByRole("button");
+      
+      // Filter to find the dropdown button (not the main button, not disabled)
+      // The dropdown buttons are after the main button and "Change Role" button
+      const dropdownButtons = allButtons.filter(
+        (btn) =>
+          btn !== mainButton &&
+          !btn.disabled &&
+          btn.textContent?.includes(newProfile.label) &&
+          // Ensure it's in the dropdown section (has the span.text-sm class)
+          btn.querySelector('span.text-sm')
+      );
 
-      if (!profileButton) {
-        throw new Error(`Could not find button for profile: ${newProfile.label}`);
+      if (dropdownButtons.length === 0) {
+        throw new Error(
+          `Could not find enabled dropdown button for profile: ${newProfile.label}`
+        );
       }
 
-      // Ensure it's not disabled (Platform Admin would be disabled)
-      if (profileButton.disabled) {
-        throw new Error(`Profile button for ${newProfile.label} is disabled`);
-      }
+      // Use the first matching button (should be only one for non-disabled profiles)
+      const profileButton = dropdownButtons[0];
 
       await user.click(profileButton);
 
