@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useCallDetail } from "../hooks/useCallDetail";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
@@ -612,12 +612,37 @@ function QCFeedbackEditor({
   const [summary, setSummary] = useState(call.qcFeedback?.summary || "");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [pendingSummary, setPendingSummary] = useState("");
   const [endpointNotAvailable, setEndpointNotAvailable] = useState(false);
+  const successMessageTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const hasExistingFeedback = !!(call.qcFeedback && call.qcFeedback.summary);
   const canEdit = isQC && !isReadOnly;
+
+  // Cleanup timeout on unmount or when successMessage changes
+  useEffect(() => {
+    if (successMessage) {
+      // Clear any existing timeout
+      if (successMessageTimeoutRef.current) {
+        clearTimeout(successMessageTimeoutRef.current);
+      }
+      // Set new timeout
+      successMessageTimeoutRef.current = setTimeout(() => {
+        setSuccessMessage(null);
+        successMessageTimeoutRef.current = null;
+      }, 3000);
+    }
+
+    // Cleanup function
+    return () => {
+      if (successMessageTimeoutRef.current) {
+        clearTimeout(successMessageTimeoutRef.current);
+        successMessageTimeoutRef.current = null;
+      }
+    };
+  }, [successMessage]);
 
   // Hide editor if endpoint is not available (per AC requirement)
   if (endpointNotAvailable) {
@@ -673,6 +698,7 @@ function QCFeedbackEditor({
 
       onFeedbackSaved(updatedCall);
       setIsEditing(false);
+      setSuccessMessage("QC feedback saved successfully");
     } catch (err) {
       const apiError = handleApiError(err);
 
@@ -751,6 +777,19 @@ function QCFeedbackEditor({
             className="mb-4 p-3 rounded-md bg-destructive/10 border border-destructive/20"
           >
             <p className="text-sm text-destructive">{error}</p>
+          </div>
+        )}
+
+        {successMessage && (
+          <div
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            className="mb-4 p-3 rounded-md bg-green-50 border border-green-200 dark:bg-green-900/20 dark:border-green-800"
+          >
+            <p className="text-sm text-green-800 dark:text-green-200">
+              {successMessage}
+            </p>
           </div>
         )}
 
@@ -1888,10 +1927,35 @@ function ScoreOverrideEditor({
   const [reason, setReason] = useState<string>("");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [endpointNotAvailable, setEndpointNotAvailable] = useState(false);
+  const successMessageTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const canEdit = isQC && !isReadOnly;
+
+  // Cleanup timeout on unmount or when successMessage changes
+  useEffect(() => {
+    if (successMessage) {
+      // Clear any existing timeout
+      if (successMessageTimeoutRef.current) {
+        clearTimeout(successMessageTimeoutRef.current);
+      }
+      // Set new timeout
+      successMessageTimeoutRef.current = setTimeout(() => {
+        setSuccessMessage(null);
+        successMessageTimeoutRef.current = null;
+      }, 3000);
+    }
+
+    // Cleanup function
+    return () => {
+      if (successMessageTimeoutRef.current) {
+        clearTimeout(successMessageTimeoutRef.current);
+        successMessageTimeoutRef.current = null;
+      }
+    };
+  }, [successMessage]);
 
   // Hide editor if endpoint is not available (per AC requirement)
   if (endpointNotAvailable) {
@@ -2014,6 +2078,7 @@ function ScoreOverrideEditor({
       setOverrideType("");
       setNewScore("");
       setReason("");
+      setSuccessMessage("Score override saved successfully");
     } catch (err) {
       const apiError = handleApiError(err);
 
@@ -2110,6 +2175,19 @@ function ScoreOverrideEditor({
             className="self-stretch p-3 rounded-md bg-destructive/10 border border-destructive/20"
           >
             <p className="text-sm text-destructive">{error}</p>
+          </div>
+        )}
+
+        {successMessage && (
+          <div
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            className="self-stretch p-3 rounded-md bg-green-50 border border-green-200 dark:bg-green-900/20 dark:border-green-800"
+          >
+            <p className="text-sm text-green-800 dark:text-green-200">
+              {successMessage}
+            </p>
           </div>
         )}
 

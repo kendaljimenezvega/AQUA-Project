@@ -87,6 +87,34 @@ export function CallsTable() {
     return null;
   };
 
+  const getAriaSort = (
+    column: "dateTime" | "score" | "flag" | "company" | "project" | "agent"
+  ): "ascending" | "descending" | "none" => {
+    if (filters.sortBy !== column) {
+      return "none";
+    }
+    if (filters.sortOrder === "asc") {
+      return "ascending";
+    }
+    if (filters.sortOrder === "desc") {
+      return "descending";
+    }
+    return "none";
+  };
+
+  const getAriaLabel = (
+    column: "dateTime" | "score" | "flag" | "company" | "project" | "agent"
+  ): string => {
+    const labels: Record<string, string> = {
+      dateTime: "Sort by date and time",
+      agent: "Sort by agent",
+      company: "Sort by company and project",
+      score: "Sort by AI score",
+      flag: "Sort by flag",
+    };
+    return labels[column] || `Sort by ${column}`;
+  };
+
   return (
     <TooltipProvider>
       <div className="flex items-start self-stretch overflow-x-auto">
@@ -99,8 +127,18 @@ export function CallsTable() {
                 </div>
               </TableHead>
               <TableHead
-                className="min-w-[150px] py-2 px-3 cursor-pointer hover:bg-muted/50"
+                role="button"
+                tabIndex={0}
+                aria-label={getAriaLabel("dateTime")}
+                aria-sort={getAriaSort("dateTime")}
+                className="min-w-[150px] py-2 px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 onClick={() => handleSort("dateTime")}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleSort("dateTime");
+                  }
+                }}
               >
                 <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
                   Date / Time
@@ -113,8 +151,18 @@ export function CallsTable() {
                 </div>
               </TableHead>
               <TableHead
-                className="min-w-[200px] py-2 px-3 cursor-pointer hover:bg-muted/50"
+                role="button"
+                tabIndex={0}
+                aria-label={getAriaLabel("agent")}
+                aria-sort={getAriaSort("agent")}
+                className="min-w-[200px] py-2 px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 onClick={() => handleSort("agent")}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleSort("agent");
+                  }
+                }}
               >
                 <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
                   Agent
@@ -122,8 +170,18 @@ export function CallsTable() {
                 </div>
               </TableHead>
               <TableHead
-                className="min-w-[300px] py-2 px-3 cursor-pointer hover:bg-muted/50"
+                role="button"
+                tabIndex={0}
+                aria-label={getAriaLabel("company")}
+                aria-sort={getAriaSort("company")}
+                className="min-w-[300px] py-2 px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 onClick={() => handleSort("company")}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleSort("company");
+                  }
+                }}
               >
                 <div className="flex items-center gap-2">
                   <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
@@ -133,8 +191,18 @@ export function CallsTable() {
                 </div>
               </TableHead>
               <TableHead
-                className="min-w-[100px] py-2 px-3 cursor-pointer hover:bg-muted/50"
+                role="button"
+                tabIndex={0}
+                aria-label={getAriaLabel("score")}
+                aria-sort={getAriaSort("score")}
+                className="min-w-[100px] py-2 px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 onClick={() => handleSort("score")}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleSort("score");
+                  }
+                }}
               >
                 <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
                   AI Score
@@ -142,8 +210,18 @@ export function CallsTable() {
                 </div>
               </TableHead>
               <TableHead
-                className="min-w-[120px] py-2 px-3 cursor-pointer hover:bg-muted/50"
+                role="button"
+                tabIndex={0}
+                aria-label={getAriaLabel("flag")}
+                aria-sort={getAriaSort("flag")}
+                className="min-w-[120px] py-2 px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 onClick={() => handleSort("flag")}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleSort("flag");
+                  }
+                }}
               >
                 <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
                   Flag
@@ -156,8 +234,18 @@ export function CallsTable() {
                 </div>
               </TableHead>
               <TableHead
-                className="min-w-[140px] py-2 px-3 cursor-pointer hover:bg-muted/50"
+                role="button"
+                tabIndex={0}
+                aria-label="Sort by final score"
+                aria-sort={getAriaSort("score")}
+                className="min-w-[140px] py-2 px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 onClick={() => handleSort("score")}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleSort("score");
+                  }
+                }}
               >
                 <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
                   Final Score
@@ -185,10 +273,20 @@ export function CallsTable() {
               callsData.map((call, idx) => (
                 <TableRow
                   key={call.id}
-                  className={`hover:bg-transparent cursor-pointer ${
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`View details for call ${call.callId || call.id}`}
+                  data-call-row
+                  className={`hover:bg-transparent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                     idx < callsData.length - 1 ? "border-b border-border" : ""
                   }`}
                   onClick={() => handleRowClick(call.callId)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      handleRowClick(call.callId);
+                    }
+                  }}
                 >
                   <TableCell className="py-2 px-3">
                     <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
