@@ -7,5 +7,6 @@ export interface ProfileOption {
   initials: string
   color: 'blue' | 'yellow' | 'green' | 'red' | 'grey'
   defaultRoute: string
+  disabled?: boolean
 }
 

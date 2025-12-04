@@ -3,8 +3,8 @@ import { PROFILES } from "../profiles";
 import type { ProfileOption } from "../../types";
 
 describe("PROFILES - FR1 Role Picker Compliance", () => {
-  it("should contain exactly 5 profiles as per PRD FR1", () => {
-    expect(PROFILES).toHaveLength(5);
+  it("should contain 6 profiles (5 operational + 1 disabled Platform Admin per US11)", () => {
+    expect(PROFILES).toHaveLength(6);
   });
 
   it("should include all PRD-required roles", () => {
@@ -20,6 +20,8 @@ describe("PROFILES - FR1 Role Picker Compliance", () => {
     const roleIds = PROFILES.map((p) => p.id);
     expect(roleIds).not.toContain("super-admin");
     expect(roleIds).not.toContain("superadmin");
+    // Platform Admin is different from SuperAdmin and should be included (but disabled)
+    expect(roleIds).toContain("platform-admin");
   });
 
   it("should have QC role with correct properties", () => {
@@ -67,6 +69,16 @@ describe("PROFILES - FR1 Role Picker Compliance", () => {
     expect(tenantAdmin?.defaultRoute).toBe("/agents");
   });
 
+  it("should have Platform Admin role with disabled property (US11 requirement)", () => {
+    const platformAdmin = PROFILES.find((p) => p.id === "platform-admin");
+    expect(platformAdmin).toBeDefined();
+    expect(platformAdmin?.label).toBe("Platform Admin");
+    expect(platformAdmin?.initials).toBe("PA");
+    expect(platformAdmin?.color).toBe("grey");
+    expect(platformAdmin?.defaultRoute).toBe("/");
+    expect(platformAdmin?.disabled).toBe(true);
+  });
+
   it("should have unique IDs for all profiles", () => {
     const ids = PROFILES.map((p) => p.id);
     const uniqueIds = new Set(ids);
@@ -74,7 +86,7 @@ describe("PROFILES - FR1 Role Picker Compliance", () => {
   });
 
   it("should have valid default routes", () => {
-    const validRoutes = ["/calls", "/analytics", "/agents"];
+    const validRoutes = ["/calls", "/analytics", "/agents", "/"];
     PROFILES.forEach((profile) => {
       expect(validRoutes).toContain(profile.defaultRoute);
       expect(profile.defaultRoute).toMatch(/^\//); // Should start with /

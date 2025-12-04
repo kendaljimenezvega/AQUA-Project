@@ -70,7 +70,7 @@ describe("Intro - FR1 Role Picker", () => {
     expect(screen.getByText("Select your profile")).toBeInTheDocument();
   });
 
-  it("should render all 5 PRD-required profile cards", () => {
+  it("should render all profile cards including Platform Admin", () => {
     render(
       <BrowserRouter>
         <Intro />
@@ -81,6 +81,42 @@ describe("Intro - FR1 Role Picker", () => {
       expect(screen.getByText(profile.label)).toBeInTheDocument();
       expect(screen.getByText(profile.initials)).toBeInTheDocument();
     });
+  });
+
+  it("should render Platform Admin as disabled (US11 requirement)", () => {
+    render(
+      <BrowserRouter>
+        <Intro />
+      </BrowserRouter>
+    );
+
+    const platformAdminButton = screen.getByRole("button", {
+      name: /platform admin/i,
+    });
+
+    expect(platformAdminButton).toBeInTheDocument();
+    expect(platformAdminButton).toBeDisabled();
+    expect(platformAdminButton).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("should not allow clicking disabled Platform Admin", async () => {
+    const user = userEvent.setup();
+    render(
+      <BrowserRouter>
+        <Intro />
+      </BrowserRouter>
+    );
+
+    const platformAdminButton = screen.getByRole("button", {
+      name: /platform admin/i,
+    });
+
+    // Attempt to click disabled button
+    await user.click(platformAdminButton);
+
+    // Should not call setSelectedProfile or navigate
+    expect(mockSetSelectedProfile).not.toHaveBeenCalled();
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it("should render theme toggle", () => {
@@ -111,43 +147,43 @@ describe("Intro - FR1 Role Picker", () => {
 
   it("should navigate to profile's default route when clicked", async () => {
     const user = userEvent.setup();
-    render(
+
+    // Test QC (should route to /calls)
+    const { unmount: unmount1 } = render(
       <BrowserRouter>
         <Intro />
       </BrowserRouter>
     );
-
-    // Test QC (should route to /calls)
     const qcButton = screen.getByRole("button", { name: /quality control/i });
     await user.click(qcButton);
 
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith("/calls");
     });
-
+    unmount1();
     vi.clearAllMocks();
-    render(
+
+    // Test Supervisor (should route to /analytics)
+    const { unmount: unmount2 } = render(
       <BrowserRouter>
         <Intro />
       </BrowserRouter>
     );
-
-    // Test Supervisor (should route to /analytics)
     const supervisorButton = screen.getByRole("button", { name: /supervisor/i });
     await user.click(supervisorButton);
 
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith("/analytics");
     });
-
+    unmount2();
     vi.clearAllMocks();
+
+    // Test Tenant Admin (should route to /agents)
     render(
       <BrowserRouter>
         <Intro />
       </BrowserRouter>
     );
-
-    // Test Tenant Admin (should route to /agents)
     const tenantAdminButton = screen.getByRole("button", {
       name: /tenant admin/i,
     });

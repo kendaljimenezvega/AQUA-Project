@@ -15,11 +15,18 @@ const iconStyles = {
 }
 
 export function ProfileCard({ profile, onClick }: ProfileCardProps) {
+  const isDisabled = profile.disabled === true
+
   return (
     <button
-      onClick={() => onClick(profile)}
+      onClick={() => !isDisabled && onClick(profile)}
+      disabled={isDisabled}
+      aria-disabled={isDisabled}
       className={cn(
-        'flex items-center gap-4 w-full h-24 rounded-xl bg-card border border-border px-6 transition-all hover:shadow-md hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 active:scale-100'
+        'flex items-center gap-4 w-full h-24 rounded-xl bg-card border border-border px-6 transition-all',
+        isDisabled
+          ? 'opacity-50 cursor-not-allowed'
+          : 'hover:shadow-md hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 active:scale-100'
       )}
     >
       <div

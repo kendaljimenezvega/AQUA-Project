@@ -192,24 +192,43 @@ describe("RoleSelector - FR1 Role Switching", () => {
         clearProfile: vi.fn(),
       });
 
-      render(
+      const { unmount } = render(
         <BrowserRouter>
           <RoleSelector />
         </BrowserRouter>
       );
 
-      // Open dropdown
-      const button = screen.getByRole("button");
-      await user.click(button);
+      // Open dropdown - get the main button (first button)
+      const buttons = screen.getAllByRole("button");
+      const mainButton = buttons[0];
+      await user.click(mainButton);
 
-      // Click on the profile
-      const profileButton = screen.getByText(newProfile.label);
+      // Find the profile button in the dropdown by querying for the span with the label
+      // The dropdown buttons contain a span with the profile label
+      const profileSpan = screen.getByText(newProfile.label, {
+        selector: 'span.text-sm', // Match the span class in the dropdown
+      });
+
+      // Get the parent button element
+      const profileButton = profileSpan.closest('button');
+
+      if (!profileButton) {
+        throw new Error(`Could not find button for profile: ${newProfile.label}`);
+      }
+
+      // Ensure it's not disabled (Platform Admin would be disabled)
+      if (profileButton.disabled) {
+        throw new Error(`Profile button for ${newProfile.label} is disabled`);
+      }
+
       await user.click(profileButton);
 
       // Should navigate to correct route
       await waitFor(() => {
         expect(mockNavigate).toHaveBeenCalledWith(route);
       });
+
+      unmount();
     }
   });
 });

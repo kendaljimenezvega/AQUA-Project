@@ -3,6 +3,7 @@ import type { ProfileOption } from '../types'
 /**
  * Available profile options for selection
  * Matches PRD FR1 requirements: QC, CSA, Supervisor, Viewer, Tenant Admin
+ * Platform Admin is included but disabled (out of scope for MVP per PRD)
  */
 export const PROFILES: ProfileOption[] = [
   {
@@ -39,6 +40,14 @@ export const PROFILES: ProfileOption[] = [
     initials: 'TA',
     color: 'yellow',
     defaultRoute: '/agents',
+  },
+  {
+    id: 'platform-admin',
+    label: 'Platform Admin',
+    initials: 'PA',
+    color: 'grey',
+    defaultRoute: '/',
+    disabled: true,
   },
 ]
 
