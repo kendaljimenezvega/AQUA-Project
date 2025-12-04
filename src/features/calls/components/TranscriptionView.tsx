@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import type { Transcription } from '@/types'
+import { redactPII } from '@/lib/pii-redaction'
 
 interface TranscriptionViewProps {
   transcription: Transcription
@@ -16,7 +17,7 @@ export function TranscriptionView({ transcription }: TranscriptionViewProps) {
         <div className="space-y-4">
           <div className="p-4 bg-muted rounded-lg">
             <p className="text-sm whitespace-pre-wrap">
-              {transcription.transcriptionText}
+              {redactPII(transcription.transcriptionText)}
             </p>
           </div>
           <div className="space-y-2">
@@ -37,7 +38,7 @@ export function TranscriptionView({ transcription }: TranscriptionViewProps) {
                     </Badge>
                   </div>
                   <div className="flex-1">
-                    <p className="text-sm">{turn.text}</p>
+                    <p className="text-sm">{redactPII(turn.text)}</p>
                     <div className="flex gap-2 mt-2">
                       <Badge variant="outline" className="text-xs">
                         Turn {turn.turnIndex}

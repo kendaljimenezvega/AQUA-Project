@@ -37,6 +37,7 @@ import { useProfileStore } from "@/store/profileStore";
 import { useCallStore } from "@/store/useCallStore";
 import { saveQCFeedback, overrideScore } from "@/api/calls";
 import { handleApiError } from "@/api/client";
+import { redactPII } from "@/lib/pii-redaction";
 import type { Call, SentimentAnalysis } from "@/types/call";
 
 export function CallDetail() {
@@ -543,7 +544,7 @@ function SummaryTab({
           <div className="text-base text-primary leading-7">
             {hasSummary ? (
               <>
-                <p className="mb-4">{sentimentSummary}</p>
+                <p className="mb-4">{redactPII(sentimentSummary)}</p>
                 <p className="mb-1">Immediate Summarization:</p>
                 <ul className="space-y-0.5">
                   <li>• Topic: {call.audioName || "N/A"}</li>
@@ -1429,7 +1430,7 @@ function TranscriptTab({
               {rawText ? (
                 <div className="p-4 bg-muted rounded-lg">
                   <p className="text-sm whitespace-pre-wrap text-foreground leading-6">
-                    {rawText}
+                    {redactPII(rawText)}
                   </p>
                 </div>
               ) : (
@@ -1507,7 +1508,7 @@ function TranscriptTab({
                         {/* Text Column */}
                         <div className="flex-1 p-3">
                           <div className="text-sm text-foreground leading-5">
-                            {turn.text}
+                            {redactPII(turn.text)}
                           </div>
                         </div>
                         {/* Sentiment Column */}
