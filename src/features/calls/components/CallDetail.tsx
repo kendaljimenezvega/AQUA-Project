@@ -500,13 +500,8 @@ function QCFeedbackEditor({
 
       // Check if endpoint is not available (WriteNotSupportedError - 501)
       // Per AC: "If the frozen API does not expose a write endpoint, this action is hidden and considered N/A"
-      if (
-        apiError.code === "WRITE_NOT_SUPPORTED" ||
-        (err &&
-          typeof err === "object" &&
-          "response" in err &&
-          (err as { response?: { status?: number } }).response?.status === 501)
-      ) {
+      // The BFF returns error.code = "WRITE_NOT_SUPPORTED" for 501 status
+      if (apiError.code === "WRITE_NOT_SUPPORTED") {
         setEndpointNotAvailable(true);
         return; // Hide the editor
       }

@@ -28,11 +28,11 @@ export function TeamPage() {
             Team
           </h1>
           <Button
-            className="px-4 py-2 bg-slate-900 rounded-md flex justify-center items-center gap-2 hover:bg-slate-800"
             onClick={() => setModalOpen(true)}
+            className="flex justify-center items-center gap-2"
           >
-            <Plus className="h-4 w-4 text-white" />
-            <span className="text-white text-sm font-medium font-['Inter'] leading-6">
+            <Plus className="h-4 w-4" />
+            <span className="text-sm font-medium font-['Inter'] leading-6">
               Add Agent
             </span>
           </Button>

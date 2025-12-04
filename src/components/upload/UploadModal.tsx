@@ -604,7 +604,7 @@ export function UploadModal({ open, onOpenChange, onUpload }: UploadModalProps) 
             tabIndex={0}
             aria-label="Upload audio files"
           >
-            <div className="w-12 h-12 p-2 bg-white rounded-md border border-slate-200 flex items-center justify-center">
+            <div className="w-12 h-12 p-2 bg-card rounded-md border border-border flex items-center justify-center">
               <Upload className="h-8 w-8 text-muted-foreground" />
             </div>
             <div className="text-center">
@@ -769,9 +769,9 @@ export function UploadModal({ open, onOpenChange, onUpload }: UploadModalProps) 
                       ) : (
                         <>
                           <div className="w-12 h-3 relative">
-                            <div className="w-12 h-3 left-0 top-0 absolute outline outline-1 outline-black dark:outline-white" />
+                            <div className="w-12 h-3 left-0 top-0 absolute outline outline-1 outline-border" />
                             <div
-                              className="h-3 left-[-0.50px] top-[-0.50px] absolute bg-slate-900 dark:bg-foreground"
+                              className="h-3 left-[-0.50px] top-[-0.50px] absolute bg-primary"
                               style={{
                                 width: `${
                                   (selectedFile.progress / 100) * 48
@@ -844,16 +844,16 @@ export function UploadModal({ open, onOpenChange, onUpload }: UploadModalProps) 
                   <Switch
                     checked={applyMetadataToAll}
                     onCheckedChange={setApplyMetadataToAll}
-                    className="data-[state=checked]:bg-slate-900"
+                    className="data-[state=checked]:bg-primary"
                   />
-                  <div className="text-sm font-medium text-black">
+                  <div className="text-sm font-medium text-foreground">
                     Apply Metadata to all files
                   </div>
                 </div>
 
                 <div className="grid grid-cols-3 gap-4">
                   <div className="space-y-2">
-                    <div className="text-sm font-medium text-slate-900">
+                    <div className="text-sm font-medium text-foreground">
                       Company
                     </div>
                     <Select
@@ -880,7 +880,7 @@ export function UploadModal({ open, onOpenChange, onUpload }: UploadModalProps) 
                   </div>
 
                   <div className="space-y-2">
-                    <div className="text-sm font-medium text-slate-900">
+                    <div className="text-sm font-medium text-foreground">
                       Project
                     </div>
                     <Select
@@ -907,7 +907,7 @@ export function UploadModal({ open, onOpenChange, onUpload }: UploadModalProps) 
                   </div>
 
                   <div className="space-y-2">
-                    <div className="text-sm font-medium text-slate-900">
+                    <div className="text-sm font-medium text-foreground">
                       Agent
                     </div>
                     <Select
@@ -971,14 +971,14 @@ export function UploadModal({ open, onOpenChange, onUpload }: UploadModalProps) 
             variant="outline"
             onClick={handleCancel}
             disabled={uploading}
-            className="px-4 py-2 bg-white border border-slate-200 text-slate-900 hover:bg-accent"
+            className="px-4 py-2"
           >
             Cancel
           </Button>
           <Button
             onClick={handleUpload}
             disabled={!canUpload}
-            className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50"
+            className="px-4 py-2"
           >
             Upload
           </Button>
