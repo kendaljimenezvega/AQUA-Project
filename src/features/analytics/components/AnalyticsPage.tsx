@@ -15,6 +15,7 @@ export function AnalyticsPage() {
   if (loading) {
     return (
       <div
+        data-testid="analytics-page-loading"
         aria-live="polite"
         aria-busy="true"
         aria-label="Loading statistics"
@@ -30,7 +31,7 @@ export function AnalyticsPage() {
     return (
       <div className="space-y-6">
         <AnalyticsHeader />
-        <Card>
+        <Card data-testid="analytics-page-error">
           <CardContent className="pt-6">
             <div className="flex flex-col items-center justify-center py-8 text-center">
               <div
@@ -66,7 +67,7 @@ export function AnalyticsPage() {
 
   // Success state - render statistics
   return (
-    <div className="space-y-6">
+    <div data-testid="analytics-page" className="space-y-6">
       <AnalyticsHeader />
       <SummaryKPIs statistics={statistics} />
       <QACategoriesPerformance statistics={statistics} />
