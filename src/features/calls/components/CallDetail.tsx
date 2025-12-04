@@ -32,7 +32,7 @@ import type { Call, SentimentAnalysis } from "@/types/call";
 
 export function CallDetail() {
   const { id } = useParams<{ id: string }>();
-  const { call, loading, error } = useCallDetail(id || "");
+  const { call, loading, error, refetch } = useCallDetail(id || "");
   const [activeTab, setActiveTab] = useState<
     "summary" | "transcript" | "overrides"
   >("summary");
@@ -65,6 +65,7 @@ export function CallDetail() {
       call={call}
       activeTab={activeTab}
       setActiveTab={setActiveTab}
+      refetchCall={refetch}
     />
   );
 }
@@ -73,10 +74,12 @@ function CallDetailContent({
   call: initialCall,
   activeTab,
   setActiveTab,
+  refetchCall,
 }: {
   call: Call;
   activeTab: "summary" | "transcript" | "overrides";
   setActiveTab: (tab: "summary" | "transcript" | "overrides") => void;
+  refetchCall: () => Promise<void>;
 }) {
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
   const isReadOnly = selectedProfile?.id === "csa";
@@ -334,7 +337,11 @@ function CallDetailContent({
             call={call}
             isQC={isQC}
             isReadOnly={isReadOnly}
-            onFeedbackSaved={(updatedCall) => setCall(updatedCall)}
+            onFeedbackSaved={(updatedCall) => {
+              setCall(updatedCall);
+              // Refetch to ensure cross-role visibility after reload
+              refetchCall();
+            }}
           />
         )}
       </div>
@@ -429,9 +436,15 @@ function QCFeedbackEditor({
   const [error, setError] = useState<string | null>(null);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [pendingSummary, setPendingSummary] = useState("");
+  const [endpointNotAvailable, setEndpointNotAvailable] = useState(false);
 
   const hasExistingFeedback = !!(call.qcFeedback && call.qcFeedback.summary);
   const canEdit = isQC && !isReadOnly;
+
+  // Hide editor if endpoint is not available (per AC requirement)
+  if (endpointNotAvailable) {
+    return null;
+  }
 
   const handleEdit = () => {
     setSummary(call.qcFeedback?.summary || "");
@@ -484,6 +497,20 @@ function QCFeedbackEditor({
       setIsEditing(false);
     } catch (err) {
       const apiError = handleApiError(err);
+
+      // Check if endpoint is not available (WriteNotSupportedError - 501)
+      // Per AC: "If the frozen API does not expose a write endpoint, this action is hidden and considered N/A"
+      if (
+        apiError.code === "WRITE_NOT_SUPPORTED" ||
+        (err &&
+          typeof err === "object" &&
+          "response" in err &&
+          (err as { response?: { status?: number } }).response?.status === 501)
+      ) {
+        setEndpointNotAvailable(true);
+        return; // Hide the editor
+      }
+
       setError(apiError.message || "Failed to save QC feedback");
     } finally {
       setIsSaving(false);
