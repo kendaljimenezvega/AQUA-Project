@@ -49,7 +49,12 @@ export function CallDetail() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
+      <div
+        aria-live="polite"
+        aria-busy="true"
+        aria-label="Loading call details"
+        className="flex items-center justify-center min-h-[400px]"
+      >
         <LoadingSpinner size="lg" />
       </div>
     );
@@ -60,7 +65,14 @@ export function CallDetail() {
       <div className="flex items-center justify-center min-h-[400px]">
         <Card>
           <CardContent className="pt-6">
-            <p className="text-destructive mb-4">{error || "Call not found"}</p>
+            <div
+              role="alert"
+              aria-live="assertive"
+              aria-atomic="true"
+              className="text-destructive mb-4"
+            >
+              {error || "Call not found"}
+            </div>
             <Button asChild>
               <Link to={ROUTES.CALLS}>Back to Calls</Link>
             </Button>
@@ -718,12 +730,17 @@ function QCFeedbackEditor({
         </div>
 
         {error && (
-          <div className="mb-4 p-3 rounded-md bg-destructive/10 border border-destructive/20">
+          <div
+            role="alert"
+            aria-live="assertive"
+            aria-atomic="true"
+            className="mb-4 p-3 rounded-md bg-destructive/10 border border-destructive/20"
+          >
             <p className="text-sm text-destructive">{error}</p>
           </div>
         )}
 
-        <div className="space-y-4">
+        <div className="space-y-4" aria-busy={isSaving}>
           <div>
             <label
               htmlFor="qc-feedback-textarea"
@@ -2057,7 +2074,10 @@ function ScoreOverrideEditor({
 
   return (
     <>
-      <div className="self-stretch p-6 rounded-lg outline outline-1 outline-offset-[-1px] outline-primary/30 bg-card flex flex-col justify-start items-start gap-5">
+      <div
+        className="self-stretch p-6 rounded-lg outline outline-1 outline-offset-[-1px] outline-primary/30 bg-card flex flex-col justify-start items-start gap-5"
+        aria-busy={isSaving}
+      >
         {/* Title with icon */}
         <div className="inline-flex justify-start items-center gap-2">
           <div className="size-6 relative overflow-hidden">
@@ -2069,7 +2089,12 @@ function ScoreOverrideEditor({
         </div>
 
         {error && (
-          <div className="self-stretch p-3 rounded-md bg-destructive/10 border border-destructive/20">
+          <div
+            role="alert"
+            aria-live="assertive"
+            aria-atomic="true"
+            className="self-stretch p-3 rounded-md bg-destructive/10 border border-destructive/20"
+          >
             <p className="text-sm text-destructive">{error}</p>
           </div>
         )}

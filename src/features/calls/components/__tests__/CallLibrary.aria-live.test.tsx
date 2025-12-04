@@ -75,7 +75,7 @@ describe("CallLibrary ARIA Live Regions", () => {
       calls: [{ id: "1", callId: "call-1" } as any],
       loading: false,
       error: null,
-      meta: { count: 1 },
+      meta: { count: 1, page: 1, pageSize: 10, totalPages: 1 },
       refetch: vi.fn(),
     });
 

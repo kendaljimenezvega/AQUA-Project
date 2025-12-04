@@ -3,7 +3,6 @@ import { PROFILES } from '../constants/profiles'
 import { ProfileCard } from './ProfileCard'
 import type { ProfileOption } from '../types'
 import { useProfileStore } from '@/store/profileStore'
-import { ROUTES } from '@/constants/routes'
 import { ThemeToggle } from '@/components/theme/ThemeToggle'
 
 export function Intro() {

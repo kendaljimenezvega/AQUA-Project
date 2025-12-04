@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { CallDetail } from "../CallDetail";
 import { useCallDetail } from "../../hooks/useCallDetail";
 import { useProfileStore } from "@/store/profileStore";
+import type { Call } from "@/types/call";
 
 // Mock dependencies
 vi.mock("../../hooks/useCallDetail", () => ({
@@ -31,11 +32,18 @@ vi.mock("@/components/audio/AudioPlayer", () => ({
 
 const mockCall = {
   id: "call-123",
+  transactionId: "txn-123",
   callId: "call-123",
+  companyId: 1,
+  projectId: 1,
   agentName: "John Doe",
-  dateTime: "2024-01-01T10:00:00Z",
-  duration: 120,
   audio: "https://example.com/audio.mp3",
+  audioName: "call-123.mp3",
+  audioSize: 1024000,
+  fileExtension: "mp3",
+  processState: "done",
+  processDate: "2024-01-01T10:00:00Z",
+  baseCallDetails: [],
   scoreCard: {
     groups: [
       {
@@ -73,12 +81,15 @@ const mockCall = {
         turnIndex: 0,
         speaker: "Agent",
         text: "Hello",
-        sentiment: "Happy",
+        sentiment: "Positive",
       },
     ],
   },
-  sentimentAnalysis: [],
-};
+  sentimentAnalisys: {
+    sentiment: [],
+    summary: "Test summary",
+  },
+} as Call;
 
 describe("CallDetail - Tabs Keyboard Accessibility", () => {
   beforeEach(() => {
@@ -201,7 +212,7 @@ describe("CallDetail - Tabs Keyboard Accessibility", () => {
     });
 
     it("should render tabpanel when tab is active", () => {
-      const { container } = render(<CallDetail />);
+      render(<CallDetail />);
       // Summary tab is active by default, so panel should be rendered
       // Check that the tab has proper aria-controls linking to panel
       const summaryTab = screen.getByRole("tab", { name: /summary/i });
