@@ -193,8 +193,9 @@ export function UploadModal({
         if (!duplicateCheck.valid) {
           validation = duplicateCheck;
         } else {
-          // Check against other files in the same batch
-          const batchFiles = fileArray.filter((f) => f !== file);
+          // Check against already-processed files in the same batch
+          // Only check against files that have been processed before this one
+          const batchFiles = newFiles.map((nf) => nf.file);
           const batchDuplicateCheck = checkDuplicate(file, batchFiles);
           if (!batchDuplicateCheck.valid) {
             validation = batchDuplicateCheck;
