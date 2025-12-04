@@ -32,6 +32,7 @@ import { formatDuration, formatFileSize } from "@/lib/formatters";
 import {
   validateFile,
   validateFiles,
+  checkDuplicate,
   MAX_FILES,
   type FileValidationResult,
 } from "@/lib/validators";
@@ -179,9 +180,29 @@ export function UploadModal({
   ): Promise<SelectedFile[]> => {
     const fileArray = Array.from(files);
     const newFiles: SelectedFile[] = [];
+    const existingFiles = selectedFiles.map((sf) => sf.file);
 
     for (const file of fileArray) {
-      const validation = validateFile(file);
+      const fileValidation = validateFile(file);
+      let validation = fileValidation;
+
+      // FR2b: Check for duplicates (filename + size)
+      if (validation.valid) {
+        // Check against existing files in selectedFiles
+        const duplicateCheck = checkDuplicate(file, existingFiles);
+        if (!duplicateCheck.valid) {
+          validation = duplicateCheck;
+        } else {
+          // Check against already-processed files in the same batch
+          // Only check against files that have been processed before this one
+          const batchFiles = newFiles.map((nf) => nf.file);
+          const batchDuplicateCheck = checkDuplicate(file, batchFiles);
+          if (!batchDuplicateCheck.valid) {
+            validation = batchDuplicateCheck;
+          }
+        }
+      }
+
       const fileId = generateFileId();
 
       // Get duration
@@ -205,7 +226,7 @@ export function UploadModal({
     }
 
     // Check batch validation if adding to existing files
-    const allFiles = [...selectedFiles.map((sf) => sf.file), ...fileArray];
+    const allFiles = [...existingFiles, ...fileArray];
     const batchValidation = validateFiles(allFiles);
 
     // If batch validation fails, mark new files with batch error
@@ -298,14 +319,33 @@ export function UploadModal({
     const file = selectedFiles.find((f) => f.id === id);
     if (!file) return;
 
+    // Get all other files (excluding the one being retried)
+    const otherFiles = selectedFiles
+      .filter((f) => f.id !== id)
+      .map((sf) => sf.file);
+
+    // Validate file
+    const fileValidation = validateFile(file.file);
+    let validation = fileValidation;
+
+    // FR2b: Check for duplicates against other files
+    if (validation.valid) {
+      const duplicateCheck = checkDuplicate(file.file, otherFiles);
+      if (!duplicateCheck.valid) {
+        validation = duplicateCheck;
+      }
+    }
+
     setSelectedFiles((prev) =>
       prev.map((f) =>
         f.id === id
           ? {
               ...f,
-              status: "queued" as FileStatus,
+              status: validation.valid
+                ? ("queued" as FileStatus)
+                : ("failed" as FileStatus),
               progress: 0,
-              validation: validateFile(f.file),
+              validation,
             }
           : f
       )
