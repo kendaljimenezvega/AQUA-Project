@@ -8,24 +8,24 @@ export function useProjects() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    const fetchProjects = async () => {
-      setLoading(true)
-      setError(null)
-      try {
-        const data = await getProjects()
-        setProjects(data)
-      } catch (err) {
-        const apiError = handleApiError(err)
-        setError(apiError.message)
-      } finally {
-        setLoading(false)
-      }
+  const fetchProjects = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const data = await getProjects()
+      setProjects(data)
+    } catch (err) {
+      const apiError = handleApiError(err)
+      setError(apiError.message)
+    } finally {
+      setLoading(false)
     }
+  }
 
+  useEffect(() => {
     fetchProjects()
   }, [])
 
-  return { projects, loading, error }
+  return { projects, loading, error, refetch: fetchProjects }
 }
 

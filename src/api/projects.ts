@@ -40,8 +40,11 @@ export async function getProjectById(id: string): Promise<Project> {
 export async function createProject(
   project: Omit<Project, "id">
 ): Promise<Project> {
-  const response = await apiClient.post<Project>(endpoints.projects(), project);
-  return response.data;
+  const response = await apiClient.post<{ data: Project; message: string }>(
+    endpoints.adminProjects(),
+    project
+  );
+  return response.data.data;
 }
 
 /**
@@ -51,16 +54,16 @@ export async function updateProject(
   id: string,
   project: Partial<Project>
 ): Promise<Project> {
-  const response = await apiClient.put<Project>(
-    `${endpoints.projects()}/${id}`,
+  const response = await apiClient.put<{ data: Project; message: string }>(
+    `${endpoints.adminProjects()}/${id}`,
     project
   );
-  return response.data;
+  return response.data.data;
 }
 
 /**
  * Delete a project
  */
 export async function deleteProject(id: string): Promise<void> {
-  await apiClient.delete(`${endpoints.projects()}/${id}`);
+  await apiClient.delete(`${endpoints.adminProjects()}/${id}`);
 }

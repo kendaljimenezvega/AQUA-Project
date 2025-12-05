@@ -179,6 +179,20 @@ export class JsonServerClient {
   }
 
   /**
+   * Update a company by ID
+   */
+  async updateCompany(id: string, company: Partial<Company>): Promise<Company> {
+    try {
+      const response = await this.client.patch<Company>(`/Companies/${id}`, company);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to update company ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
    * Delete a company by ID
    */
   async deleteCompany(id: string): Promise<void> {
@@ -233,6 +247,20 @@ export class JsonServerClient {
     } catch (error) {
       throw new Error(
         `Failed to create project: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Update a project by ID
+   */
+  async updateProject(id: string, project: Partial<Project>): Promise<Project> {
+    try {
+      const response = await this.client.patch<Project>(`/Projects/${id}`, project);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to update project ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
       );
     }
   }
@@ -297,6 +325,20 @@ export class JsonServerClient {
   }
 
   /**
+   * Update a team by ID
+   */
+  async updateTeam(id: string, team: Partial<Team>): Promise<Team> {
+    try {
+      const response = await this.client.patch<Team>(`/Teams/${id}`, team);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to update team ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
    * Delete a team by ID
    */
   async deleteTeam(id: string): Promise<void> {
@@ -351,6 +393,20 @@ export class JsonServerClient {
     } catch (error) {
       throw new Error(
         `Failed to create agent: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Update an agent by ID
+   */
+  async updateAgent(id: string, agent: Partial<Agent>): Promise<Agent> {
+    try {
+      const response = await this.client.patch<Agent>(`/Agents/${id}`, agent);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to update agent ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
       );
     }
   }

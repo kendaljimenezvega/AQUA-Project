@@ -19,182 +19,99 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
   Search,
   Plus,
-  CheckCircle2,
-  MinusCircle,
-  PauseCircle,
   ChevronLeft,
   ChevronRight,
   MoreHorizontal,
   ChevronsUpDown,
+  Edit,
+  Trash2,
 } from "lucide-react";
 import { CreateCompanyModal } from "@/features/companies/components/CreateCompanyModal";
+import { EditCompanyModal } from "@/features/companies/components/EditCompanyModal";
+import { useCompanies } from "@/features/companies/hooks/useCompanies";
+import { deleteCompany } from "@/api/companies";
+import { DeleteConfirmationDialog } from "@/components/common/DeleteConfirmationDialog";
+import { showSuccessToast, showErrorToast } from "@/lib/toast";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { EmptyState } from "@/components/common/EmptyState";
+import { canManageEntities } from "@/lib/access-control";
 
-type CompanyStatus = "Active" | "On hold" | "Archived";
 
-interface Company {
-  id: string;
-  name: string;
-  status: CompanyStatus;
-  mainContact: string;
-  escalationContact: string;
-  projects: string[];
-  agents: number;
-}
-
-const companies: Company[] = [
-  {
-    id: "1",
-    name: "Acme Corp",
-    status: "Active",
-    mainContact: "David Kim",
-    escalationContact: "David Kim",
-    projects: ["Retention Q3", "Sales Outreach", "Support Desk"],
-    agents: 12,
-  },
-  {
-    id: "2",
-    name: "Softline Solutions",
-    status: "On hold",
-    mainContact: "Aisha Mohamed",
-    escalationContact: "Aisha Mohamed",
-    projects: ["Sales Outreach"],
-    agents: 8,
-  },
-  {
-    id: "3",
-    name: "Fintek Global",
-    status: "Archived",
-    mainContact: "Priya Sharma",
-    escalationContact: "Priya Sharma",
-    projects: ["Support Desk"],
-    agents: 15,
-  },
-  {
-    id: "4",
-    name: "HealthPlus Care",
-    status: "Active",
-    mainContact: "Michael Johnson",
-    escalationContact: "Michael Johnson",
-    projects: ["Claims Follow-up"],
-    agents: 6,
-  },
-  {
-    id: "5",
-    name: "BrightCom Retail",
-    status: "Active",
-    mainContact: "Emma Schneider",
-    escalationContact: "Emma Schneider",
-    projects: ["Holiday Campaign"],
-    agents: 9,
-  },
-  {
-    id: "6",
-    name: "OrbitTel",
-    status: "Active",
-    mainContact: "Oleksandr Shevchenko",
-    escalationContact: "Oleksandr Shevchenko",
-    projects: ["Customer Retention"],
-    agents: 10,
-  },
-];
-
-function StatusBadge({ status }: { status: CompanyStatus }) {
-  switch (status) {
-    case "Active":
-      return (
-        <div className="flex items-center gap-1.5">
-          <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-500" />
-          <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-            Active
-          </div>
-        </div>
-      );
-    case "On hold":
-      return (
-        <div className="flex items-center gap-1.5">
-          <PauseCircle className="h-4 w-4 text-muted-foreground" />
-          <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-            On hold
-          </div>
-        </div>
-      );
-    case "Archived":
-      return (
-        <div className="flex items-center gap-1.5">
-          <MinusCircle className="h-4 w-4 text-muted-foreground" />
-          <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-            Archived
-          </div>
-        </div>
-      );
-  }
-}
-
-function ProjectCell({ projects }: { projects: string[] }) {
-  if (projects.length === 1) {
-    return (
-      <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-        {projects[0]}
-      </div>
-    );
-  }
-
-  const additionalCount = projects.length - 1;
-
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <button className="text-left hover:underline cursor-pointer">
-          <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-            {projects[0]}{" "}
-            <span className="text-teal-600 dark:text-teal-400">
-              (+{additionalCount})
-            </span>
-          </div>
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        className="w-48 p-3 bg-popover border-border"
-        align="start"
-      >
-        <ul className="space-y-1">
-          {projects.map((project, index) => (
-            <li
-              key={index}
-              className="flex items-center gap-2 text-sm text-popover-foreground"
-            >
-              <span className="h-1 w-1 rounded-full bg-popover-foreground" />
-              {project}
-            </li>
-          ))}
-        </ul>
-      </PopoverContent>
-    </Popover>
-  );
-}
 
 export function CompaniesPage() {
   const navigate = useNavigate();
+  const { companies, loading, error, refetch } = useCompanies();
   const [searchQuery, setSearchQuery] = useState("");
-  const [currentPage, setCurrentPage] = useState(2);
-  const [modalOpen, setModalOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedCompany, setSelectedCompany] = useState<{ id: string; name: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc" | null>(
     null
   );
+
+  const canManage = canManageEntities();
 
   const filteredCompanies = companies.filter((company) =>
     company.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const totalCompanies = 456;
+  const sortedCompanies = [...filteredCompanies].sort((a, b) => {
+    if (sortDirection === null) return 0;
+    const comparison = a.name.localeCompare(b.name);
+    return sortDirection === "asc" ? comparison : -comparison;
+  });
+
+  const totalCompanies = companies.length;
   const showingCount = filteredCompanies.length;
+
+  const handleDelete = async () => {
+    if (!selectedCompany) return;
+
+    setDeleting(true);
+    try {
+      await deleteCompany(selectedCompany.id);
+      showSuccessToast("Company deleted successfully");
+      await refetch();
+      setDeleteDialogOpen(false);
+      setSelectedCompany(null);
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "Failed to delete company";
+      showErrorToast(errorMessage);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const handleEdit = (company: { id: string; name: string }) => {
+    setSelectedCompany(company);
+    setEditModalOpen(true);
+  };
+
+  const handleDeleteClick = (company: { id: string; name: string }) => {
+    setSelectedCompany(company);
+    setDeleteDialogOpen(true);
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <LoadingSpinner size="lg" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-destructive">{error}</div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col items-start space-y-6 bg-background min-h-screen">
@@ -204,10 +121,12 @@ export function CompaniesPage() {
           <h1 className="text-foreground font-inter text-[30px] font-semibold leading-9 tracking-[-0.225px]">
             Companies
           </h1>
-          <Button onClick={() => setModalOpen(true)}>
-            <Plus className="h-4 w-4" />
-            Add Company
-          </Button>
+          {canManage && (
+            <Button onClick={() => setCreateModalOpen(true)}>
+              <Plus className="h-4 w-4" />
+              Add Company
+            </Button>
+          )}
         </div>
 
         {/* Filters */}
@@ -309,52 +228,68 @@ export function CompaniesPage() {
                   Project
                 </div>
               </TableHead>
-              <TableHead className="min-w-[80px] py-3 px-3 text-right">
-                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                  Agents
-                </div>
-              </TableHead>
+              {canManage && (
+                <TableHead className="min-w-[120px] py-3 px-3">
+                  <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                    Actions
+                  </div>
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredCompanies.map((company, index) => (
-              <TableRow
-                key={company.id}
-                onClick={() => navigate(ROUTES.COMPANY_DETAIL(company.id))}
-                className={`hover:bg-muted/50 cursor-pointer ${
-                  index < filteredCompanies.length - 1
-                    ? "border-b border-border"
-                    : ""
-                }`}
-              >
-                <TableCell className="py-3 px-3">
-                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap font-medium">
-                    {company.name}
-                  </div>
-                </TableCell>
-                <TableCell className="py-3 px-3">
-                  <StatusBadge status={company.status} />
-                </TableCell>
-                <TableCell className="py-3 px-3">
-                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                    {company.mainContact}
-                  </div>
-                </TableCell>
-                <TableCell className="py-3 px-3">
-                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                    {company.escalationContact}
-                  </div>
-                </TableCell>
-                <TableCell className="py-3 px-3">
-                  <ProjectCell projects={company.projects} />
-                </TableCell>
-                <TableCell className="py-3 px-3 text-right">
-                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                    {company.agents}
-                  </div>
+            {sortedCompanies.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={canManage ? 2 : 1} className="py-8">
+                  <EmptyState title="No companies found" />
                 </TableCell>
               </TableRow>
-            ))}
+            ) : (
+              sortedCompanies.map((company, index) => (
+                <TableRow
+                  key={company.id}
+                  className={`${
+                    index < sortedCompanies.length - 1
+                      ? "border-b border-border"
+                      : ""
+                  }`}
+                >
+                  <TableCell
+                    className="py-3 px-3 cursor-pointer"
+                    onClick={() => navigate(ROUTES.COMPANY_DETAIL(company.id))}
+                  >
+                    <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap font-medium">
+                      {company.name}
+                    </div>
+                  </TableCell>
+                  {canManage && (
+                    <TableCell
+                      className="py-3 px-3"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleEdit(company)}
+                          className="h-8 w-8 p-0"
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDeleteClick(company)}
+                          className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  )}
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
       </div>
@@ -409,13 +344,37 @@ export function CompaniesPage() {
       </div>
 
       <CreateCompanyModal
-        open={modalOpen}
-        onOpenChange={setModalOpen}
-        onSuccess={() => {
-          setModalOpen(false);
-          // Optionally refresh the page data here
+        open={createModalOpen}
+        onOpenChange={setCreateModalOpen}
+        onSuccess={async () => {
+          setCreateModalOpen(false);
+          await refetch();
+          showSuccessToast("Company created successfully");
         }}
       />
+
+      {selectedCompany && (
+        <>
+          <EditCompanyModal
+            open={editModalOpen}
+            onOpenChange={setEditModalOpen}
+            company={selectedCompany}
+            onSuccess={async () => {
+              setEditModalOpen(false);
+              setSelectedCompany(null);
+              await refetch();
+            }}
+          />
+          <DeleteConfirmationDialog
+            open={deleteDialogOpen}
+            onOpenChange={setDeleteDialogOpen}
+            onConfirm={handleDelete}
+            entityName={selectedCompany.name}
+            entityType="company"
+            loading={deleting}
+          />
+        </>
+      )}
     </div>
   );
 }

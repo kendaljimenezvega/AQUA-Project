@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/select'
 import { createCompany } from '@/api/companies'
 import { TIMEZONES } from '@/constants/timezones'
+import { showSuccessToast, showErrorToast } from '@/lib/toast'
 
 const companyFormSchema = z.object({
   companyName: z.string().min(1, 'Company name is required'),
@@ -83,10 +84,11 @@ export function CreateCompanyModal({
 
       reset()
       onOpenChange(false)
+      showSuccessToast('Company created successfully')
       onSuccess?.()
     } catch (error) {
-      console.error('Failed to create company:', error)
-      // TODO: Show error toast
+      const errorMessage = error instanceof Error ? error.message : 'Failed to create company'
+      showErrorToast(errorMessage)
     } finally {
       setLoading(false)
     }

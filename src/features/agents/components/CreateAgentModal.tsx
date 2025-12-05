@@ -39,6 +39,7 @@ import { getCompanies } from '@/api/companies'
 import { getProjects } from '@/api/projects'
 import { TIMEZONES } from '@/constants/timezones'
 import { AGENT_ROLES } from '@/constants/roles'
+import { showSuccessToast, showErrorToast } from '@/lib/toast'
 import type { Company, Project } from '@/types'
 
 const agentFormSchema = z.object({
@@ -147,10 +148,11 @@ export function CreateAgentModal({
 
       reset()
       onOpenChange(false)
+      showSuccessToast('Agent created successfully')
       onSuccess?.()
     } catch (error) {
-      console.error('Failed to create agent:', error)
-      // TODO: Show error toast
+      const errorMessage = error instanceof Error ? error.message : 'Failed to create agent'
+      showErrorToast(errorMessage)
     } finally {
       setLoading(false)
     }

@@ -36,8 +36,11 @@ export async function getAgentById(id: string): Promise<Agent> {
  * Create a new agent
  */
 export async function createAgent(agent: Omit<Agent, "id">): Promise<Agent> {
-  const response = await apiClient.post<Agent>(endpoints.agents(), agent);
-  return response.data;
+  const response = await apiClient.post<{ data: Agent; message: string }>(
+    endpoints.adminAgents(),
+    agent
+  );
+  return response.data.data;
 }
 
 /**
@@ -47,16 +50,16 @@ export async function updateAgent(
   id: string,
   agent: Partial<Agent>
 ): Promise<Agent> {
-  const response = await apiClient.put<Agent>(
-    `${endpoints.agents()}/${id}`,
+  const response = await apiClient.put<{ data: Agent; message: string }>(
+    `${endpoints.adminAgents()}/${id}`,
     agent
   );
-  return response.data;
+  return response.data.data;
 }
 
 /**
  * Delete an agent
  */
 export async function deleteAgent(id: string): Promise<void> {
-  await apiClient.delete(`${endpoints.agents()}/${id}`);
+  await apiClient.delete(`${endpoints.adminAgents()}/${id}`);
 }
