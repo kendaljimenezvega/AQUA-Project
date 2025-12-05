@@ -113,9 +113,9 @@ export function AnalyticsHeader({
   const handleCompanyChange = (companyId: string) => {
     onFiltersChange({
       ...filters,
-      companyId: companyId || undefined,
+      companyId: companyId === "__all__" ? undefined : companyId,
       // Reset project when company changes
-      projectId: companyId ? filters.projectId : undefined,
+      projectId: companyId === "__all__" ? undefined : (companyId ? filters.projectId : undefined),
     });
   };
 
@@ -123,7 +123,7 @@ export function AnalyticsHeader({
   const handleProjectChange = (projectId: string) => {
     onFiltersChange({
       ...filters,
-      projectId: projectId || undefined,
+      projectId: projectId === "__all__" ? undefined : projectId,
     });
   };
 
@@ -131,7 +131,7 @@ export function AnalyticsHeader({
   const handleAgentChange = (agentId: string) => {
     onFiltersChange({
       ...filters,
-      agentId: agentId || undefined,
+      agentId: agentId === "__all__" ? undefined : agentId,
     });
   };
 
@@ -201,7 +201,7 @@ export function AnalyticsHeader({
         <div className="space-y-1">
           <label className="text-xs text-muted-foreground">Company</label>
           <Select
-            value={filters.companyId || ""}
+            value={filters.companyId || "__all__"}
             onValueChange={handleCompanyChange}
             disabled={loading.companies}
           >
@@ -215,7 +215,7 @@ export function AnalyticsHeader({
                 </div>
               ) : (
                 <>
-                  <SelectItem value="">All Companies</SelectItem>
+                  <SelectItem value="__all__">All Companies</SelectItem>
                   {companies.map((company) => (
                     <SelectItem key={company.id} value={String(company.id)}>
                       {company.name}
@@ -231,7 +231,7 @@ export function AnalyticsHeader({
         <div className="space-y-1">
           <label className="text-xs text-muted-foreground">Project</label>
           <Select
-            value={filters.projectId || ""}
+            value={filters.projectId || "__all__"}
             onValueChange={handleProjectChange}
             disabled={loading.projects}
           >
@@ -245,7 +245,7 @@ export function AnalyticsHeader({
                 </div>
               ) : (
                 <>
-                  <SelectItem value="">All Projects</SelectItem>
+                  <SelectItem value="__all__">All Projects</SelectItem>
                   {projects.map((project) => (
                     <SelectItem key={project.id} value={String(project.id)}>
                       {project.name}
@@ -261,7 +261,7 @@ export function AnalyticsHeader({
         <div className="space-y-1">
           <label className="text-xs text-muted-foreground">Agent</label>
           <Select
-            value={filters.agentId || ""}
+            value={filters.agentId || "__all__"}
             onValueChange={handleAgentChange}
             disabled={loading.agents}
           >
@@ -275,7 +275,7 @@ export function AnalyticsHeader({
                 </div>
               ) : (
                 <>
-                  <SelectItem value="">All Agents</SelectItem>
+                  <SelectItem value="__all__">All Agents</SelectItem>
                   {agents.map((agent) => (
                     <SelectItem key={agent.id} value={agent.id}>
                       {agent.firstname} {agent.lastname}
