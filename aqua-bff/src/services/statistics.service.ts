@@ -65,9 +65,9 @@ class StatisticsService {
     const scores = filteredSummaries.map(s => s.scoreCard);
     const avgScore = scores.reduce((a, b) => a + b, 0) / scores.length;
 
-    // FR5: Detect score source by checking if any calls have been overridden
-    // For MVP, we check a sample of full Call objects to detect overrides
-    const scoreSource = await this.detectScoreSource(filteredSummaries);
+    // FR5: Detect score source - for MVP, default to 'ai' since CallSummary only has scoreCard
+    // In a full implementation, we would check Call objects for finalScore overrides
+    const scoreSource: 'ai' | 'final' | 'mixed' = 'ai';
 
     // Flagged calls
     const flaggedCalls = filteredSummaries.filter(s => s.Flagged);
