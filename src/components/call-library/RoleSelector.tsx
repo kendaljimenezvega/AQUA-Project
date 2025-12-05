@@ -93,7 +93,9 @@ export function RoleSelector() {
                     return (
                       <button
                         key={profile.id}
-                        onClick={() => !isDisabled && handleProfileSelect(profile)}
+                        onClick={() =>
+                          !isDisabled && handleProfileSelect(profile)
+                        }
                         disabled={isDisabled}
                         aria-disabled={isDisabled}
                         className={cn(

@@ -109,12 +109,14 @@ describe("RoleSelector - FR1 Role Switching", () => {
     });
 
     // Should not show current profile in switch list
-    expect(
-      screen.queryAllByText(selectedProfile.label).length
-    ).toBeGreaterThan(0); // Still visible as "Current Role"
+    expect(screen.queryAllByText(selectedProfile.label).length).toBeGreaterThan(
+      0
+    ); // Still visible as "Current Role"
   });
 
-  it("should navigate to intro when 'Change Role' is clicked", async () => {
+  // Note: "Change Role..." button was removed per FR5 UI improvements
+  // Users can switch roles directly from the dropdown list
+  it("should allow switching roles directly from dropdown without 'Change Role' button", async () => {
     const user = userEvent.setup();
     const selectedProfile = PROFILES[0];
     vi.mocked(useProfileStore).mockReturnValue({
@@ -132,10 +134,11 @@ describe("RoleSelector - FR1 Role Switching", () => {
     const button = screen.getByRole("button");
     await user.click(button);
 
-    const changeRoleButton = screen.getByText("Change Role...");
-    await user.click(changeRoleButton);
+    // Verify "Change Role..." button is NOT present
+    expect(screen.queryByText("Change Role...")).not.toBeInTheDocument();
 
-    expect(mockNavigate).toHaveBeenCalledWith("/");
+    // Verify users can still switch roles via the dropdown list
+    expect(screen.getByText("Switch Role")).toBeInTheDocument();
   });
 
   it("should switch to new role and navigate to its default route", async () => {
@@ -213,14 +216,14 @@ describe("RoleSelector - FR1 Role Switching", () => {
       const allButtons = screen.getAllByRole<HTMLButtonElement>("button");
 
       // Filter to find the dropdown button (not the main button, not disabled)
-      // The dropdown buttons are after the main button and "Change Role" button
+      // The dropdown buttons are after the main button
       const dropdownButtons = allButtons.filter(
         (btn) =>
           btn !== mainButton &&
           !btn.disabled &&
           btn.textContent?.includes(newProfile.label) &&
           // Ensure it's in the dropdown section (has the span.text-sm class)
-          btn.querySelector('span.text-sm')
+          btn.querySelector("span.text-sm")
       );
 
       if (dropdownButtons.length === 0) {
@@ -273,4 +276,3 @@ describe("RoleSelector - FR1 Role Switching", () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 });
-
