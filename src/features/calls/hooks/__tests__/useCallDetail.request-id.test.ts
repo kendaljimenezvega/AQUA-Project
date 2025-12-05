@@ -5,7 +5,6 @@ import { getCallById } from '@/api/calls';
 import { useCallStore } from '@/store/useCallStore';
 import { useProfileStore } from '@/store/profileStore';
 import type { Call } from '@/types';
-import type { ReturnType } from 'react';
 
 // Mock dependencies
 vi.mock('@/api/calls', () => ({
@@ -55,7 +54,7 @@ describe('useCallDetail - Request ID', () => {
       _requestId: 'test-request-id-123',
     };
 
-    vi.mocked(getCallById).mockResolvedValue(mockCallWithRequestId as Call & { _requestId?: string });
+    vi.mocked(getCallById).mockResolvedValue(mockCallWithRequestId as unknown as Call & { _requestId?: string });
 
     const { result } = renderHook(() => useCallDetail('call-123'));
 
@@ -82,7 +81,7 @@ describe('useCallDetail - Request ID', () => {
       _requestId: 'test-request-id-456',
     };
 
-    vi.mocked(getCallById).mockResolvedValue(mockCall as Call & { _requestId?: string });
+    vi.mocked(getCallById).mockResolvedValue(mockCall as unknown as Call & { _requestId?: string });
 
     const { result } = renderHook(() => useCallDetail('call-456'));
 
@@ -106,7 +105,7 @@ describe('useCallDetail - Request ID', () => {
       _requestId: 'test-request-id-789',
     };
 
-    vi.mocked(getCallById).mockResolvedValue(mockCall as Call & { _requestId?: string });
+    vi.mocked(getCallById).mockResolvedValue(mockCall as unknown as Call & { _requestId?: string });
 
     const { result } = renderHook(() => useCallDetail('call-789'));
 
@@ -131,7 +130,7 @@ describe('useCallDetail - Request ID', () => {
       // No _requestId property
     };
 
-    vi.mocked(getCallById).mockResolvedValue(mockCall as Call & { _requestId?: string });
+    vi.mocked(getCallById).mockResolvedValue(mockCall as unknown as Call & { _requestId?: string });
 
     const { result } = renderHook(() => useCallDetail('call-no-id'));
 
@@ -156,7 +155,7 @@ describe('useCallDetail - Request ID', () => {
       _requestId: 'test-request-id-refetch',
     };
 
-    vi.mocked(getCallById).mockResolvedValue(mockCall as Call & { _requestId?: string });
+    vi.mocked(getCallById).mockResolvedValue(mockCall as unknown as Call & { _requestId?: string });
 
     const { result } = renderHook(() => useCallDetail('call-refetch'));
 

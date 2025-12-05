@@ -223,7 +223,16 @@ export async function getCallById(id: string): Promise<Call> {
   const response = await apiClient.get<{ data: CallDetailsResponse }>(
     `${endpoints.calls()}/${id}`
   );
-  return mapCallDetailsToCall(response.data.data);
+  const callDetails = response.data.data;
+  const mappedCall = mapCallDetailsToCall(callDetails);
+  
+  // Preserve request ID from response if available
+  const requestId = (callDetails as { _requestId?: string })._requestId;
+  if (requestId) {
+    (mappedCall as Call & { _requestId?: string })._requestId = requestId;
+  }
+  
+  return mappedCall;
 }
 
 /**

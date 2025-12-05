@@ -51,7 +51,8 @@ describe('API Client - Request ID Logging', () => {
 
       if (successHandler) {
         const result = successHandler(mockResponse);
-        expect((result.data as ResponseDataWithRequestId)._requestId).toBe('test-id-123');
+        const resultData = result as AxiosResponse;
+        expect((resultData.data as ResponseDataWithRequestId)._requestId).toBe('test-id-123');
       } else {
         // Fallback: verify header extraction logic
         const requestId = mockResponse.headers['x-request-id'] || mockResponse.headers['X-Request-Id'] || null;
@@ -79,7 +80,8 @@ describe('API Client - Request ID Logging', () => {
 
       if (successHandler) {
         const result = successHandler(mockResponse);
-        expect((result.data as ResponseDataWithRequestId)._requestId).toBe('test-id-456');
+        const resultData = result as AxiosResponse;
+        expect((resultData.data as ResponseDataWithRequestId)._requestId).toBe('test-id-456');
       } else {
         const requestId = mockResponse.headers['x-request-id'] || mockResponse.headers['X-Request-Id'] || null;
         expect(requestId).toBe('test-id-456');
@@ -131,8 +133,9 @@ describe('API Client - Request ID Logging', () => {
 
       if (successHandler) {
         const result = successHandler(mockResponse);
+        const resultData = result as AxiosResponse;
         // Verify request ID is attached to response data
-        expect((result.data as ResponseDataWithRequestId)._requestId).toBe('test-id-calls');
+        expect((resultData.data as ResponseDataWithRequestId)._requestId).toBe('test-id-calls');
         // Verify logging logic: URL contains /calls and requestId exists
         const url = mockResponse.config.url || '';
         const shouldLog = url.includes('/calls') || url.includes('/statistics');
@@ -167,7 +170,8 @@ describe('API Client - Request ID Logging', () => {
 
       if (successHandler) {
         const result = successHandler(mockResponse);
-        expect((result.data as ResponseDataWithRequestId)._requestId).toBe('test-id-details');
+        const resultData = result as AxiosResponse;
+        expect((resultData.data as ResponseDataWithRequestId)._requestId).toBe('test-id-details');
         const url = mockResponse.config.url || '';
         const shouldLog = url.includes('/calls') || url.includes('/statistics');
         expect(shouldLog).toBe(true);
@@ -199,7 +203,8 @@ describe('API Client - Request ID Logging', () => {
 
       if (successHandler) {
         const result = successHandler(mockResponse);
-        expect((result.data as ResponseDataWithRequestId)._requestId).toBe('test-id-stats');
+        const resultData = result as AxiosResponse;
+        expect((resultData.data as ResponseDataWithRequestId)._requestId).toBe('test-id-stats');
         const url = mockResponse.config.url || '';
         const shouldLog = url.includes('/calls') || url.includes('/statistics');
         expect(shouldLog).toBe(true);

@@ -85,8 +85,19 @@ apiClient.interceptors.response.use(
     }
 
     // Attach request ID to response data for hooks to access
+    // Handle nested data structure: response.data.data (for call details)
+    // and direct data structure: response.data (for calls list)
     if (requestId && response.data && typeof response.data === 'object') {
+      // Attach to outer wrapper
       (response.data as { _requestId?: string })._requestId = requestId;
+      
+      // Also attach to inner data if it exists (for call details: response.data.data)
+      const responseData = response.data as { data?: unknown; _requestId?: string };
+      if ('data' in responseData && 
+          responseData.data && 
+          typeof responseData.data === 'object') {
+        (responseData.data as { _requestId?: string })._requestId = requestId;
+      }
     }
 
     return response;

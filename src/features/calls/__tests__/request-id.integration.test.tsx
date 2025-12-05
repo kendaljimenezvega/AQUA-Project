@@ -7,7 +7,6 @@ import { useCallStore } from '@/store/useCallStore';
 import { useProfileStore } from '@/store/profileStore';
 import { useCallDetail } from '../hooks/useCallDetail';
 import type { Call } from '@/types';
-import type { ReturnType } from 'react';
 
 // Mock dependencies
 vi.mock('@/api/calls', () => ({
@@ -62,9 +61,9 @@ describe('Request ID Integration', () => {
       _requestId: 'test-request-id-details',
     };
 
-    vi.mocked(getCallById).mockResolvedValue(mockCallWithRequestId as Call & { _requestId?: string });
+    vi.mocked(getCallById).mockResolvedValue(mockCallWithRequestId as unknown as Call & { _requestId?: string });
     vi.mocked(useCallDetail).mockReturnValue({
-      call: mockCall as Call,
+      call: mockCall as unknown as Call,
       loading: false,
       error: null,
       requestId: 'test-request-id-details',
@@ -85,7 +84,7 @@ describe('Request ID Integration', () => {
 
   it('should display request ID in Call Details UI', async () => {
     vi.mocked(useCallDetail).mockReturnValue({
-      call: mockCall as Call,
+      call: mockCall as unknown as Call,
       loading: false,
       error: null,
       requestId: 'test-request-id-ui',
@@ -106,7 +105,7 @@ describe('Request ID Integration', () => {
 
   it('should handle missing request ID gracefully', async () => {
     vi.mocked(useCallDetail).mockReturnValue({
-      call: mockCall as Call,
+      call: mockCall as unknown as Call,
       loading: false,
       error: null,
       requestId: null,
@@ -131,7 +130,7 @@ describe('Request ID Integration', () => {
     const testRequestId = 'integration-test-request-id-123';
 
     vi.mocked(useCallDetail).mockReturnValue({
-      call: mockCall as Call,
+      call: mockCall as unknown as Call,
       loading: false,
       error: null,
       requestId: testRequestId,
