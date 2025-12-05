@@ -456,7 +456,6 @@ export function UploadModal({
       ...prev,
       [fileId]: metadata,
     }));
-    setEditingFileId(null);
   };
 
   const handleRetryFile = async (id: string) => {

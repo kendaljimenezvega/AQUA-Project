@@ -25,18 +25,45 @@ const MONTHS = [
 
 const DAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
+const parseDateValue = (dateString?: string) => {
+  if (!dateString) return null;
+  const [datePart] = dateString.split("T");
+  const [year, month, day] = (datePart || "")
+    .split("-")
+    .map((part) => Number(part));
+  if (
+    Number.isNaN(year) ||
+    Number.isNaN(month) ||
+    Number.isNaN(day) ||
+    month < 1 ||
+    day < 1
+  ) {
+    return null;
+  }
+  return new Date(year, month - 1, day);
+};
+
+const formatDateValue = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
 export function Calendar({ value, onChange, onClose }: CalendarProps) {
   const [currentDate, setCurrentDate] = useState(() => {
-    if (value) {
-      const date = new Date(value);
-      return new Date(date.getFullYear(), date.getMonth(), 1);
+    const parsedDate = parseDateValue(value);
+    if (parsedDate) {
+      return new Date(parsedDate.getFullYear(), parsedDate.getMonth(), 1);
     }
-    return new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    const today = new Date();
+    return new Date(today.getFullYear(), today.getMonth(), 1);
   });
 
-  const selectedDate = value ? new Date(value) : null;
+  const selectedDate = parseDateValue(value);
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
+  const selectedDateString = selectedDate ? formatDateValue(selectedDate) : null;
 
   const firstDayOfMonth = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -56,7 +83,7 @@ export function Calendar({ value, onChange, onClose }: CalendarProps) {
     } else {
       date = new Date(year, month, day);
     }
-    const dateString = date.toISOString().split("T")[0];
+    const dateString = formatDateValue(date);
     // Call onChange immediately
     onChange(dateString);
     // Close after a small delay to ensure state updates
@@ -289,10 +316,10 @@ export function Calendar({ value, onChange, onClose }: CalendarProps) {
                     } else {
                       date = new Date(year, month, day);
                     }
-                    const dateString = date.toISOString().split("T")[0];
+                    const dateString = formatDateValue(date);
                     const isSelected =
-                      selectedDate &&
-                      dateString === selectedDate.toISOString().split("T")[0];
+                      selectedDateString &&
+                      dateString === selectedDateString;
 
                     return (
                       <button
@@ -305,7 +332,6 @@ export function Calendar({ value, onChange, onClose }: CalendarProps) {
                         onClick={(e) => {
                           e.preventDefault();
                           e.stopPropagation();
-                          console.log("Button clicked:", day, isCurrentMonth);
                           handleDateClick(
                             day,
                             isCurrentMonth,

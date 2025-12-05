@@ -57,23 +57,16 @@ export function ImportCallsModal({
 
   const formatDateDisplay = (dateString: string) => {
     if (!dateString) return "mm/dd/yyyy";
-    const date = new Date(dateString);
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    const year = date.getFullYear();
-    return `${month}/${day}/${year}`;
+    const [datePart] = dateString.split("T");
+    const [year, month, day] = (datePart || "").split("-");
+    if (!year || !month || !day) {
+      return "mm/dd/yyyy";
+    }
+    return `${month.padStart(2, "0")}/${day.padStart(2, "0")}/${year}`;
   };
 
   const handleImport = () => {
-    // Dead code - just for visual behavior
-    console.log("Import calls", {
-      provider,
-      fromDate,
-      fromTime,
-      toDate,
-      toTime,
-      files,
-    });
+    // Placeholder for upcoming import behavior
     // Close this modal first
     onOpenChange(false);
     // Then close all modals and return to Call Library
@@ -82,9 +75,8 @@ export function ImportCallsModal({
     }
   };
 
-  const handleRemoveFile = (id: string) => {
-    // Dead code - just for visual behavior
-    console.log("Remove file", id);
+  const handleRemoveFile = (_id: string) => {
+    // Placeholder for upcoming remove behavior
   };
 
   return (
@@ -127,7 +119,6 @@ export function ImportCallsModal({
                     <button
                       type="button"
                       onClick={() => {
-                        console.log("From date button clicked");
                         setFromDateOpen(true);
                       }}
                       className="h-9 px-3 py-2 pr-8 bg-background rounded-md shadow-sm border border-border text-sm font-normal text-foreground cursor-pointer flex items-center justify-between w-full text-left"
@@ -156,7 +147,6 @@ export function ImportCallsModal({
                       <Calendar
                         value={fromDate}
                         onChange={(date) => {
-                          console.log("From date changed to:", date);
                           setFromDate(date);
                           setFromDateOpen(false);
                         }}
@@ -191,7 +181,6 @@ export function ImportCallsModal({
                     <button
                       type="button"
                       onClick={() => {
-                        console.log("To date button clicked");
                         setToDateOpen(true);
                       }}
                       className="h-9 px-3 py-2 pr-8 bg-background rounded-md shadow-sm border border-border text-sm font-normal text-foreground cursor-pointer flex items-center justify-between w-full text-left"
@@ -220,7 +209,6 @@ export function ImportCallsModal({
                       <Calendar
                         value={toDate}
                         onChange={(date) => {
-                          console.log("To date changed to:", date);
                           setToDate(date);
                           setToDateOpen(false);
                         }}
