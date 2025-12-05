@@ -7,6 +7,7 @@ import request from "supertest";
 import { createApp } from "../../app";
 import * as callsService from "../../services/calls.service";
 import type { CallDetailsResponse } from "../../types/calls.types";
+import { NotFoundError } from "../../utils/errors";
 
 // Mock the calls service
 vi.mock("../../services/calls.service", () => ({
@@ -78,7 +79,6 @@ describe("Calls Routes", () => {
     });
 
     it("should return 404 when call is not found", async () => {
-      const { NotFoundError } = require('../../utils/errors');
       mockCallsService.getCallDetails.mockRejectedValue(
         new NotFoundError("Call with ID call-123 not found")
       );

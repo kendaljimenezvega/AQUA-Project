@@ -7,6 +7,7 @@ import request from 'supertest';
 import { createApp } from '../../app';
 import * as callsService from '../../services/calls.service';
 import type { QCFeedbackResult } from '../../services/calls.service';
+import { NotFoundError, WriteNotSupportedError } from '../../utils/errors';
 
 // Mock the calls service
 vi.mock('../../services/calls.service', async () => {
@@ -134,7 +135,6 @@ describe('Calls Feedback Routes', () => {
     });
 
     it('should return 404 when call is not found', async () => {
-      const { NotFoundError } = require('../../utils/errors');
       mockCallsService.saveQCFeedback.mockRejectedValue(
         new NotFoundError('Call not found: call-123')
       );
@@ -152,7 +152,6 @@ describe('Calls Feedback Routes', () => {
     });
 
     it('should return 501 when write is not supported', async () => {
-      const { WriteNotSupportedError } = require('../../utils/errors');
       mockCallsService.saveQCFeedback.mockRejectedValue(
         new WriteNotSupportedError('QC feedback saving is not available in this environment')
       );
