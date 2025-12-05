@@ -325,7 +325,6 @@ export function Calendar({ value, onChange, onClose }: CalendarProps) {
                         onClick={(e) => {
                           e.preventDefault();
                           e.stopPropagation();
-                          console.log("Button clicked:", day, isCurrentMonth);
                           handleDateClick(day, isPrevMonth, isNextMonth);
                         }}
                         className={cn(

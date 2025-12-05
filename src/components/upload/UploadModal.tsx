@@ -456,7 +456,7 @@ export function UploadModal({
       ...prev,
       [fileId]: metadata,
     }));
-    setEditingFileId(null);
+    // Don't close modal here - let user close it explicitly with Close button
   };
 
   const handleRetryFile = async (id: string) => {
