@@ -20,7 +20,6 @@ import {
   X,
   Trash2,
   RefreshCw,
-  CheckCircle2,
   Loader2,
   AlertCircle,
   Hourglass,
@@ -118,7 +117,7 @@ export function UploadModal({
   // Cancellation flag to prevent stale callbacks from executing after modal closes
   // Initialize to current open state to handle case where modal opens on mount
   const isModalOpenRef = useRef<boolean>(open);
-  
+
   const updateSelectedFilesState = (
     updater: (prev: SelectedFile[]) => SelectedFile[]
   ) => {
@@ -148,6 +147,9 @@ export function UploadModal({
 
   // Files for ImportCallsModal
   const [importFiles, setImportFiles] = useState<ImportCallsModalFile[]>([]);
+
+  // Individual file metadata editor
+  const [editingFileId, setEditingFileId] = useState<string | null>(null);
 
   // Load metadata options
   useEffect(() => {
@@ -248,6 +250,9 @@ export function UploadModal({
 
       const fileId = generateFileId();
 
+      // Start with validating status for valid files (per PRD requirement)
+      let status: FileStatus = validation.valid ? "validating" : "failed";
+
       // Get duration
       let duration: number | null = null;
       if (validation.valid) {
@@ -255,8 +260,12 @@ export function UploadModal({
           duration = await getAudioDuration(file);
           // Note: We can't cancel getAudioDuration mid-execution, but we check
           // isModalOpenRef before using the result in the calling code
+          // After validation and duration extraction complete, move to queued
+          status = "queued";
         } catch (error) {
           console.error("Failed to get duration:", error);
+          // If duration extraction fails, set to failed
+          status = "failed";
         }
       }
 
@@ -265,7 +274,7 @@ export function UploadModal({
         id: fileId,
         validation,
         duration,
-        status: validation.valid ? "queued" : "failed",
+        status,
         progress: 0,
       });
     }
@@ -442,6 +451,14 @@ export function UploadModal({
     setUploadError(null);
   };
 
+  const handleSaveFileMetadata = (fileId: string, metadata: MetadataValues) => {
+    setFileMetadata((prev) => ({
+      ...prev,
+      [fileId]: metadata,
+    }));
+    // Don't close modal here - let user close it explicitly with Close button
+  };
+
   const handleRetryFile = async (id: string) => {
     const file = selectedFiles.find((f) => f.id === id);
     if (!file) return;
@@ -492,10 +509,8 @@ export function UploadModal({
     agentsList: Agent[],
     projectsList: Project[]
   ): ImportCallsModalFile[] => {
-    // Only include files that are done and have a callId
-    const completedFiles = files.filter((f) => f.status === "done" && f.callId);
-
-    return completedFiles.map((selectedFile) => {
+    // Include all uploaded files, not just completed ones
+    return files.map((selectedFile) => {
       // Find agent by ID
       const agent = agentsList.find((a) => a.id === metadata.agentId);
       const agentName = agent
@@ -554,13 +569,29 @@ export function UploadModal({
       return;
     }
 
-    // Validate metadata
-    const metadata = applyMetadataToAll
-      ? globalMetadata
-      : fileMetadata[validFiles[0]?.id] || globalMetadata;
+    // Get metadata for each file
+    const getFileMetadata = (fileId: string): MetadataValues => {
+      if (applyMetadataToAll) {
+        return globalMetadata;
+      }
+      return fileMetadata[fileId] || globalMetadata;
+    };
 
-    if (!metadata.agentId || !metadata.companyId || !metadata.projectId) {
-      setUploadError("Please select Company, Project, and Agent metadata.");
+    // Validate all files have complete metadata
+    const filesWithMetadata = validFiles.map((vf) => ({
+      file: vf,
+      metadata: getFileMetadata(vf.id),
+    }));
+
+    const incompleteMetadata = filesWithMetadata.find(
+      (f) =>
+        !f.metadata.agentId || !f.metadata.companyId || !f.metadata.projectId
+    );
+
+    if (incompleteMetadata) {
+      setUploadError(
+        "Please select Company, Project, and Agent metadata for all files."
+      );
       return;
     }
 
@@ -582,80 +613,196 @@ export function UploadModal({
         fileNameToFileIdMap.set(vf.file.name, vf.id);
       });
 
-      // Call ingestAudio with progress tracking
-      const response = await ingestAudio(
-        files,
-        {
-          agentId: metadata.agentId!,
-          companyId: metadata.companyId!,
-          projectId: metadata.projectId!,
-        },
-        {
-          onProgress: (fileIndex, progress) => {
-            // Check if modal is still open before updating progress
-            if (!isModalOpenRef.current) {
-              return;
-            }
-            if (fileIndex < validFiles.length) {
-              const fileId = validFiles[fileIndex].id;
-              setSelectedFiles((prev) =>
-                prev.map((f) => (f.id === fileId ? { ...f, progress } : f))
-              );
-            }
+      // Group files by metadata when applyMetadataToAll is false
+      let allResponses: import("@/types").IngestAudioResponse;
+
+      if (applyMetadataToAll) {
+        // Single batch upload with global metadata
+        const metadata = globalMetadata;
+        allResponses = await ingestAudio(
+          files,
+          {
+            agentId: metadata.agentId!,
+            companyId: metadata.companyId!,
+            projectId: metadata.projectId!,
           },
-          onFileStart: (fileIndex) => {
-            // Check if modal is still open before updating status
-            if (!isModalOpenRef.current) {
-              return;
+          {
+            onProgress: (fileIndex, progress) => {
+              if (!isModalOpenRef.current) return;
+              if (fileIndex < validFiles.length) {
+                const fileId = validFiles[fileIndex].id;
+                setSelectedFiles((prev) =>
+                  prev.map((f) => (f.id === fileId ? { ...f, progress } : f))
+                );
+              }
+            },
+            onFileStart: (fileIndex) => {
+              if (!isModalOpenRef.current) return;
+              if (fileIndex < validFiles.length) {
+                const fileId = validFiles[fileIndex].id;
+                setSelectedFiles((prev) =>
+                  prev.map((f) =>
+                    f.id === fileId
+                      ? {
+                          ...f,
+                          status: "processing" as FileStatus,
+                          progress: 0,
+                        }
+                      : f
+                  )
+                );
+              }
+            },
+            onFileComplete: (fileIndex, callId) => {
+              if (!isModalOpenRef.current) return;
+              if (fileIndex < validFiles.length) {
+                const fileId = validFiles[fileIndex].id;
+                setSelectedFiles((prev) =>
+                  prev.map((f) =>
+                    f.id === fileId
+                      ? {
+                          ...f,
+                          status: "done" as FileStatus,
+                          progress: 100,
+                          callId,
+                        }
+                      : f
+                  )
+                );
+              }
+            },
+            onFileError: (fileIndex, _error) => {
+              if (!isModalOpenRef.current) return;
+              if (fileIndex < validFiles.length) {
+                const fileId = validFiles[fileIndex].id;
+                setSelectedFiles((prev) =>
+                  prev.map((f) =>
+                    f.id === fileId
+                      ? { ...f, status: "failed" as FileStatus }
+                      : f
+                  )
+                );
+              }
+            },
+          }
+        );
+      } else {
+        // Group files by metadata and upload each group separately
+        const metadataGroups = new Map<string, typeof filesWithMetadata>();
+
+        filesWithMetadata.forEach((item) => {
+          const metadataKey = `${item.metadata.agentId}|${item.metadata.companyId}|${item.metadata.projectId}`;
+          if (!metadataGroups.has(metadataKey)) {
+            metadataGroups.set(metadataKey, []);
+          }
+          metadataGroups.get(metadataKey)!.push(item);
+        });
+
+        // Upload each group sequentially
+        const groupResponses: import("@/types").IngestAudioResponse[] = [];
+
+        for (const [metadataKey, group] of metadataGroups) {
+          if (!isModalOpenRef.current) return;
+
+          const [agentId, companyId, projectId] = metadataKey.split("|");
+          const groupFiles = group.map((item) => item.file.file);
+          const groupFileIds = group.map((item) => item.file.id);
+
+          const groupResponse = await ingestAudio(
+            groupFiles,
+            {
+              agentId: agentId!,
+              companyId: companyId!,
+              projectId: projectId!,
+            },
+            {
+              onProgress: (fileIndex, progress) => {
+                if (!isModalOpenRef.current) return;
+                if (fileIndex < groupFileIds.length) {
+                  const fileId = groupFileIds[fileIndex];
+                  setSelectedFiles((prev) =>
+                    prev.map((f) => (f.id === fileId ? { ...f, progress } : f))
+                  );
+                }
+              },
+              onFileStart: (fileIndex) => {
+                if (!isModalOpenRef.current) return;
+                if (fileIndex < groupFileIds.length) {
+                  const fileId = groupFileIds[fileIndex];
+                  setSelectedFiles((prev) =>
+                    prev.map((f) =>
+                      f.id === fileId
+                        ? {
+                            ...f,
+                            status: "processing" as FileStatus,
+                            progress: 0,
+                          }
+                        : f
+                    )
+                  );
+                }
+              },
+              onFileComplete: (fileIndex, callId) => {
+                if (!isModalOpenRef.current) return;
+                if (fileIndex < groupFileIds.length) {
+                  const fileId = groupFileIds[fileIndex];
+                  setSelectedFiles((prev) =>
+                    prev.map((f) =>
+                      f.id === fileId
+                        ? {
+                            ...f,
+                            status: "done" as FileStatus,
+                            progress: 100,
+                            callId,
+                          }
+                        : f
+                    )
+                  );
+                }
+              },
+              onFileError: (fileIndex, _error) => {
+                if (!isModalOpenRef.current) return;
+                if (fileIndex < groupFileIds.length) {
+                  const fileId = groupFileIds[fileIndex];
+                  setSelectedFiles((prev) =>
+                    prev.map((f) =>
+                      f.id === fileId
+                        ? { ...f, status: "failed" as FileStatus }
+                        : f
+                    )
+                  );
+                }
+              },
             }
-            if (fileIndex < validFiles.length) {
-              const fileId = validFiles[fileIndex].id;
-              setSelectedFiles((prev) =>
-                prev.map((f) =>
-                  f.id === fileId
-                    ? { ...f, status: "processing" as FileStatus, progress: 0 }
-                    : f
-                )
-              );
-            }
-          },
-          onFileComplete: (fileIndex, callId) => {
-            // Check if modal is still open before updating status
-            if (!isModalOpenRef.current) {
-              return;
-            }
-            if (fileIndex < validFiles.length) {
-              const fileId = validFiles[fileIndex].id;
-              setSelectedFiles((prev) =>
-                prev.map((f) =>
-                  f.id === fileId
-                    ? {
-                        ...f,
-                        status: "done" as FileStatus,
-                        progress: 100,
-                        callId,
-                      }
-                    : f
-                )
-              );
-            }
-          },
-          onFileError: (fileIndex, _error) => {
-            // Check if modal is still open before updating status
-            if (!isModalOpenRef.current) {
-              return;
-            }
-            if (fileIndex < validFiles.length) {
-              const fileId = validFiles[fileIndex].id;
-              setSelectedFiles((prev) =>
-                prev.map((f) =>
-                  f.id === fileId ? { ...f, status: "failed" as FileStatus } : f
-                )
-              );
-            }
-          },
+          );
+
+          groupResponses.push(groupResponse);
         }
-      );
+
+        // Merge all group responses into a single response
+        const mergedResults: import("@/types").IngestAudioResult[] = [];
+        let totalSuccessful = 0;
+        let totalFailed = 0;
+        const allErrors: string[] = [];
+
+        groupResponses.forEach((response) => {
+          mergedResults.push(...response.results);
+          totalSuccessful += response.successful;
+          totalFailed += response.failed;
+          if (response.errors) {
+            allErrors.push(...response.errors);
+          }
+        });
+
+        allResponses = {
+          transactionId: groupResponses[0]?.transactionId || "",
+          totalFiles: validFiles.length,
+          successful: totalSuccessful,
+          failed: totalFailed,
+          results: mergedResults,
+          errors: allErrors,
+        };
+      }
 
       // Check if modal is still open before processing response
       if (!isModalOpenRef.current) {
@@ -663,8 +810,7 @@ export function UploadModal({
       }
 
       // Also update callIds from response results (in case callbacks didn't fire)
-      response.results.forEach((result) => {
-        // Check flag again in case modal closed during iteration
+      allResponses.results.forEach((result) => {
         if (!isModalOpenRef.current) {
           return;
         }
@@ -691,8 +837,10 @@ export function UploadModal({
       }
 
       // Call onUpload callback if provided (for backward compatibility)
+      // Use the first file's metadata for backward compatibility
       if (onUpload) {
-        await onUpload(files, metadata);
+        const firstMetadata = filesWithMetadata[0]?.metadata || globalMetadata;
+        await onUpload(files, firstMetadata);
       }
 
       // Final check before opening import modal
@@ -701,9 +849,9 @@ export function UploadModal({
       }
 
       // Transform files for ImportCallsModal using response data
-      // Build a map of updated files with callIds from response
+      // Build a map of updated files with callIds from response and per-file metadata
       const filesWithCallIds = validFiles.map((vf) => {
-        const result = response.results.find(
+        const result = allResponses.results.find(
           (r) => r.fileName === vf.file.name
         );
         return {
@@ -714,12 +862,18 @@ export function UploadModal({
         };
       });
 
-      const transformedFiles = transformFilesForImportModal(
-        filesWithCallIds,
-        metadata,
-        agents,
-        projects
-      );
+      // Transform files with per-file metadata
+      const transformedFiles = filesWithCallIds.map((fileWithCallId) => {
+        const fileMetadataForTransform = getFileMetadata(fileWithCallId.id);
+        const transformed = transformFilesForImportModal(
+          [fileWithCallId],
+          fileMetadataForTransform,
+          agents,
+          projects
+        );
+        return transformed[0];
+      });
+
       // Check again before setting import files and opening modal
       if (!isModalOpenRef.current) {
         return;
@@ -789,18 +943,24 @@ export function UploadModal({
     (sf) => sf.validation.valid && sf.status !== "failed"
   );
 
-  // Check metadata is complete
-  const metadata = applyMetadataToAll
-    ? globalMetadata
-    : fileMetadata[validFiles[0]?.id] || globalMetadata;
-  const hasCompleteMetadata =
-    metadata.agentId && metadata.companyId && metadata.projectId;
+  // Check metadata is complete for all files
+  const getFileMetadataForCheck = (fileId: string): MetadataValues => {
+    if (applyMetadataToAll) {
+      return globalMetadata;
+    }
+    return fileMetadata[fileId] || globalMetadata;
+  };
+
+  const hasCompleteMetadata = validFiles.every((vf) => {
+    const metadata = getFileMetadataForCheck(vf.id);
+    return metadata.agentId && metadata.companyId && metadata.projectId;
+  });
 
   const canUpload = validFiles.length > 0 && !uploading && hasCompleteMetadata;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="p-0 gap-0 sm:rounded-lg max-h-[90vh] overflow-hidden flex flex-col w-[760px] max-w-[760px] [&>button]:absolute [&>button]:right-4 [&>button]:top-4">
+      <DialogContent className="p-0 gap-0 sm:rounded-lg max-h-[90vh] overflow-hidden flex flex-col w-[860px] max-w-[860px] [&>button]:absolute [&>button]:right-4 [&>button]:top-4">
         <DialogHeader className="px-6 pt-6 pb-4 flex-shrink-0 relative">
           <DialogTitle className="text-lg font-semibold text-foreground">
             Upload Audio Files
@@ -901,7 +1061,7 @@ export function UploadModal({
                   {selectedFiles.map((selectedFile, index) => (
                     <div
                       key={selectedFile.id}
-                      className="self-stretch p-3 border-b border-border inline-flex justify-start items-center gap-2"
+                      className="self-stretch h-11 p-3 border-b border-border inline-flex justify-start items-center gap-2"
                     >
                       <div className="flex-1 justify-start text-foreground text-sm font-normal leading-5 line-clamp-1">
                         {index + 1}
@@ -920,7 +1080,7 @@ export function UploadModal({
                   {selectedFiles.map((selectedFile) => (
                     <div
                       key={selectedFile.id}
-                      className="self-stretch p-3 border-b border-border inline-flex justify-start items-center gap-2"
+                      className="self-stretch h-11 p-3 border-b border-border inline-flex justify-start items-center gap-2"
                     >
                       <div className="flex-1 justify-start text-foreground text-sm font-normal leading-5 line-clamp-1">
                         {selectedFile.file.name}
@@ -939,7 +1099,7 @@ export function UploadModal({
                   {selectedFiles.map((selectedFile) => (
                     <div
                       key={selectedFile.id}
-                      className="self-stretch p-3 border-b border-border inline-flex justify-start items-center gap-2"
+                      className="self-stretch h-11 p-3 border-b border-border inline-flex justify-start items-center gap-2"
                     >
                       <div className="flex-1 justify-start text-foreground text-sm font-normal leading-5 line-clamp-1">
                         {formatFileSize(selectedFile.file.size)}
@@ -958,7 +1118,7 @@ export function UploadModal({
                   {selectedFiles.map((selectedFile) => (
                     <div
                       key={selectedFile.id}
-                      className="self-stretch p-3 border-b border-border inline-flex justify-start items-center gap-2"
+                      className="self-stretch h-11 p-3 border-b border-border inline-flex justify-start items-center gap-2"
                     >
                       <div className="flex-1 justify-start text-foreground text-sm font-normal leading-5 line-clamp-1">
                         {selectedFile.duration !== null &&
@@ -980,11 +1140,23 @@ export function UploadModal({
                   {selectedFiles.map((selectedFile) => (
                     <div
                       key={selectedFile.id}
-                      className="self-stretch px-3 py-2.5 border-b border-border inline-flex justify-start items-center gap-1.5"
+                      className="self-stretch h-11 px-3 py-2.5 border-b border-border inline-flex justify-start items-center gap-1.5"
                     >
                       <div className="size-6 relative overflow-hidden">
                         {selectedFile.status === "done" && (
-                          <CheckCircle2 className="w-4 h-3 left-[3px] top-[5px] absolute text-emerald-600 dark:text-emerald-500" />
+                          <svg
+                            width="18"
+                            height="13"
+                            viewBox="0 0 18 13"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                            className="absolute left-0 top-1.5"
+                          >
+                            <path
+                              d="M16.2929 0.292893C16.6834 -0.0976311 17.3164 -0.0976311 17.707 0.292893C18.0975 0.683418 18.0975 1.31643 17.707 1.70696L6.70696 12.707C6.31643 13.0975 5.68342 13.0975 5.29289 12.707L0.292893 7.70696C-0.0976311 7.31643 -0.0976311 6.68342 0.292893 6.29289C0.683418 5.90237 1.31643 5.90237 1.70696 6.29289L5.99992 10.5859L16.2929 0.292893Z"
+                              fill="#009951"
+                            />
+                          </svg>
                         )}
                         {selectedFile.status === "processing" && (
                           <Loader2 className="size-5 left-[2px] top-[2px] absolute text-slate-500 animate-spin" />
@@ -1055,13 +1227,23 @@ export function UploadModal({
                     <div
                       key={selectedFile.id}
                       className={cn(
-                        "self-stretch px-3 py-2.5 border-b border-border inline-flex items-center gap-1.5",
+                        "self-stretch h-11 px-3 py-2.5 border-b border-border inline-flex items-center gap-1.5",
                         selectedFile.status === "failed"
                           ? "justify-start"
                           : "justify-center"
                       )}
                     >
                       <div className="flex justify-start items-center gap-3">
+                        {!applyMetadataToAll && (
+                          <button
+                            onClick={() => setEditingFileId(selectedFile.id)}
+                            className="size-6 relative overflow-hidden flex items-center justify-center hover:opacity-70"
+                            disabled={uploading}
+                            aria-label={`Edit metadata for ${selectedFile.file.name}`}
+                          >
+                            <Pencil className="size-6 text-slate-500" />
+                          </button>
+                        )}
                         {selectedFile.status === "failed" && (
                           <button
                             onClick={() => handleRetryFile(selectedFile.id)}
@@ -1246,8 +1428,135 @@ export function UploadModal({
       <ImportCallsModal
         open={isImportModalOpen}
         onOpenChange={setIsImportModalOpen}
-        files={importFiles.length > 0 ? importFiles : undefined}
+        files={importFiles}
+        onImportComplete={() => {
+          // Close ImportCallsModal
+          setIsImportModalOpen(false);
+          // Close UploadModal and return to Call Library
+          onOpenChange(false);
+        }}
       />
+
+      {/* Individual File Metadata Editor Modal */}
+      {editingFileId && (
+        <Dialog
+          open={!!editingFileId}
+          onOpenChange={(open) => !open && setEditingFileId(null)}
+        >
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Edit File Metadata</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              {(() => {
+                const file = selectedFiles.find((f) => f.id === editingFileId);
+                const currentMetadata = fileMetadata[editingFileId] || {
+                  agentId: null,
+                  companyId: null,
+                  projectId: null,
+                };
+                return (
+                  <>
+                    <div className="text-sm font-medium text-muted-foreground mb-2">
+                      {file?.file.name}
+                    </div>
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <div className="text-sm font-medium text-foreground">
+                          Company
+                        </div>
+                        <Select
+                          value={currentMetadata.companyId || ""}
+                          onValueChange={(value) =>
+                            handleSaveFileMetadata(editingFileId, {
+                              ...currentMetadata,
+                              companyId: value,
+                            })
+                          }
+                          disabled={loadingMetadata}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select Company..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {companies.map((company) => (
+                              <SelectItem key={company.id} value={company.id}>
+                                {company.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="text-sm font-medium text-foreground">
+                          Project
+                        </div>
+                        <Select
+                          value={currentMetadata.projectId || ""}
+                          onValueChange={(value) =>
+                            handleSaveFileMetadata(editingFileId, {
+                              ...currentMetadata,
+                              projectId: value,
+                            })
+                          }
+                          disabled={loadingMetadata}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select Project..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {projects.map((project) => (
+                              <SelectItem key={project.id} value={project.id}>
+                                {project.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="text-sm font-medium text-foreground">
+                          Agent
+                        </div>
+                        <Select
+                          value={currentMetadata.agentId || ""}
+                          onValueChange={(value) =>
+                            handleSaveFileMetadata(editingFileId, {
+                              ...currentMetadata,
+                              agentId: value,
+                            })
+                          }
+                          disabled={loadingMetadata}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select Agent..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {agents.map((agent) => (
+                              <SelectItem key={agent.id} value={agent.id}>
+                                {agent.firstname} {agent.lastname}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <div className="flex justify-end gap-2 pt-4">
+                      <Button
+                        variant="outline"
+                        onClick={() => setEditingFileId(null)}
+                      >
+                        Close
+                      </Button>
+                    </div>
+                  </>
+                );
+              })()}
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </Dialog>
   );
 }

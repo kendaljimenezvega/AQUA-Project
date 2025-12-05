@@ -41,7 +41,7 @@ export async function getCalls(filters?: CallFilters): Promise<CallListItem[]> {
 /**
  * BFF CallDetailsResponse type (matches BFF response structure)
  */
-interface CallDetailsResponse {
+export interface CallDetailsResponse {
   id: string;
   transactionId: string;
   callId: string;
