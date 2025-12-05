@@ -6,6 +6,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import { useCallStore } from "@/store/useCallStore";
 import { getCompanies } from "@/api/companies";
 import { getProjects } from "@/api/projects";
@@ -114,15 +117,29 @@ export function FiltersBar() {
       setDateFilter("all");
     }
     if (filters.flagged) {
-      // Map BFF flagged back to UI format
+      // Map BFF flagged back to UI format for checkbox
       const flagMap: Record<string, string> = {
-        high: "critical",
-        medium: "warning",
-        low: "good",
+        high: "high",
+        medium: "medium",
+        low: "low",
       };
       setFlagFilter(flagMap[filters.flagged] || "all");
+    } else {
+      setFlagFilter("all");
     }
   }, [filters.date_from, filters.date_to, filters.flagged]);
+
+  // Handle flagged checkbox change (single-select behavior)
+  const handleFlaggedChange = (level: "high" | "medium" | "low" | "all") => {
+    if (level === "all") {
+      setFlagFilter("all");
+      updateFilter("flagged", undefined);
+    } else {
+      // Single-select: set the selected level
+      setFlagFilter(level);
+      updateFilter("flagged", level);
+    }
+  };
 
   return (
     <div className="flex items-center self-stretch gap-4 flex-wrap">
@@ -158,26 +175,80 @@ export function FiltersBar() {
         </Select>
       </div>
 
-      {/* All Flags Filter */}
+      {/* Flagged Filter - Checkbox List */}
       <div className="flex-shrink-0">
-        <Select
-          value={flagFilter}
-          onValueChange={(value: string) => {
-            setFlagFilter(value);
-            const bffFlag = convertFlagFilterToBFF(value);
-            updateFilter("flagged", bffFlag);
-          }}
-        >
-          <SelectTrigger className="w-[140px] h-10">
-            <SelectValue placeholder="All Flags" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Flags</SelectItem>
-            <SelectItem value="good">Good</SelectItem>
-            <SelectItem value="warning">Warning</SelectItem>
-            <SelectItem value="critical">Critical</SelectItem>
-          </SelectContent>
-        </Select>
+        <div className="space-y-1">
+          <label className="text-xs text-muted-foreground">Flagged</label>
+          <div className="flex flex-col gap-2 p-2 border border-input rounded-md bg-background min-w-[140px]">
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="flagged-high"
+                checked={flagFilter === "high"}
+                onCheckedChange={(checked) => {
+                  if (checked) {
+                    handleFlaggedChange("high");
+                  } else {
+                    handleFlaggedChange("all");
+                  }
+                }}
+              />
+              <Label
+                htmlFor="flagged-high"
+                className="text-sm font-normal cursor-pointer"
+              >
+                High
+              </Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="flagged-medium"
+                checked={flagFilter === "medium"}
+                onCheckedChange={(checked) => {
+                  if (checked) {
+                    handleFlaggedChange("medium");
+                  } else {
+                    handleFlaggedChange("all");
+                  }
+                }}
+              />
+              <Label
+                htmlFor="flagged-medium"
+                className="text-sm font-normal cursor-pointer"
+              >
+                Medium
+              </Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="flagged-low"
+                checked={flagFilter === "low"}
+                onCheckedChange={(checked) => {
+                  if (checked) {
+                    handleFlaggedChange("low");
+                  } else {
+                    handleFlaggedChange("all");
+                  }
+                }}
+              />
+              <Label
+                htmlFor="flagged-low"
+                className="text-sm font-normal cursor-pointer"
+              >
+                Low
+              </Label>
+            </div>
+            {flagFilter !== "all" && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 text-xs mt-1"
+                onClick={() => handleFlaggedChange("all")}
+              >
+                Clear
+              </Button>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Score Filter */}
