@@ -175,7 +175,6 @@ export function AgentList() {
             onSuccess={async () => {
               setCreateModalOpen(false)
               await refetch()
-              showSuccessToast('Agent created successfully')
             }}
           />
 
