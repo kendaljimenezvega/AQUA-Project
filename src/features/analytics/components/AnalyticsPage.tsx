@@ -18,7 +18,7 @@ const ANALYTICS_FILTERS_STORAGE_KEY = "analytics-filters";
 
 export function AnalyticsPage() {
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
-  
+
   // FR5: Role-based access control
   // CSS (supervisor) - full access
   // QC - limited (if API supports required filters)
@@ -28,7 +28,7 @@ export function AnalyticsPage() {
   const isQC = selectedProfile?.id === "qc";
   const isCSA = selectedProfile?.id === "csa";
   const isViewer = selectedProfile?.id === "viewer";
-  
+
   // Restore filters from sessionStorage on mount
   const [filters, setFilters] = useState<StatisticsFilters>(() => {
     try {
@@ -56,15 +56,15 @@ export function AnalyticsPage() {
 
   const { statistics, loading, error } = useStatistics(filters);
 
-  // Hide Analytics from CSA - must be after all hooks
+  // Hide Analytics from CSA
   if (isCSA) {
     return <Navigate to={ROUTES.CALLS} replace />;
   }
-  
+
   // Allow Supervisor and QC (QC access is limited by API filter support)
   // Allow Viewer (charts-only mode)
   const hasAccess = isSupervisor || isQC || isViewer;
-  
+
   if (!hasAccess) {
     return <Navigate to={ROUTES.CALLS} replace />;
   }
@@ -76,17 +76,21 @@ export function AnalyticsPage() {
         <Card className="border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950">
           <CardContent className="pt-4 pb-4">
             <div className="flex items-center gap-2">
-              <Badge variant="outline" className="bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 border-blue-300 dark:border-blue-700">
+              <Badge
+                variant="outline"
+                className="bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 border-blue-300 dark:border-blue-700"
+              >
                 Limited Viewer Mode
               </Badge>
               <span className="text-sm text-muted-foreground">
-                Charts and aggregated data only. No access to call details or transcripts.
+                Charts and aggregated data only. No access to call details or
+                transcripts.
               </span>
             </div>
           </CardContent>
         </Card>
       )}
-      
+
       <AnalyticsHeader filters={filters} onFiltersChange={setFilters} />
 
       {/* Loading state */}
@@ -141,9 +145,9 @@ export function AnalyticsPage() {
       {!loading && !error && statistics && statistics.data.totalCalls > 0 && (
         <>
           {/* FR5: Viewer sees charts only, no drill-through */}
-          <SummaryKPIs 
-            statistics={statistics} 
-            filters={filters} 
+          <SummaryKPIs
+            statistics={statistics}
+            filters={filters}
             isViewer={isViewer}
           />
           {/* FR5: Viewer can see QA categories and AI alignment charts */}

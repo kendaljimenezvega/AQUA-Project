@@ -86,6 +86,7 @@ export function buildCallsLibraryUrl(
   additionalParams?: {
     issueType?: string;
     scoreRange?: "excellent" | "good" | "needsImprovement" | "poor";
+    scoreSource?: "ai" | "final" | "mixed";
   }
 ): string {
   const params = new URLSearchParams();
@@ -112,6 +113,10 @@ export function buildCallsLibraryUrl(
   }
   if (additionalParams?.scoreRange) {
     params.set("scoreRange", additionalParams.scoreRange);
+  }
+  // FR5: Pass score source context for drill-through coherence
+  if (additionalParams?.scoreSource) {
+    params.set("scoreSource", additionalParams.scoreSource);
   }
 
   const queryString = params.toString();
