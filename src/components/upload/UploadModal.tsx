@@ -250,6 +250,9 @@ export function UploadModal({
 
       const fileId = generateFileId();
 
+      // Start with validating status for valid files (per PRD requirement)
+      let status: FileStatus = validation.valid ? "validating" : "failed";
+
       // Get duration
       let duration: number | null = null;
       if (validation.valid) {
@@ -257,8 +260,12 @@ export function UploadModal({
           duration = await getAudioDuration(file);
           // Note: We can't cancel getAudioDuration mid-execution, but we check
           // isModalOpenRef before using the result in the calling code
+          // After validation and duration extraction complete, move to queued
+          status = "queued";
         } catch (error) {
           console.error("Failed to get duration:", error);
+          // If duration extraction fails, set to failed
+          status = "failed";
         }
       }
 
@@ -267,7 +274,7 @@ export function UploadModal({
         id: fileId,
         validation,
         duration,
-        status: validation.valid ? "queued" : "failed",
+        status,
         progress: 0,
       });
     }
@@ -1277,6 +1284,12 @@ export function UploadModal({
         open={isImportModalOpen}
         onOpenChange={setIsImportModalOpen}
         files={importFiles}
+        onImportComplete={() => {
+          // Close ImportCallsModal
+          setIsImportModalOpen(false);
+          // Close UploadModal and return to Call Library
+          onOpenChange(false);
+        }}
       />
 
       {/* Individual File Metadata Editor Modal */}

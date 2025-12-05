@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -23,6 +23,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Hourglass, Trash2, ChevronDown } from "lucide-react";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 interface ImportCallsModalProps {
   open: boolean;
@@ -36,18 +38,31 @@ interface ImportCallsModalProps {
     status: "Ready" | "Queued";
     fileId?: string; // File ID (callId) from upload
   }>;
+  onImportComplete?: () => void; // Callback to close all modals and return to Call Library
 }
 
 export function ImportCallsModal({
   open,
   onOpenChange,
   files = [],
+  onImportComplete,
 }: ImportCallsModalProps) {
   const [provider, setProvider] = useState<string>("");
   const [fromDate, setFromDate] = useState<string>("");
   const [fromTime, setFromTime] = useState<string>("00:00:00");
   const [toDate, setToDate] = useState<string>("");
   const [toTime, setToTime] = useState<string>("00:00:00");
+  const [fromDateOpen, setFromDateOpen] = useState(false);
+  const [toDateOpen, setToDateOpen] = useState(false);
+
+  const formatDateDisplay = (dateString: string) => {
+    if (!dateString) return "mm/dd/yyyy";
+    const date = new Date(dateString);
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    const year = date.getFullYear();
+    return `${month}/${day}/${year}`;
+  };
 
   const handleImport = () => {
     // Dead code - just for visual behavior
@@ -59,7 +74,12 @@ export function ImportCallsModal({
       toTime,
       files,
     });
+    // Close this modal first
     onOpenChange(false);
+    // Then close all modals and return to Call Library
+    if (onImportComplete) {
+      onImportComplete();
+    }
   };
 
   const handleRemoveFile = (id: string) => {
@@ -102,16 +122,49 @@ export function ImportCallsModal({
                 <label className="px-1 text-sm font-medium text-foreground">
                   From
                 </label>
-                <div className="h-9 px-3 py-2 bg-background rounded-md shadow-sm border border-border flex items-center gap-2">
-                  <Input
-                    type="date"
-                    value={fromDate}
-                    onChange={(e) => setFromDate(e.target.value)}
-                    className="border-0 p-0 h-auto text-sm font-normal text-foreground focus-visible:ring-0 focus-visible:ring-offset-0"
-                    placeholder="Select a date"
-                  />
-                  <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                </div>
+                <Popover open={fromDateOpen} onOpenChange={setFromDateOpen} modal={false}>
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        console.log("From date button clicked");
+                        setFromDateOpen(true);
+                      }}
+                      className="h-9 px-3 py-2 pr-8 bg-background rounded-md shadow-sm border border-border text-sm font-normal text-foreground cursor-pointer flex items-center justify-between w-full text-left"
+                    >
+                      <span className={fromDate ? "text-foreground" : "text-muted-foreground"}>
+                        {formatDateDisplay(fromDate)}
+                      </span>
+                      <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    className="w-auto p-0 z-[100]"
+                    align="start"
+                    side="bottom"
+                    sideOffset={4}
+                    onInteractOutside={(e) => {
+                      const target = e.target as HTMLElement;
+                      // Only prevent closing if clicking inside the calendar
+                      const calendarElement = target.closest('[data-calendar]');
+                      if (calendarElement) {
+                        e.preventDefault();
+                      }
+                    }}
+                  >
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <Calendar
+                        value={fromDate}
+                        onChange={(date) => {
+                          console.log("From date changed to:", date);
+                          setFromDate(date);
+                          setFromDateOpen(false);
+                        }}
+                        onClose={() => setFromDateOpen(false)}
+                      />
+                    </div>
+                  </PopoverContent>
+                </Popover>
               </div>
               <div className="flex flex-col gap-3">
                 <label className="px-1 text-sm font-medium text-foreground">
@@ -133,16 +186,49 @@ export function ImportCallsModal({
                 <label className="px-1 text-sm font-medium text-foreground">
                   To
                 </label>
-                <div className="h-9 px-3 py-2 bg-background rounded-md shadow-sm border border-border flex items-center gap-2">
-                  <Input
-                    type="date"
-                    value={toDate}
-                    onChange={(e) => setToDate(e.target.value)}
-                    className="border-0 p-0 h-auto text-sm font-normal text-foreground focus-visible:ring-0 focus-visible:ring-offset-0"
-                    placeholder="Select a date"
-                  />
-                  <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                </div>
+                <Popover open={toDateOpen} onOpenChange={setToDateOpen} modal={false}>
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        console.log("To date button clicked");
+                        setToDateOpen(true);
+                      }}
+                      className="h-9 px-3 py-2 pr-8 bg-background rounded-md shadow-sm border border-border text-sm font-normal text-foreground cursor-pointer flex items-center justify-between w-full text-left"
+                    >
+                      <span className={toDate ? "text-foreground" : "text-muted-foreground"}>
+                        {formatDateDisplay(toDate)}
+                      </span>
+                      <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    className="w-auto p-0 z-[100]"
+                    align="start"
+                    side="bottom"
+                    sideOffset={4}
+                    onInteractOutside={(e) => {
+                      const target = e.target as HTMLElement;
+                      // Only prevent closing if clicking inside the calendar
+                      const calendarElement = target.closest('[data-calendar]');
+                      if (calendarElement) {
+                        e.preventDefault();
+                      }
+                    }}
+                  >
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <Calendar
+                        value={toDate}
+                        onChange={(date) => {
+                          console.log("To date changed to:", date);
+                          setToDate(date);
+                          setToDateOpen(false);
+                        }}
+                        onClose={() => setToDateOpen(false)}
+                      />
+                    </div>
+                  </PopoverContent>
+                </Popover>
               </div>
               <div className="flex flex-col gap-3">
                 <label className="px-1 text-sm font-medium text-foreground">
