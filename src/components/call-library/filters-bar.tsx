@@ -1,6 +1,4 @@
 import { useState, useEffect } from "react";
-import { Input } from "@/components/ui/input";
-import { Search } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -76,7 +74,6 @@ function convertFlagFilterToBFF(
 
 export function FiltersBar() {
   const { filters, updateFilter } = useCallStore();
-  const [searchQuery, setSearchQuery] = useState("");
   const [dateFilter, setDateFilter] = useState("all");
   const [flagFilter, setFlagFilter] = useState("all");
   const [scoreFilter, setScoreFilter] = useState("all");
@@ -129,18 +126,6 @@ export function FiltersBar() {
 
   return (
     <div className="flex items-center self-stretch gap-4 flex-wrap">
-      {/* Search Input */}
-      <div className="relative flex-1 min-w-[300px]">
-        <Input
-          type="text"
-          placeholder="Search by ID, Agent, Keyword..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="pr-10 h-10"
-        />
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-      </div>
-
       {/* Today Filter */}
       <div className="flex-shrink-0">
         <Select
