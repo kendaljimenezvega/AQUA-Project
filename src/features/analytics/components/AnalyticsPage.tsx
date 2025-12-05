@@ -29,18 +29,6 @@ export function AnalyticsPage() {
   const isCSA = selectedProfile?.id === "csa";
   const isViewer = selectedProfile?.id === "viewer";
   
-  // Hide Analytics from CSA
-  if (isCSA) {
-    return <Navigate to={ROUTES.CALLS} replace />;
-  }
-  
-  // Allow Supervisor and QC (QC access is limited by API filter support)
-  // Allow Viewer (charts-only mode)
-  const hasAccess = isSupervisor || isQC || isViewer;
-  
-  if (!hasAccess) {
-    return <Navigate to={ROUTES.CALLS} replace />;
-  }
   // Restore filters from sessionStorage on mount
   const [filters, setFilters] = useState<StatisticsFilters>(() => {
     try {
@@ -67,6 +55,19 @@ export function AnalyticsPage() {
   }, [filters]);
 
   const { statistics, loading, error } = useStatistics(filters);
+
+  // Hide Analytics from CSA - must be after all hooks
+  if (isCSA) {
+    return <Navigate to={ROUTES.CALLS} replace />;
+  }
+  
+  // Allow Supervisor and QC (QC access is limited by API filter support)
+  // Allow Viewer (charts-only mode)
+  const hasAccess = isSupervisor || isQC || isViewer;
+  
+  if (!hasAccess) {
+    return <Navigate to={ROUTES.CALLS} replace />;
+  }
 
   return (
     <div data-testid="analytics-page" className="space-y-6">
