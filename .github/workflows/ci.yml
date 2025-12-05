@@ -147,19 +147,11 @@ jobs:
       - name: Build application
         run: npm run build
 
-      - name: Start dev server
-        run: npm run dev &
-        env:
-          VITE_API_BASE_URL: http://localhost:3002
-
-      - name: Wait for server
-        run: |
-          timeout 60 bash -c 'until curl -f http://localhost:5173; do sleep 2; done'
-
       - name: Run E2E tests
         run: npm run test:e2e
         env:
           PLAYWRIGHT_TEST_BASE_URL: http://localhost:5173
+          VITE_API_BASE_URL: http://localhost:3002
 
       - name: Upload test results
         if: always()
