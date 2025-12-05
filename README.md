@@ -21,8 +21,8 @@ A modern React application for analyzing and managing call center interactions, 
 
 ## Prerequisites
 
-- Node.js 20+ and npm 10+
-- Docker (for running mock APIs)
+- Docker Desktop installed and running
+- Docker Compose v2.0+
 
 ## Browser Compatibility
 
@@ -59,37 +59,37 @@ Cross-browser testing is performed using Playwright. See [docs/BROWSER_TESTING.m
 
 ## Setup
 
-1. Install dependencies:
+### Quick Start
+
+Run the entire application with a single command:
+
 ```bash
-npm install
+# Build and start all services
+docker-compose up --build
 ```
 
-2. Set up environment variables:
+This will start:
+- **Frontend** on http://localhost:5173
+- **BFF** (Backend-for-Frontend) on http://localhost:3002
+- **JSON Server Mock API** on http://localhost:3001
+- **.NET Mock API** on http://localhost:8081
+
+The application will be available at `http://localhost:5173` once all services are healthy.
+
+**Stopping Services:**
 ```bash
-cp .env.example .env
-# Edit .env and fill in your values (see .env.example for required variables)
+docker-compose down
 ```
 
-**Note:** The `.env` file is gitignored and should never be committed. Always use `.env.example` as a template.
-
-3. Start the JSON Server mock API:
+**Note:** For development, you can run services in detached mode:
 ```bash
-cd json-server
-npm install -g json-server
-json-server --watch db.json
+docker-compose up -d
 ```
 
-4. (Optional) Start the .NET mock API:
+View logs:
 ```bash
-docker run -d -p 8080:8080 kevinricar24/api-core-ai:latest
+docker-compose logs -f
 ```
-
-5. Start the development server:
-```bash
-npm run dev
-```
-
-The application will be available at `http://localhost:5173`
 
 ## Project Structure
 
@@ -112,14 +112,30 @@ src/
 └── lib/             # Utilities and helpers
 ```
 
+## Environment Variables
+
+The frontend application uses the following environment variables. Copy `.env.example` to `.env` and configure as needed:
+
+| Variable | Description | Default | Required |
+|----------|-------------|---------|----------|
+| `VITE_API_BASE_URL` | Base URL for the BFF service | `http://localhost:3002` | No |
+| `VITE_API_PROVIDER` | API provider selection (`json-server` or `dotnet`) | `json-server` | No |
+| `VITE_API_JSON_SERVER_URL` | Direct JSON Server URL (bypasses BFF) | `http://localhost:3001` | No |
+| `VITE_API_DOTNET_URL` | Direct .NET API URL (bypasses BFF) | `http://localhost:8081` | No |
+
+**Note:** All variables are optional. The application will use sensible defaults if not provided.
+
+See [`.env.example`](.env.example) for a template configuration file.
+
 ## API Configuration
 
 The application supports two mock API providers:
 
-- **JSON Server** (default): Runs on port 3000
-- **.NET API**: Runs on port 8080
+- **JSON Server** (default): Runs on port 3001
+- **.NET API**: Runs on port 8081
 
-Configure the provider in `.env`:
+The BFF (Backend-for-Frontend) service routes requests to the appropriate mock API based on the `VITE_API_PROVIDER` environment variable. Configure the provider in `.env`:
+
 ```
 VITE_API_PROVIDER=json-server  # or 'dotnet'
 ```
