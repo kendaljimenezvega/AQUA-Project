@@ -6,6 +6,7 @@ import { useCallStore } from "@/store/useCallStore";
 
 vi.mock("react-router-dom", () => ({
   useParams: () => ({ id: "test-call-id" }),
+  useSearchParams: () => [new URLSearchParams(), vi.fn()],
   Link: ({ children, to }: { children: React.ReactNode; to: string }) => (
     <a href={to}>{children}</a>
   ),
@@ -22,7 +23,7 @@ vi.mock("@/components/common/LoadingSpinner", () => ({
 const mockUseCallDetail = vi.mocked(useCallDetail);
 const mockUseCallStore = vi.mocked(useCallStore);
 
-describe.skip("CallDetail ARIA Live Regions", () => {
+describe("CallDetail ARIA Live Regions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockUseCallStore.mockReturnValue({

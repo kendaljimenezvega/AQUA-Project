@@ -17,6 +17,7 @@ vi.mock("@/store/profileStore", () => ({
 
 vi.mock("react-router-dom", () => ({
   useParams: () => ({ id: "call-123" }),
+  useSearchParams: () => [new URLSearchParams(), vi.fn()],
   Link: ({ children, to }: { children: React.ReactNode; to: string }) => (
     <a href={to}>{children}</a>
   ),
@@ -91,7 +92,7 @@ const mockCall = {
   },
 } as Call;
 
-describe.skip("CallDetail - Tabs Keyboard Accessibility", () => {
+describe("CallDetail - Tabs Keyboard Accessibility", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(useCallDetail).mockReturnValue({
