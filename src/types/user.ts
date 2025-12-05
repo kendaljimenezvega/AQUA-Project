@@ -22,3 +22,18 @@ export interface Profile {
   role: Role
 }
 
+/**
+ * User Profile type for FR6 User Settings
+ * Matches BFF /api/v1/profile response structure
+ */
+export interface UserProfile {
+  id: string
+  name: string
+  lastName: string
+  role: {
+    id: string
+    name: string
+    permissions: string[]
+  }
+}
+

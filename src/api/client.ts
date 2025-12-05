@@ -1,6 +1,8 @@
 import axios, { AxiosInstance, AxiosError } from "axios";
 import type { ApiError } from "@/types";
 import { getApiBaseUrl } from "@/lib/api-helpers";
+import { useProfileStore } from "@/store/profileStore";
+import { getUserAndRoleIds } from "@/lib/profile-mapping";
 
 /**
  * Create and configure Axios instance
@@ -19,7 +21,30 @@ export const apiClient: AxiosInstance = axios.create({
  */
 apiClient.interceptors.request.use(
   (config) => {
-    // Add any auth tokens or headers here if needed
+    // Add x-user-id and x-role-id headers for BFF endpoints
+    // Only add if not already present (allow override)
+    // Check both lowercase and capitalized versions
+    const hasUserId = config.headers['x-user-id'] || config.headers['X-User-Id'];
+    const hasRoleId = config.headers['x-role-id'] || config.headers['X-Role-Id'];
+
+    if (!hasUserId || !hasRoleId) {
+      // Get profile from store (using getState to avoid hook rules)
+      const state = useProfileStore.getState();
+      const selectedProfile = state.selectedProfile;
+
+      if (selectedProfile) {
+        const ids = getUserAndRoleIds(selectedProfile);
+        if (ids) {
+          if (!hasUserId) {
+            config.headers['x-user-id'] = ids.userId;
+          }
+          if (!hasRoleId) {
+            config.headers['x-role-id'] = ids.roleId;
+          }
+        }
+      }
+    }
+
     return config;
   },
   (error) => {

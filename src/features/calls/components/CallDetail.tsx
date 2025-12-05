@@ -1447,18 +1447,21 @@ function TranscriptTab({
           {/* FR4: Partial Transcript Banner */}
           {(() => {
             // Detect if transcript is partial/incomplete
-            const isPartialTranscript =
-              diarization.length > 0 &&
-              (diarization.some(
+            const hasDiarization = diarization.length > 0;
+            const hasTurnGaps =
+              hasDiarization &&
+              diarization.some(
                 (turn, idx) =>
                   turn.turnIndex !== undefined &&
                   idx > 0 &&
                   diarization[idx - 1].turnIndex !== undefined &&
                   turn.turnIndex! - diarization[idx - 1].turnIndex! > 1
-              ) ||
-                (rawText.length > 0 && diarization.length === 0) ||
-                (diarization.length > 0 &&
-                  diarization.some((turn) => !turn.text || turn.text.trim() === "")));
+              );
+            const hasRawOnly = rawText.length > 0 && !hasDiarization;
+            const hasEmptySegments =
+              hasDiarization &&
+              diarization.some((turn) => !turn.text || turn.text.trim() === "");
+            const isPartialTranscript = hasTurnGaps || hasRawOnly || hasEmptySegments;
             return isPartialTranscript ? (
               <div className="mb-4 p-3 rounded-md bg-amber-50 border border-amber-200 dark:bg-amber-900/20 dark:border-amber-800">
                 <div className="flex items-center gap-2">
