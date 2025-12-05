@@ -249,7 +249,12 @@ export function ImportCallsModal({
                         #
                       </div>
                     </TableHead>
-                    <TableHead className="w-36 h-12 p-3">
+                    <TableHead className="w-44 h-12 p-3">
+                      <div className="text-sm font-bold text-muted-foreground">
+                        File
+                      </div>
+                    </TableHead>
+                    <TableHead className="w-32 h-12 p-3">
                       <div className="text-sm font-bold text-muted-foreground">
                         Call Date
                       </div>
@@ -300,6 +305,16 @@ export function ImportCallsModal({
                         </div>
                       </TableCell>
                       <TableCell className="p-3">
+                        <div className="flex flex-col text-foreground">
+                          <span className="text-sm font-medium leading-5">
+                            {file.fileName}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {file.company}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="p-3">
                         <div className="text-sm font-normal text-foreground">
                           {file.callDate}
                         </div>
@@ -337,6 +352,13 @@ export function ImportCallsModal({
                               </svg>
                               <div className="text-sm font-normal text-foreground">
                                 Ready
+                              </div>
+                            </>
+                          ) : file.status === "Failed" ? (
+                            <>
+                              <X className="h-5 w-5 text-destructive" />
+                              <div className="text-sm font-normal text-destructive">
+                                Failed
                               </div>
                             </>
                           ) : (
