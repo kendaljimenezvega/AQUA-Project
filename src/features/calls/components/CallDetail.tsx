@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useSearchParams } from "react-router-dom";
 import { useCallDetail } from "../hooks/useCallDetail";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { Card, CardContent } from "@/components/ui/card";
@@ -42,11 +42,22 @@ import type { Call, SentimentAnalysis } from "@/types/call";
 
 export function CallDetail() {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
   const { call, loading, error, refetch } = useCallDetail(id || "");
   const { invalidateCache } = useCallStore();
+  
+  // Initialize activeTab from query param if present, otherwise default to "summary"
+  const tabParam = searchParams.get("tab");
+  const initialTab: "summary" | "transcript" | "overrides" =
+    tabParam === "transcript"
+      ? "transcript"
+      : tabParam === "overrides"
+      ? "overrides"
+      : "summary";
+  
   const [activeTab, setActiveTab] = useState<
     "summary" | "transcript" | "overrides"
-  >("summary");
+  >(initialTab);
 
   if (loading) {
     return (

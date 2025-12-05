@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/table";
 import { useCallStore } from "@/store/useCallStore";
 import type { CallRecord } from "@/lib/call-mappers";
-import { ChevronUp, ChevronDown } from "lucide-react";
+import { ChevronUp, ChevronDown, FileText } from "lucide-react";
 
 type FlagType = "Good" | "Warning" | "Critical";
 
@@ -339,32 +339,55 @@ export function CallsTable() {
                     className="py-2 px-3"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <div className="flex justify-center items-center">
-                      <svg
-                        className="w-6 h-6"
-                        width="24"
-                        height="24"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
+                    <div className="flex justify-center items-center gap-2">
+                      {/* Play Button */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          // Play button functionality will be implemented in Step 5
+                        }}
+                        className="p-1 hover:bg-muted rounded transition-colors"
+                        aria-label="Play audio"
                       >
-                        <path
-                          d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className="text-muted-foreground"
-                        />
-                        <path
-                          d="M10 8L16 12L10 16V8Z"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className="text-muted-foreground"
-                        />
-                      </svg>
+                        <svg
+                          className="w-6 h-6"
+                          width="24"
+                          height="24"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path
+                            d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            className="text-muted-foreground"
+                          />
+                          <path
+                            d="M10 8L16 12L10 16V8Z"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            className="text-muted-foreground"
+                          />
+                        </svg>
+                      </button>
+                      {/* Review Transcription Button */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`${ROUTES.CALL_DETAIL(call.callId)}?tab=transcript`);
+                        }}
+                        className="p-1 hover:bg-muted rounded transition-colors"
+                        aria-label="Review transcription"
+                      >
+                        <FileText className="w-6 h-6 text-muted-foreground" />
+                      </button>
                     </div>
                   </TableCell>
                 </TableRow>
