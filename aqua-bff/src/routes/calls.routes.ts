@@ -12,30 +12,103 @@ import {
   validateRequest,
   callIdParamSchema,
 } from "../middleware/validation.middleware";
-import { requireRole } from "../middleware/role.middleware";
-import { feedbackSchema, scoreOverrideSchema, callsListQuerySchema } from "../schemas/calls.schema";
-import { NotFoundError, UpstreamError } from "../utils/errors";
+import { requireRole, extractRoleContext } from "../middleware/role.middleware";
+import {
+  feedbackSchema,
+  scoreOverrideSchema,
+  callsListQuerySchema,
+} from "../schemas/calls.schema";
+import {
+  ForbiddenError,
+  NotFoundError,
+  UnauthorizedError,
+  UpstreamError,
+} from "../utils/errors";
 import type { AuthenticatedRequest } from "../middleware/role.middleware";
 
 const router = Router();
 
 /**
+ * Middleware to enforce CSA self-scope (FR3 requirement)
+ * If user is CSA, automatically filter by their agentId
+ */
+const enforceCSASelfScope = async (
+  req: AuthenticatedRequest,
+  _res: Response,
+  next: NextFunction
+): Promise<void> => {
+  const roleName = req.roleName;
+  const isCSA =
+    roleName === "Customer Support Agent" || roleName === "CSA";
+
+  if (!isCSA) {
+    next();
+    return;
+  }
+
+  const userId = req.userId;
+  if (!userId) {
+    next(
+      new UnauthorizedError(
+        "User context is required to enforce CSA self-scope"
+      )
+    );
+    return;
+  }
+
+  try {
+    const agent = await jsonServerClient.getAgentById(String(userId));
+    req.query.agentId = agent.id;
+    logger.info(
+      { userId, roleName, agentId: agent.id },
+      "Enforcing CSA self-scope via server lookup"
+    );
+    next();
+  } catch (error) {
+    logger.warn(
+      { err: error, userId, roleName },
+      "Failed to resolve CSA agentId from server"
+    );
+    next(
+      new ForbiddenError(
+        "Unable to verify agent identity for CSA self-scope enforcement"
+      )
+    );
+  }
+};
+
+/**
  * GET /api/v1/calls
  * Get calls list with optional filters
  * Supports filtering by company, project, agent, date range, and flagged status
+ * FR3: Enforces CSA self-scope (only see own calls)
  */
 router.get(
   "/api/v1/calls",
+  extractRoleContext,
+  enforceCSASelfScope,
   validateRequest({ query: callsListQuerySchema }),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      // Normalize flagged parameter: Express may send string or array
+      // Convert single string to array for consistency
+      let flagged: ('high' | 'medium' | 'low')[] | undefined;
+      if (req.query.flagged) {
+        if (Array.isArray(req.query.flagged)) {
+          flagged = req.query.flagged as ('high' | 'medium' | 'low')[];
+        } else {
+          // Single value - convert to array
+          flagged = [req.query.flagged as 'high' | 'medium' | 'low'];
+        }
+      }
+
       const filters = {
         companyId: req.query.companyId ? Number(req.query.companyId) : undefined,
         projectId: req.query.projectId ? Number(req.query.projectId) : undefined,
         agentId: req.query.agentId as string | undefined,
         dateFrom: req.query.dateFrom as string | undefined,
         dateTo: req.query.dateTo as string | undefined,
-        flagged: req.query.flagged as 'high' | 'medium' | 'low' | undefined,
+        flagged,
         page: req.query.page ? Number(req.query.page) : 1,
         pageSize: req.query.pageSize ? Number(req.query.pageSize) : 20,
         sortBy: req.query.sortBy as 'dateTime' | 'score' | 'flag' | 'company' | 'project' | 'agent' | undefined,

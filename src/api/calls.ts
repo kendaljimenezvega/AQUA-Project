@@ -14,14 +14,17 @@ import type {
  */
 export async function getCalls(filters?: CallFilters): Promise<CallListItem[]> {
   // Build query params matching BFF expectations (OpenAPI convention)
-  const params: Record<string, string | number> = {};
+  const params: Record<string, string | number | string[]> = {};
 
   if (filters?.companyId) params.companyId = filters.companyId;
   if (filters?.projectId) params.projectId = filters.projectId;
   if (filters?.agentId) params.agentId = filters.agentId;
   if (filters?.date_from) params.dateFrom = filters.date_from;
   if (filters?.date_to) params.dateTo = filters.date_to;
-  if (filters?.flagged) params.flagged = filters.flagged;
+  // Send flagged as array for multi-select support (PR #20)
+  if (filters?.flagged && filters.flagged.length > 0) {
+    params.flagged = filters.flagged;
+  }
   if (filters?.page) params.page = filters.page;
   if (filters?.page_size) params.pageSize = filters.page_size;
   if (filters?.sortBy) params.sortBy = filters.sortBy;

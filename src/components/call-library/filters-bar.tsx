@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
-import { Input } from "@/components/ui/input";
-import { Search } from "lucide-react";
+import { Search, ChevronDown } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -8,11 +7,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import { useCallStore } from "@/store/useCallStore";
-import { getCompanies } from "@/api/companies";
-import { getProjects } from "@/api/projects";
-import { getAgents } from "@/api/agents";
-import type { Company, Project, Agent } from "@/types";
 
 /**
  * Convert UI date filter to dateFrom/dateTo range
@@ -56,58 +59,30 @@ function convertDateFilterToRange(value: string): {
 }
 
 /**
- * Convert UI flag filter to BFF format
+ * Flag severity mapping between UI and BFF
  */
-function convertFlagFilterToBFF(
-  value: string
-): "high" | "medium" | "low" | undefined {
-  switch (value) {
-    case "critical":
-      return "high";
-    case "warning":
-      return "medium";
-    case "good":
-      return "low";
-    case "all":
-    default:
-      return undefined;
-  }
-}
+const FLAG_UI_TO_BFF_MAP: Record<string, "high" | "medium" | "low"> = {
+  critical: "high",
+  warning: "medium",
+  good: "low",
+};
+
+const FLAG_BFF_TO_UI_MAP: Record<string, string> = {
+  high: "critical",
+  medium: "warning",
+  low: "good",
+};
 
 export function FiltersBar() {
   const { filters, updateFilter } = useCallStore();
   const [searchQuery, setSearchQuery] = useState("");
   const [dateFilter, setDateFilter] = useState("all");
-  const [flagFilter, setFlagFilter] = useState("all");
+  const [selectedFlags, setSelectedFlags] = useState<string[]>([]);
   const [scoreFilter, setScoreFilter] = useState("all");
+  const [flagPopoverOpen, setFlagPopoverOpen] = useState(false);
 
-  // Reference data for filters
-  const [companies, setCompanies] = useState<Company[]>([]);
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [agents, setAgents] = useState<Agent[]>([]);
-  const [loadingMetadata, setLoadingMetadata] = useState(false);
-
-  // Fetch reference data on mount
-  useEffect(() => {
-    const fetchMetadata = async () => {
-      setLoadingMetadata(true);
-      try {
-        const [companiesData, projectsData, agentsData] = await Promise.all([
-          getCompanies().catch(() => []),
-          getProjects().catch(() => []),
-          getAgents().catch(() => []),
-        ]);
-        setCompanies(Array.isArray(companiesData) ? companiesData : []);
-        setProjects(Array.isArray(projectsData) ? projectsData : []);
-        setAgents(Array.isArray(agentsData) ? agentsData : []);
-      } catch (error) {
-        console.error("Failed to load metadata:", error);
-      } finally {
-        setLoadingMetadata(false);
-      }
-    };
-    fetchMetadata();
-  }, []);
+  // Note: Search input is displayed per Figma design but not connected to API
+  // API does not currently support full-text search parameter
 
   // Initialize from store filters
   useEffect(() => {
@@ -116,32 +91,67 @@ export function FiltersBar() {
       // For simplicity, default to "all" if dates are set
       setDateFilter("all");
     }
-    if (filters.flagged) {
-      // Map BFF flagged back to UI format
-      const flagMap: Record<string, string> = {
-        high: "critical",
-        medium: "warning",
-        low: "good",
-      };
-      setFlagFilter(flagMap[filters.flagged] || "all");
+    if (filters.flagged && filters.flagged.length > 0) {
+      // Map BFF flagged array back to UI format
+      const uiFlags = filters.flagged.map((f) => FLAG_BFF_TO_UI_MAP[f]);
+      setSelectedFlags(uiFlags);
+    } else {
+      setSelectedFlags([]);
     }
   }, [filters.date_from, filters.date_to, filters.flagged]);
 
+  const handleFlagToggle = (flag: string) => {
+    const newFlags = selectedFlags.includes(flag)
+      ? selectedFlags.filter((f) => f !== flag)
+      : [...selectedFlags, flag];
+
+    setSelectedFlags(newFlags);
+
+    // Convert UI flags to BFF format and update filter
+    const bffFlags: ("high" | "medium" | "low")[] | undefined = newFlags.length > 0
+      ? newFlags.map((f) => FLAG_UI_TO_BFF_MAP[f] as "high" | "medium" | "low")
+      : undefined;
+
+    updateFilter("flagged", bffFlags);
+  };
+
+  const clearFlags = () => {
+    setSelectedFlags([]);
+    updateFilter("flagged", undefined);
+    setFlagPopoverOpen(false);
+  };
+
+  const getFlagLabel = () => {
+    if (selectedFlags.length === 0) return "All Flags";
+    if (selectedFlags.length === 1) {
+      const flag = selectedFlags[0];
+      return flag.charAt(0).toUpperCase() + flag.slice(1);
+    }
+    return `${selectedFlags.length} Flags`;
+  };
+
   return (
     <div className="flex items-center self-stretch gap-4 flex-wrap">
-      {/* Search Input */}
-      <div className="relative flex-1 min-w-[300px]">
-        <Input
-          type="text"
-          placeholder="Search by ID, Agent, Keyword..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="pr-10 h-10"
-        />
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+      {/* Search Input - First */}
+      {/* Note: Displayed per Figma design but not connected to API (no search parameter support) */}
+      <div className="w-[464px] inline-flex justify-start items-center gap-1">
+        <div className="flex-1 h-10 px-3 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-primary/40 flex justify-between items-center">
+          <input
+            type="text"
+            placeholder="Search by ID, Agent, Keyword..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="flex-1 justify-start text-muted-foreground text-sm font-normal font-['Inter'] leading-5 bg-transparent border-0 outline-0 placeholder:text-muted-foreground"
+            disabled={false} // Keep enabled for UI consistency, but search won't work
+            title="Search functionality not yet available - API does not support search parameter"
+          />
+          <div className="size-6 relative overflow-hidden flex items-center justify-center">
+            <Search className="h-4 w-4 text-muted-foreground" />
+          </div>
+        </div>
       </div>
 
-      {/* Today Filter */}
+      {/* Date Filter - Second */}
       <div className="flex-shrink-0">
         <Select
           value={dateFilter}
@@ -173,29 +183,133 @@ export function FiltersBar() {
         </Select>
       </div>
 
-      {/* All Flags Filter */}
+      {/* Flag Filter - Third (Checkbox List per PRD FR3) */}
       <div className="flex-shrink-0">
-        <Select
-          value={flagFilter}
-          onValueChange={(value: string) => {
-            setFlagFilter(value);
-            const bffFlag = convertFlagFilterToBFF(value);
-            updateFilter("flagged", bffFlag);
-          }}
-        >
-          <SelectTrigger className="w-[140px] h-10">
-            <SelectValue placeholder="All Flags" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Flags</SelectItem>
-            <SelectItem value="good">Good</SelectItem>
-            <SelectItem value="warning">Warning</SelectItem>
-            <SelectItem value="critical">Critical</SelectItem>
-          </SelectContent>
-        </Select>
+        <Popover open={flagPopoverOpen} onOpenChange={setFlagPopoverOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              role="combobox"
+              aria-expanded={flagPopoverOpen}
+              className="w-[140px] h-10 justify-between"
+            >
+              <span className="truncate">{getFlagLabel()}</span>
+              <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-[200px] p-3" align="start">
+            <div className="space-y-3">
+              <div className="text-sm font-medium">Filter by Flag</div>
+
+              {/* Good Flag Checkbox */}
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="flag-good"
+                  checked={selectedFlags.includes("good")}
+                  onCheckedChange={() => handleFlagToggle("good")}
+                />
+                <Label
+                  htmlFor="flag-good"
+                  className="flex items-center gap-2 text-sm font-normal cursor-pointer flex-1"
+                >
+                  <div className="w-5 h-5 relative flex-shrink-0">
+                    <svg
+                      className="absolute left-0.5 top-0.5"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        d="M17 0C18.6569 0 20 1.34315 20 3V17C20 18.6569 18.6569 20 17 20H3C1.34315 20 0 18.6569 0 17V3C0 1.34315 1.34315 0 3 0H17ZM3 2C2.44772 2 2 2.44772 2 3V17C2 17.5523 2.44772 18 3 18H17C17.5523 18 18 17.5523 18 17V3C18 2.44772 17.5523 2 17 2H3ZM12.293 7.29297C12.6835 6.90248 13.3165 6.90246 13.707 7.29297C14.0975 7.68348 14.0975 8.31652 13.707 8.70703L9.70703 12.707C9.31652 13.0975 8.6835 13.0975 8.29297 12.707L6.29297 10.707C5.90244 10.3165 5.90244 9.68349 6.29297 9.29297C6.6835 8.90248 7.31652 8.90246 7.70703 9.29297L9 10.5859L12.293 7.29297Z"
+                        fill="#009951"
+                      />
+                    </svg>
+                  </div>
+                  <span>Good</span>
+                </Label>
+              </div>
+
+              {/* Warning Flag Checkbox */}
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="flag-warning"
+                  checked={selectedFlags.includes("warning")}
+                  onCheckedChange={() => handleFlagToggle("warning")}
+                />
+                <Label
+                  htmlFor="flag-warning"
+                  className="flex items-center gap-2 text-sm font-normal cursor-pointer flex-1"
+                >
+                  <div className="w-5 h-5 relative flex-shrink-0">
+                    <svg
+                      className="absolute left-0.5 top-0.5"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        d="M17 0C18.6569 0 20 1.34315 20 3V17C20 18.6569 18.6569 20 17 20H3C1.34315 20 0 18.6569 0 17V3C0 1.34315 1.34315 0 3 0H17ZM3 2C2.44772 2 2 2.44772 2 3V17C2 17.5523 2.44772 18 3 18H17C17.5523 18 18 17.5523 18 17V3C18 2.44772 17.5523 2 17 2H3ZM10.0098 13C10.5621 13 11.0098 13.4477 11.0098 14C11.0098 14.5523 10.5621 15 10.0098 15H10C9.44771 15 9 14.5523 9 14C9 13.4477 9.44771 13 10 13H10.0098ZM10 5C10.5523 5 11 5.44772 11 6V10C11 10.5523 10.5523 11 10 11C9.44771 11 9 10.5523 9 10V6C9 5.44772 9.44771 5 10 5Z"
+                        fill="#FC8600"
+                      />
+                    </svg>
+                  </div>
+                  <span>Warning</span>
+                </Label>
+              </div>
+
+              {/* Critical Flag Checkbox */}
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="flag-critical"
+                  checked={selectedFlags.includes("critical")}
+                  onCheckedChange={() => handleFlagToggle("critical")}
+                />
+                <Label
+                  htmlFor="flag-critical"
+                  className="flex items-center gap-2 text-sm font-normal cursor-pointer flex-1"
+                >
+                  <div className="w-5 h-5 relative flex-shrink-0">
+                    <svg
+                      className="absolute left-0.5 top-0.5"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        d="M17 0C18.6569 0 20 1.34315 20 3V17C20 18.6569 18.6569 20 17 20H3C1.34315 20 0 18.6569 0 17V3C0 1.34315 1.34315 0 3 0H17ZM3 2C2.44772 2 2 2.44772 2 3V17C2 17.5523 2.44772 18 3 18H17C17.5523 18 18 17.5523 18 17V3C18 2.44772 17.5523 2 17 2H3ZM14 9C14.5523 9 15 9.44771 15 10C15 10.5523 14.5523 11 14 11H6C5.44772 11 5 10.5523 5 10C5 9.44771 5.44772 9 6 9H14Z"
+                        fill="#EC221F"
+                      />
+                    </svg>
+                  </div>
+                  <span>Critical</span>
+                </Label>
+              </div>
+
+              {/* Clear Button */}
+              {selectedFlags.length > 0 && (
+                <div className="pt-2 border-t">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full h-8"
+                    onClick={clearFlags}
+                  >
+                    Clear All
+                  </Button>
+                </div>
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
       </div>
 
-      {/* Score Filter */}
+      {/* Score Filter - Fourth */}
       <div className="flex-shrink-0">
         <Select value={scoreFilter} onValueChange={setScoreFilter}>
           <SelectTrigger className="w-[140px] h-10">
@@ -206,87 +320,6 @@ export function FiltersBar() {
             <SelectItem value="high">High (80-100)</SelectItem>
             <SelectItem value="medium">Medium (60-79)</SelectItem>
             <SelectItem value="low">Low (0-59)</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Company Filter */}
-      <div className="flex-shrink-0">
-        <Select
-          value={filters.companyId?.toString() || "all"}
-          onValueChange={(value: string) => {
-            if (value === "all") {
-              updateFilter("companyId", undefined);
-            } else {
-              updateFilter("companyId", Number(value));
-            }
-          }}
-          disabled={loadingMetadata}
-        >
-          <SelectTrigger className="w-[140px] h-10">
-            <SelectValue placeholder="Company" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Companies</SelectItem>
-            {companies.map((company) => (
-              <SelectItem key={company.id} value={company.id.toString()}>
-                {company.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Project Filter */}
-      <div className="flex-shrink-0">
-        <Select
-          value={filters.projectId?.toString() || "all"}
-          onValueChange={(value: string) => {
-            if (value === "all") {
-              updateFilter("projectId", undefined);
-            } else {
-              updateFilter("projectId", Number(value));
-            }
-          }}
-          disabled={loadingMetadata}
-        >
-          <SelectTrigger className="w-[140px] h-10">
-            <SelectValue placeholder="Project" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Projects</SelectItem>
-            {projects.map((project) => (
-              <SelectItem key={project.id} value={project.id.toString()}>
-                {project.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Agent Filter */}
-      <div className="flex-shrink-0">
-        <Select
-          value={filters.agentId || "all"}
-          onValueChange={(value: string) => {
-            if (value === "all") {
-              updateFilter("agentId", undefined);
-            } else {
-              updateFilter("agentId", value);
-            }
-          }}
-          disabled={loadingMetadata}
-        >
-          <SelectTrigger className="w-[140px] h-10">
-            <SelectValue placeholder="Agent" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Agents</SelectItem>
-            {agents.map((agent) => (
-              <SelectItem key={agent.id} value={agent.id}>
-                {agent.firstname} {agent.lastname}
-              </SelectItem>
-            ))}
           </SelectContent>
         </Select>
       </div>

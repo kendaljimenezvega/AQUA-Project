@@ -11,9 +11,16 @@ import {
 interface AudioPlayerProps {
   audioUrl: string | null;
   callId: string;
+  onPlay?: () => void;
+  onPause?: () => void;
 }
 
-export function AudioPlayer({ audioUrl, callId }: AudioPlayerProps) {
+export function AudioPlayer({
+  audioUrl,
+  callId,
+  onPlay,
+  onPause,
+}: AudioPlayerProps) {
   const volumeSliderRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -41,7 +48,10 @@ export function AudioPlayer({ audioUrl, callId }: AudioPlayerProps) {
       }
     };
     const updateDuration = () => setDuration(audio.duration);
-    const handleEnded = () => setIsPlaying(false);
+    const handleEnded = () => {
+      setIsPlaying(false);
+      onPause?.();
+    };
 
     audio.addEventListener("timeupdate", updateTime);
     audio.addEventListener("loadedmetadata", updateDuration);
@@ -95,10 +105,13 @@ export function AudioPlayer({ audioUrl, callId }: AudioPlayerProps) {
 
     if (isPlaying) {
       audio.pause();
+      setIsPlaying(false);
+      onPause?.();
     } else {
       audio.play();
+      setIsPlaying(true);
+      onPlay?.();
     }
-    setIsPlaying(!isPlaying);
   };
 
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {

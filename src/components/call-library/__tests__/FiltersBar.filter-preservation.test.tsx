@@ -33,7 +33,7 @@ describe("FiltersBar - Filter Preservation", () => {
         page_size: 20,
         companyId: 1,
         projectId: 2,
-        flagged: "high",
+        flagged: ["high"],
       },
     });
 
@@ -50,13 +50,13 @@ describe("FiltersBar - Filter Preservation", () => {
     // Update filters in store
     useCallStore.getState().updateFilter("companyId", 5);
     useCallStore.getState().updateFilter("projectId", 10);
-    useCallStore.getState().updateFilter("flagged", "medium");
+    useCallStore.getState().updateFilter("flagged", ["medium"] as ("high" | "medium" | "low")[]);
 
     await waitFor(() => {
       const storeState = useCallStore.getState();
       expect(storeState.filters.companyId).toBe(5);
       expect(storeState.filters.projectId).toBe(10);
-      expect(storeState.filters.flagged).toBe("medium");
+      expect(storeState.filters.flagged).toEqual(["medium"]);
     });
   });
 

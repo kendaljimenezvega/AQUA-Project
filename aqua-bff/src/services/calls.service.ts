@@ -600,7 +600,7 @@ export async function getCallsList(filters: {
   agentId?: string;
   dateFrom?: string;
   dateTo?: string;
-  flagged?: 'high' | 'medium' | 'low';
+  flagged?: ('high' | 'medium' | 'low')[];
   page?: number;
   pageSize?: number;
   sortBy?: 'dateTime' | 'score' | 'flag' | 'company' | 'project' | 'agent';
@@ -650,10 +650,10 @@ export async function getCallsList(filters: {
     const scores = extractScores(call, summary);
     const flags = extractFlags(call, summary);
 
-    // Filter by flagged level if specified
-    if (filters.flagged) {
-      const hasFlag = flags.some((f) => f.severity === filters.flagged);
-      if (!hasFlag) continue;
+    // Filter by flagged level if specified (supports multi-select)
+    if (filters.flagged && filters.flagged.length > 0) {
+      const hasMatchingFlag = flags.some((f) => filters.flagged!.includes(f.severity));
+      if (!hasMatchingFlag) continue;
     }
 
     // Filter by agentId if specified (need to match agent name)
@@ -693,16 +693,52 @@ export async function getCallsList(filters: {
   }
 
   // Also process summaries that don't have corresponding calls
+  // Batch fetch all missing calls in parallel to avoid N+1 query problem
+  const missingCallIds = summaries
+    .filter((summary) => !processedCallIds.has(summary.callId))
+    .map((summary) => summary.callId);
+
+  // Fetch all missing calls in parallel
+  const missingCallsMap = new Map<string, Call>();
+  if (missingCallIds.length > 0) {
+    try {
+      // Fetch all missing calls in parallel using Promise.all
+      const callPromises = missingCallIds.map((callId) =>
+        jsonServerClient.getCalls({ callId }).catch((error) => {
+          logger.warn({ err: error, callId }, 'Failed to fetch call for flag extraction');
+          return []; // Return empty array on error
+        })
+      );
+      
+      const callResultsArray = await Promise.all(callPromises);
+      
+      // Build map of callId -> Call for quick lookup
+      callResultsArray.forEach((callResults) => {
+        if (callResults.length > 0) {
+          const call = callResults[0];
+          missingCallsMap.set(call.callId, call);
+        }
+      });
+    } catch (error) {
+      logger.warn({ err: error }, 'Failed to batch fetch missing calls');
+    }
+  }
+
+  // Process summaries with pre-fetched calls
   for (const summary of summaries) {
     if (processedCallIds.has(summary.callId)) continue;
     processedCallIds.add(summary.callId);
 
-    const flags = extractFlags(null, summary);
+    // Use pre-fetched call from map, or null if not found
+    // This ensures we use Red/Yellow/Green flag values from anomaly.flag when available
+    // Falls back to summary data if call is not available
+    const callForFlags = missingCallsMap.get(summary.callId) || null;
+    const flags = extractFlags(callForFlags, summary);
 
-    // Filter by flagged level if specified
-    if (filters.flagged) {
-      const hasFlag = flags.some((f) => f.severity === filters.flagged);
-      if (!hasFlag) continue;
+    // Filter by flagged level if specified (supports multi-select)
+    if (filters.flagged && filters.flagged.length > 0) {
+      const hasMatchingFlag = flags.some((f) => filters.flagged!.includes(f.severity));
+      if (!hasMatchingFlag) continue;
     }
 
     // Filter by agentId if specified

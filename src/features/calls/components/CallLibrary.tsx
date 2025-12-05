@@ -29,8 +29,11 @@ export function CallLibrary() {
   const canUpload =
     selectedProfile?.id === "qc" || selectedProfile?.id === "supervisor";
 
+  // FR3: Read-only mode indicators
+  const isReadOnly =
+    selectedProfile?.id === "viewer" || selectedProfile?.id === "tenant-admin";
+
   const handleUploadClick = () => {
-    console.log("Upload button clicked, opening modal");
     setIsUploadModalOpen(true);
   };
 
@@ -141,8 +144,16 @@ export function CallLibrary() {
       {/* Header Section */}
       <div className="space-y-4 self-stretch">
         <div className="flex justify-between items-start self-stretch">
-          <div className="text-foreground font-inter text-[30px] font-semibold leading-9 tracking-[-0.225px]">
-            Call Library
+          <div className="flex items-center gap-3">
+            <div className="text-foreground font-inter text-[30px] font-semibold leading-9 tracking-[-0.225px]">
+              Call Library
+            </div>
+            {/* FR3: Read-only indicator for Viewer/Tenant Admin */}
+            {isReadOnly && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground border border-border">
+                Read Only
+              </span>
+            )}
           </div>
           {/* FR2a: Role-based access control - only show upload button for QC and Supervisor */}
           {canUpload && (

@@ -130,7 +130,7 @@ export interface CallFilters {
   callId?: string;
   date_from?: string;
   date_to?: string;
-  flagged?: "high" | "medium" | "low";
+  flagged?: ("high" | "medium" | "low")[];
   page?: number;
   page_size?: number;
   sortBy?: "dateTime" | "score" | "flag" | "company" | "project" | "agent";

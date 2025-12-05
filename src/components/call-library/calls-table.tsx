@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   SentimentIcon,
@@ -19,33 +20,55 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useCallStore } from "@/store/useCallStore";
+import { useProfileStore } from "@/store/profileStore";
 import type { CallRecord } from "@/lib/call-mappers";
-import { ChevronUp, ChevronDown } from "lucide-react";
+import { ChevronUp, ChevronDown, FileText, Pause } from "lucide-react";
+import { AudioPlayer } from "@/components/audio/AudioPlayer";
+import { useState } from "react";
 
 type FlagType = "Good" | "Warning" | "Critical";
 
-/**
- * Format duration from seconds to MM:SS format
- */
-function formatDuration(seconds: number): string {
-  if (!seconds || seconds < 0) return "00:00";
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = Math.floor(seconds % 60);
-  return `${minutes.toString().padStart(2, "0")}:${remainingSeconds
-    .toString()
-    .padStart(2, "0")}`;
-}
 type SentimentType = "Happy" | "Sad" | "Calm" | "Grateful" | "Upset";
 
 export function CallsTable() {
   const navigate = useNavigate();
   const { calls, filters, updateFilter } = useCallStore();
+  const selectedProfile = useProfileStore((state) => state.selectedProfile);
+  const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
+  const [playingRowId, setPlayingRowId] = useState<string | null>(null);
+
+  // FR3: Read-only mode for Viewer/Tenant Admin
+  const isReadOnly =
+    selectedProfile?.id === "viewer" || selectedProfile?.id === "tenant-admin";
 
   // Use calls from store, cast to CallRecord[] for type compatibility
   const callsData = calls as unknown as CallRecord[];
 
   const handleRowClick = (callId: string) => {
+    // FR3: Read-only mode - allow navigation but disable actions
     navigate(ROUTES.CALL_DETAIL(callId));
+  };
+
+  const handlePlayClick = (e: React.MouseEvent, callId: string) => {
+    e.stopPropagation();
+
+    if (expandedRowId === callId) {
+      // Collapse row
+      setExpandedRowId(null);
+      setPlayingRowId(null);
+    } else {
+      // Expand row (accordion: collapse previous)
+      setExpandedRowId(callId);
+      setPlayingRowId(null); // Reset playing state when expanding new row
+    }
+  };
+
+  const handleAudioPlay = (callId: string) => {
+    setPlayingRowId(callId);
+  };
+
+  const handleAudioPause = (_callId?: string) => {
+    setPlayingRowId(null);
   };
 
   const handleSort = (
@@ -117,11 +140,12 @@ export function CallsTable() {
 
   return (
     <TooltipProvider>
-      <div className="flex items-start self-stretch overflow-x-auto">
-        <Table>
+      <div className="flex items-start self-stretch overflow-x-auto -mx-4 sm:mx-0">
+        <div className="min-w-full px-4 sm:px-0">
+          <Table className="w-full">
           <TableHeader>
             <TableRow className="hover:bg-transparent border-b border-border">
-              <TableHead className="min-w-[100px] py-2 px-3">
+              <TableHead className="min-w-[80px] sm:min-w-[100px] py-2 px-2 sm:px-3">
                 <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
                   Call ID
                 </div>
@@ -131,7 +155,7 @@ export function CallsTable() {
                 tabIndex={0}
                 aria-label={getAriaLabel("dateTime")}
                 aria-sort={getAriaSort("dateTime")}
-                className="min-w-[150px] py-2 px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="min-w-[120px] sm:min-w-[150px] py-2 px-2 sm:px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 onClick={() => handleSort("dateTime")}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -141,13 +165,9 @@ export function CallsTable() {
                 }}
               >
                 <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                  Date / Time
+                  <span className="hidden sm:inline">Date / Time</span>
+                  <span className="sm:hidden">Date</span>
                   {getSortIcon("dateTime")}
-                </div>
-              </TableHead>
-              <TableHead className="min-w-[100px] py-2 px-3">
-                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                  Duration
                 </div>
               </TableHead>
               <TableHead
@@ -155,7 +175,7 @@ export function CallsTable() {
                 tabIndex={0}
                 aria-label={getAriaLabel("agent")}
                 aria-sort={getAriaSort("agent")}
-                className="min-w-[200px] py-2 px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="min-w-[120px] sm:min-w-[200px] py-2 px-2 sm:px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 hidden lg:table-cell"
                 onClick={() => handleSort("agent")}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -174,7 +194,7 @@ export function CallsTable() {
                 tabIndex={0}
                 aria-label={getAriaLabel("company")}
                 aria-sort={getAriaSort("company")}
-                className="min-w-[300px] py-2 px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="min-w-[150px] sm:min-w-[300px] py-2 px-2 sm:px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 hidden xl:table-cell"
                 onClick={() => handleSort("company")}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -195,7 +215,7 @@ export function CallsTable() {
                 tabIndex={0}
                 aria-label={getAriaLabel("score")}
                 aria-sort={getAriaSort("score")}
-                className="min-w-[100px] py-2 px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="min-w-[80px] sm:min-w-[100px] py-2 px-2 sm:px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 hidden md:table-cell"
                 onClick={() => handleSort("score")}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -214,7 +234,7 @@ export function CallsTable() {
                 tabIndex={0}
                 aria-label={getAriaLabel("flag")}
                 aria-sort={getAriaSort("flag")}
-                className="min-w-[120px] py-2 px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="min-w-[100px] sm:min-w-[120px] py-2 px-2 sm:px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 onClick={() => handleSort("flag")}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -228,7 +248,7 @@ export function CallsTable() {
                   {getSortIcon("flag")}
                 </div>
               </TableHead>
-              <TableHead className="min-w-[120px] py-2 px-3">
+              <TableHead className="min-w-[100px] sm:min-w-[120px] py-2 px-2 sm:px-3 hidden sm:table-cell">
                 <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
                   Sentiment
                 </div>
@@ -238,7 +258,7 @@ export function CallsTable() {
                 tabIndex={0}
                 aria-label="Sort by final score"
                 aria-sort={getAriaSort("score")}
-                className="min-w-[140px] py-2 px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="min-w-[100px] sm:min-w-[140px] py-2 px-2 sm:px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 onClick={() => handleSort("score")}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -248,11 +268,12 @@ export function CallsTable() {
                 }}
               >
                 <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                  Final Score
+                  <span className="hidden sm:inline">Final Score</span>
+                  <span className="sm:hidden">Score</span>
                   {getSortIcon("score")}
                 </div>
               </TableHead>
-              <TableHead className="min-w-[90px] py-2 px-3">
+              <TableHead className="min-w-[80px] sm:min-w-[90px] py-2 px-2 sm:px-3">
                 <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
                   Actions
                 </div>
@@ -263,69 +284,72 @@ export function CallsTable() {
             {callsData.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={10}
-                  className="py-8 text-center text-muted-foreground"
+                  colSpan={9}
+                  className="py-12 text-center"
                 >
-                  No calls found
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="text-muted-foreground text-base font-medium">
+                      No calls match the selected filters
+                    </div>
+                    <div className="text-muted-foreground text-sm">
+                      Try adjusting your filter criteria
+                    </div>
+                  </div>
                 </TableCell>
               </TableRow>
             ) : (
               callsData.map((call, idx) => (
-                <TableRow
-                  key={call.id}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`View details for call ${call.callId || call.id}`}
-                  data-call-row
-                  className={`hover:bg-transparent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                    idx < callsData.length - 1 ? "border-b border-border" : ""
-                  }`}
-                  onClick={() => handleRowClick(call.callId)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      handleRowClick(call.callId);
-                    }
-                  }}
-                >
-                  <TableCell className="py-2 px-3">
+                <Fragment key={call.id}>
+                  <TableRow
+                    key={call.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`View details for call ${call.callId || call.id}`}
+                    data-call-row
+                    className={`hover:bg-transparent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                      idx < callsData.length - 1 ? "border-b border-border" : ""
+                    }`}
+                    onClick={() => handleRowClick(call.callId)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        handleRowClick(call.callId);
+                      }
+                    }}
+                  >
+                  <TableCell className="py-2 px-2 sm:px-3">
                     <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
                       {call.callId}
                     </div>
                   </TableCell>
-                  <TableCell className="py-2 px-3">
+                  <TableCell className="py-2 px-2 sm:px-3">
                     <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
                       {call.dateTime}
                     </div>
                   </TableCell>
-                  <TableCell className="py-2 px-3">
-                    <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                      {formatDuration(call.duration)}
-                    </div>
-                  </TableCell>
-                  <TableCell className="py-2 px-3">
+                  <TableCell className="py-2 px-2 sm:px-3 hidden lg:table-cell">
                     <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
                       {call.agent}
                     </div>
                   </TableCell>
-                  <TableCell className="py-2 px-3">
+                  <TableCell className="py-2 px-2 sm:px-3 hidden xl:table-cell">
                     <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
                       {call.companyProject}
                     </div>
                   </TableCell>
-                  <TableCell className="py-2 px-3">
+                  <TableCell className="py-2 px-2 sm:px-3 hidden md:table-cell">
                     <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
                       {call.aiScore ?? "-"}
                     </div>
                   </TableCell>
-                  <TableCell className="py-2 px-3">
+                  <TableCell className="py-2 px-2 sm:px-3">
                     <FlagBadge flag={call.flag} />
                   </TableCell>
-                  <TableCell className="py-2 px-3">
+                  <TableCell className="py-2 px-2 sm:px-3 hidden sm:table-cell">
                     <SentimentBadge sentiment={call.sentiment} />
                   </TableCell>
                   <TableCell
-                    className="py-2 px-3"
+                    className="py-2 px-2 sm:px-3"
                     onClick={(e) => {
                       if (!call.isOverridden) {
                         e.stopPropagation();
@@ -336,42 +360,94 @@ export function CallsTable() {
                     <FinalScoreCell call={call} />
                   </TableCell>
                   <TableCell
-                    className="py-2 px-3"
+                    className="py-2 px-2 sm:px-3"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <div className="flex justify-center items-center">
-                      <svg
-                        className="w-6 h-6"
-                        width="24"
-                        height="24"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
+                    <div className="flex justify-center items-center gap-2">
+                      {/* Play/Pause Button */}
+                      <button
+                        type="button"
+                        onClick={(e) => handlePlayClick(e, call.callId)}
+                        disabled={isReadOnly}
+                        className="p-1 hover:bg-muted rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        aria-label={
+                          expandedRowId === call.callId && playingRowId === call.callId
+                            ? "Pause audio"
+                            : "Play audio"
+                        }
                       >
-                        <path
-                          d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className="text-muted-foreground"
-                        />
-                        <path
-                          d="M10 8L16 12L10 16V8Z"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className="text-muted-foreground"
-                        />
-                      </svg>
+                        {expandedRowId === call.callId &&
+                        playingRowId === call.callId ? (
+                          <Pause className="w-6 h-6 text-muted-foreground" />
+                        ) : (
+                          <svg
+                            className="w-6 h-6"
+                            width="24"
+                            height="24"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="text-muted-foreground"
+                            />
+                            <path
+                              d="M10 8L16 12L10 16V8Z"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="text-muted-foreground"
+                            />
+                          </svg>
+                        )}
+                      </button>
+                      {/* Review Transcription Button */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`${ROUTES.CALL_DETAIL(call.callId)}?tab=transcript`);
+                        }}
+                        disabled={isReadOnly}
+                        className="p-1 hover:bg-muted rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        aria-label="Review transcription"
+                      >
+                        <FileText className="w-6 h-6 text-muted-foreground" />
+                      </button>
                     </div>
-                  </TableCell>
-                </TableRow>
+                    </TableCell>
+                  </TableRow>
+                  {/* Expandable Row with Audio Player */}
+                  {expandedRowId === call.callId && (
+                    <TableRow
+                      key={`${call.id}-expanded`}
+                      className="bg-muted/30"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <TableCell colSpan={9} className="py-4 px-2 sm:px-3">
+                        <div className="w-full">
+                          <AudioPlayer
+                            audioUrl={null}
+                            callId={call.callId}
+                            onPlay={() => handleAudioPlay(call.callId)}
+                            onPause={() => handleAudioPause()}
+                          />
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </Fragment>
               ))
             )}
           </TableBody>
         </Table>
+        </div>
       </div>
     </TooltipProvider>
   );

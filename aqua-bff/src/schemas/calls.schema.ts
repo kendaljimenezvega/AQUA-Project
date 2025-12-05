@@ -60,7 +60,19 @@ export const callsListQuerySchema = z.object({
       }
     )
     .optional(),
-  flagged: z.enum(["high", "medium", "low"]).optional(),
+  // Accept both string and array for flagged parameter
+  // Express may send single value as string or multiple values as array
+  flagged: z
+    .union([
+      z.enum(["high", "medium", "low"]),
+      z.array(z.enum(["high", "medium", "low"])),
+    ])
+    .optional()
+    .transform((val) => {
+      // Normalize to array: if string, convert to array; if already array, return as-is
+      if (!val) return undefined;
+      return Array.isArray(val) ? val : [val];
+    }),
   page: z.coerce.number().min(1).default(1).optional(),
   pageSize: z.coerce.number().min(1).max(100).default(20).optional(),
   sortBy: z

@@ -6,6 +6,7 @@ import { useCallStore } from "@/store/useCallStore";
 
 vi.mock("react-router-dom", () => ({
   useParams: () => ({ id: "test-call-id" }),
+  useSearchParams: () => [new URLSearchParams(), vi.fn()],
   Link: ({ children, to }: { children: React.ReactNode; to: string }) => (
     <a href={to}>{children}</a>
   ),
