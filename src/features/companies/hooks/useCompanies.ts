@@ -8,24 +8,24 @@ export function useCompanies() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    const fetchCompanies = async () => {
-      setLoading(true)
-      setError(null)
-      try {
-        const data = await getCompanies()
-        setCompanies(data)
-      } catch (err) {
-        const apiError = handleApiError(err)
-        setError(apiError.message)
-      } finally {
-        setLoading(false)
-      }
+  const fetchCompanies = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const data = await getCompanies()
+      setCompanies(data)
+    } catch (err) {
+      const apiError = handleApiError(err)
+      setError(apiError.message)
+    } finally {
+      setLoading(false)
     }
+  }
 
+  useEffect(() => {
     fetchCompanies()
   }, [])
 
-  return { companies, loading, error }
+  return { companies, loading, error, refetch: fetchCompanies }
 }
 

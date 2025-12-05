@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/select";
 import { createProject } from "@/api/projects";
 import type { ProjectStatus } from "@/types";
+import { showSuccessToast, showErrorToast } from "@/lib/toast";
 
 const projectFormSchema = z.object({
   name: z.string().min(1, "Project name is required"),
@@ -83,10 +84,11 @@ export function CreateProjectModal({
 
       reset();
       onOpenChange(false);
+      showSuccessToast("Project created successfully");
       onSuccess?.();
     } catch (error) {
-      console.error("Failed to create project:", error);
-      // TODO: Show error toast
+      const errorMessage = error instanceof Error ? error.message : "Failed to create project";
+      showErrorToast(errorMessage);
     } finally {
       setLoading(false);
     }

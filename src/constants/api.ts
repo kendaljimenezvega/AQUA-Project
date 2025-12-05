@@ -11,6 +11,11 @@ export const API_ENDPOINTS = {
   ROLES: "/api/v1/roles",
   USERS: "/Users", // TODO: Update to BFF endpoint when available
   AGENTS: "/api/v1/agents",
+  // Admin endpoints for write operations
+  ADMIN_COMPANIES: "/api/v1/admin/companies",
+  ADMIN_PROJECTS: "/api/v1/admin/projects",
+  ADMIN_TEAMS: "/api/v1/admin/teams",
+  ADMIN_AGENTS: "/api/v1/admin/agents",
   PROFILES: "/Profiles", // TODO: Update to BFF endpoint when available
   NOTIFICATIONS: "/Notifications", // TODO: Update to BFF endpoint when available
   CONFIGURATIONS: "/Configurations", // TODO: Update to BFF endpoint when available

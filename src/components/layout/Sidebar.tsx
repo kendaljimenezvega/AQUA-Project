@@ -15,6 +15,7 @@ const navigation = [
   { name: 'Agents', href: ROUTES.AGENTS, icon: Users },
   { name: 'Companies', href: ROUTES.COMPANIES, icon: Building2 },
   { name: 'Projects', href: ROUTES.PROJECTS, icon: FolderKanban },
+  { name: 'Teams', href: ROUTES.TEAMS, icon: Users },
   { name: 'Users', href: ROUTES.USERS, icon: UserCircle },
   { name: 'Roles', href: ROUTES.ROLES, icon: Shield },
 ]

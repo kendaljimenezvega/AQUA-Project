@@ -12,6 +12,10 @@ import type {
   CreateTeamInput,
   CreateProjectInput,
   CreateAgentInput,
+  UpdateCompanyInput,
+  UpdateTeamInput,
+  UpdateProjectInput,
+  UpdateAgentInput,
   AgentFilters,
 } from '../types/admin.types';
 import { logger } from '../utils/logger';
@@ -45,6 +49,12 @@ class AdminService {
     return result;
   }
 
+  async updateCompany(id: string, data: UpdateCompanyInput): Promise<Company> {
+    const result = await jsonServerClient.updateCompany(id, data);
+    clearCache('companies');
+    return result;
+  }
+
   async deleteCompany(id: string): Promise<void> {
     await jsonServerClient.deleteCompany(id);
     clearCache('companies');
@@ -68,6 +78,12 @@ class AdminService {
     return result;
   }
 
+  async updateTeam(id: string, data: UpdateTeamInput): Promise<Team> {
+    const result = await jsonServerClient.updateTeam(id, data);
+    clearCache('teams');
+    return result;
+  }
+
   async deleteTeam(id: string): Promise<void> {
     await jsonServerClient.deleteTeam(id);
     clearCache('teams');
@@ -87,6 +103,12 @@ class AdminService {
       name: data.name,
     };
     const result = await jsonServerClient.createProject(project);
+    clearCache('projects');
+    return result;
+  }
+
+  async updateProject(id: string, data: UpdateProjectInput): Promise<Project> {
+    const result = await jsonServerClient.updateProject(id, data);
     clearCache('projects');
     return result;
   }
@@ -123,6 +145,12 @@ class AdminService {
       project: data.project,
     };
     const result = await jsonServerClient.createAgent(agent);
+    clearCache('agents');
+    return result;
+  }
+
+  async updateAgent(id: string, data: UpdateAgentInput): Promise<Agent> {
+    const result = await jsonServerClient.updateAgent(id, data);
     clearCache('agents');
     return result;
   }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ChevronLeft,
@@ -18,96 +18,92 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import { useAgents } from "@/features/agents/hooks/useAgents";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { EmptyState } from "@/components/common/EmptyState";
 
-interface TeamMember {
-  id: string;
-  name: string;
-  role: string;
-  companies: number;
-  projects: number;
-  timezone: string;
-  timezoneLabel: string;
-  score: number;
-  trend: "up" | "down" | "neutral";
+interface TeamTableProps {
+  searchQuery?: string;
+  selectedCompany?: string;
+  selectedProject?: string;
+  selectedScore?: string;
 }
 
-const teamMembers: TeamMember[] = [
-  {
-    id: "1",
-    name: "David Kim",
-    role: "Agent",
-    companies: 3,
-    projects: 6,
-    timezone: "America/New_York (UTC-5)",
-    timezoneLabel: "Eastern Time",
-    score: 84,
-    trend: "down",
-  },
-  {
-    id: "2",
-    name: "Aisha Mohamed",
-    role: "Agent",
-    companies: 2,
-    projects: 2,
-    timezone: "Europe/London (UTC+0)",
-    timezoneLabel: "Greenwich Mean Time",
-    score: 92,
-    trend: "up",
-  },
-  {
-    id: "3",
-    name: "Priya Sharma",
-    role: "Agent",
-    companies: 6,
-    projects: 9,
-    timezone: "Asia/Tokyo (UTC+9)",
-    timezoneLabel: "Japan Standard Time",
-    score: 100,
-    trend: "neutral",
-  },
-  {
-    id: "4",
-    name: "Michael Johnson",
-    role: "Shift Lead",
-    companies: 5,
-    projects: 8,
-    timezone: "Australia/Sydney (UTC+10)",
-    timezoneLabel: "Australian Eastern Time",
-    score: 73,
-    trend: "down",
-  },
-  {
-    id: "5",
-    name: "Emma Schneider",
-    role: "Team Lead",
-    companies: 4,
-    projects: 5,
-    timezone: "America/Mexico_City (UTC-6)",
-    timezoneLabel: "Central Standard Time (Mexico)",
-    score: 61,
-    trend: "up",
-  },
-  {
-    id: "6",
-    name: "Oleksandr Shevchenko",
-    role: "Agent",
-    companies: 1,
-    projects: 2,
-    timezone: "Europe/Berlin (UTC+1)",
-    timezoneLabel: "Central European Time",
-    score: 93,
-    trend: "neutral",
-  },
-];
-
-export function TeamTable() {
-  const [currentPage, setCurrentPage] = useState(2);
-  const totalPages = 10;
+export function TeamTable({
+  searchQuery = "",
+  selectedCompany = "all",
+  selectedProject = "all",
+  selectedScore = "",
+}: TeamTableProps) {
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
   const navigate = useNavigate();
+  const { agents, loading, error } = useAgents();
+
+  // Filter agents based on search and filters
+  const filteredAgents = useMemo(() => {
+    if (!agents) return [];
+
+    return agents.filter((agent) => {
+      // Search filter
+      const fullName = `${agent.firstname} ${agent.lastname}`.toLowerCase();
+      if (searchQuery && !fullName.includes(searchQuery.toLowerCase())) {
+        return false;
+      }
+
+      // Company filter
+      if (selectedCompany !== "all" && agent.company !== selectedCompany) {
+        return false;
+      }
+
+      // Project filter
+      if (selectedProject !== "all" && !agent.project.includes(selectedProject)) {
+        return false;
+      }
+
+      // Score filter
+      if (selectedScore && agent.score !== undefined) {
+        if (selectedScore === "high" && (agent.score < 90 || agent.score > 100)) {
+          return false;
+        }
+        if (selectedScore === "medium" && (agent.score < 70 || agent.score >= 90)) {
+          return false;
+        }
+        if (selectedScore === "low" && agent.score >= 70) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [agents, searchQuery, selectedCompany, selectedProject, selectedScore]);
+
+  // Pagination
+  const totalPages = Math.ceil(filteredAgents.length / itemsPerPage);
+  const paginatedAgents = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    return filteredAgents.slice(startIndex, startIndex + itemsPerPage);
+  }, [filteredAgents, currentPage, itemsPerPage]);
 
   const handleRowClick = (memberId: string) => {
     navigate(ROUTES.TEAM_MEMBER_DETAIL(memberId));
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <LoadingSpinner size="lg" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <p className="text-destructive">{error}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col items-stretch w-full">
@@ -153,115 +149,144 @@ export function TeamTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {teamMembers.map((member, index) => (
-              <TableRow
-                key={member.id}
-                onClick={() => handleRowClick(member.id)}
-                className={`hover:bg-muted/50 cursor-pointer ${
-                  index < teamMembers.length - 1 ? "border-b border-border" : ""
-                }`}
-              >
-                <TableCell className="py-3 px-3">
-                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap font-medium">
-                    {member.name}
-                  </div>
-                </TableCell>
-                <TableCell className="py-3 px-3">
-                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                    {member.role}
-                  </div>
-                </TableCell>
-                <TableCell className="py-3 px-3">
-                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                    {member.companies} Companies / {member.projects} Projects
-                  </div>
-                </TableCell>
-                <TableCell className="py-3 px-3">
-                  <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 line-clamp-1">
-                    {member.timezone} — {member.timezoneLabel}
-                  </div>
-                </TableCell>
-                <TableCell className="py-3 px-3">
-                  <div className="flex justify-start items-center gap-3">
-                    <ScoreBar score={member.score} />
-                    <div className="text-muted-foreground text-sm font-medium font-inter leading-5 whitespace-nowrap flex-shrink-0">
-                      {member.score === 100 ? "100" : `${member.score}%`}
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell className="py-3 px-3">
-                  <div className="flex justify-center items-center">
-                    <TrendIndicator trend={member.trend} />
-                  </div>
+            {paginatedAgents.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} className="py-8">
+                  <EmptyState title="No agents found" />
                 </TableCell>
               </TableRow>
-            ))}
+            ) : (
+              paginatedAgents.map((agent, index) => {
+                const fullName = `${agent.firstname} ${agent.lastname}`;
+                const projectsCount = agent.project?.length || 0;
+                const companiesCount = agent.company ? 1 : 0;
+                const score = agent.score ?? 0;
+                const trend = agent.trend ?? "neutral";
+                const timezone = agent.timezone || "Not set";
+                const timezoneLabel = agent.timezoneDisplay || "";
+
+                return (
+                  <TableRow
+                    key={agent.id}
+                    onClick={() => handleRowClick(agent.id)}
+                    className={`hover:bg-muted/50 cursor-pointer ${
+                      index < paginatedAgents.length - 1 ? "border-b border-border" : ""
+                    }`}
+                  >
+                    <TableCell className="py-3 px-3">
+                      <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap font-medium">
+                        {fullName}
+                      </div>
+                    </TableCell>
+                    <TableCell className="py-3 px-3">
+                      <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+                        {agent.role}
+                      </div>
+                    </TableCell>
+                    <TableCell className="py-3 px-3">
+                      <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+                        {companiesCount} {companiesCount === 1 ? "Company" : "Companies"} / {projectsCount} {projectsCount === 1 ? "Project" : "Projects"}
+                      </div>
+                    </TableCell>
+                    <TableCell className="py-3 px-3">
+                      <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 line-clamp-1">
+                        {timezoneLabel ? `${timezone} — ${timezoneLabel}` : timezone}
+                      </div>
+                    </TableCell>
+                    <TableCell className="py-3 px-3">
+                      <div className="flex justify-start items-center gap-3">
+                        <ScoreBar score={score} />
+                        <div className="text-muted-foreground text-sm font-medium font-inter leading-5 whitespace-nowrap flex-shrink-0">
+                          {score === 100 ? "100" : `${score}%`}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="py-3 px-3">
+                      <div className="flex justify-center items-center">
+                        <TrendIndicator trend={trend} />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
           </TableBody>
         </Table>
       </div>
 
       {/* Pagination */}
-      <div className="flex justify-center items-center gap-2 py-6 bg-background">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="flex items-center gap-1 h-10 px-4 rounded-md"
-          onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-          disabled={currentPage === 1}
-        >
-          <ChevronLeft className="h-4 w-4" />
-          <span className="text-foreground text-sm font-medium leading-5">
-            Previous
-          </span>
-        </Button>
+      {totalPages > 1 && (
+        <div className="flex justify-center items-center gap-2 py-6 bg-background">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="flex items-center gap-1 h-10 px-4 rounded-md"
+            onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+            disabled={currentPage === 1}
+          >
+            <ChevronLeft className="h-4 w-4" />
+            <span className="text-foreground text-sm font-medium leading-5">
+              Previous
+            </span>
+          </Button>
 
-        <Button
-          variant="ghost"
-          size="sm"
-          className={`w-10 h-10 rounded-md flex justify-center items-center ${
-            currentPage === 1
-              ? "bg-background border border-border"
-              : "hover:bg-accent"
-          }`}
-          onClick={() => setCurrentPage(1)}
-        >
-          <span className="text-foreground text-sm font-medium leading-5">
-            1
-          </span>
-        </Button>
+          {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+            const pageNum = i + 1;
+            return (
+              <Button
+                key={pageNum}
+                variant="ghost"
+                size="sm"
+                className={`w-10 h-10 rounded-md flex justify-center items-center ${
+                  currentPage === pageNum
+                    ? "bg-background border border-border"
+                    : "hover:bg-accent"
+                }`}
+                onClick={() => setCurrentPage(pageNum)}
+              >
+                <span className="text-foreground text-sm font-medium leading-5">
+                  {pageNum}
+                </span>
+              </Button>
+            );
+          })}
 
-        <Button
-          variant="ghost"
-          size="sm"
-          className={`w-10 h-10 rounded-md flex justify-center items-center ${
-            currentPage === 2
-              ? "bg-background border border-border"
-              : "hover:bg-accent"
-          }`}
-          onClick={() => setCurrentPage(2)}
-        >
-          <span className="text-foreground text-sm font-medium leading-5">
-            2
-          </span>
-        </Button>
+          {totalPages > 5 && (
+            <>
+              <div className="size-9 rounded-md flex justify-center items-center">
+                <MoreHorizontal className="size-6" />
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                className={`w-10 h-10 rounded-md flex justify-center items-center ${
+                  currentPage === totalPages
+                    ? "bg-background border border-border"
+                    : "hover:bg-accent"
+                }`}
+                onClick={() => setCurrentPage(totalPages)}
+              >
+                <span className="text-foreground text-sm font-medium leading-5">
+                  {totalPages}
+                </span>
+              </Button>
+            </>
+          )}
 
-        <div className="size-9 rounded-md flex justify-center items-center">
-          <MoreHorizontal className="size-6" />
+          <Button
+            variant="ghost"
+            size="sm"
+            className="flex items-center gap-1 h-10 px-4 rounded-md"
+            onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+            disabled={currentPage >= totalPages}
+          >
+            <span className="text-foreground text-sm font-medium leading-5">
+              Next
+            </span>
+            <ChevronRight className="h-4 w-4" />
+          </Button>
         </div>
-
-        <Button
-          variant="ghost"
-          size="sm"
-          className="flex items-center gap-1 h-10 px-4 rounded-md"
-          onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-          disabled={currentPage >= totalPages}
-        >
-          <span className="text-foreground text-sm font-medium leading-5">
-            Next
-          </span>
-          <ChevronRight className="h-4 w-4" />
-        </Button>
-      </div>
+      )}
     </div>
   );
 }

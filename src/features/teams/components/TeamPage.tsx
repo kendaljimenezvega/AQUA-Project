@@ -11,13 +11,20 @@ import {
 } from "@/components/ui/select";
 import { Plus, Search } from "lucide-react";
 import { CreateAgentModal } from "@/features/agents/components/CreateAgentModal";
+import { useCompanies } from "@/features/companies/hooks/useCompanies";
+import { useProjects } from "@/features/projects/hooks/useProjects";
+import { canManageEntities } from "@/lib/access-control";
+
 
 export function TeamPage() {
+  const { companies } = useCompanies();
+  const { projects } = useProjects();
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCompany, setSelectedCompany] = useState("");
-  const [selectedProject, setSelectedProject] = useState("");
+  const [selectedCompany, setSelectedCompany] = useState("all");
+  const [selectedProject, setSelectedProject] = useState("all");
   const [selectedScore, setSelectedScore] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
+  const canManage = canManageEntities();
 
   return (
     <div className="flex flex-col items-start space-y-6 bg-background min-h-screen">
@@ -27,15 +34,17 @@ export function TeamPage() {
           <h1 className="text-foreground font-inter text-[30px] font-semibold leading-9 tracking-[-0.225px]">
             Team
           </h1>
-          <Button
-            onClick={() => setModalOpen(true)}
-            className="flex justify-center items-center gap-2"
-          >
-            <Plus className="h-4 w-4" />
-            <span className="text-sm font-medium font-['Inter'] leading-6">
-              Add Agent
-            </span>
-          </Button>
+          {canManage && (
+            <Button
+              onClick={() => setModalOpen(true)}
+              className="flex justify-center items-center gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              <span className="text-sm font-medium font-['Inter'] leading-6">
+                Add Agent
+              </span>
+            </Button>
+          )}
         </div>
 
         {/* Search and Filters */}
@@ -62,9 +71,12 @@ export function TeamPage() {
                 <SelectValue placeholder="Select Company..." />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="company1">Company 1</SelectItem>
-                <SelectItem value="company2">Company 2</SelectItem>
-                <SelectItem value="company3">Company 3</SelectItem>
+                <SelectItem value="all">All Companies</SelectItem>
+                {companies.map((company) => (
+                  <SelectItem key={company.id} value={company.id}>
+                    {company.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -78,9 +90,12 @@ export function TeamPage() {
                 <SelectValue placeholder="Select Project..." />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="project1">Project 1</SelectItem>
-                <SelectItem value="project2">Project 2</SelectItem>
-                <SelectItem value="project3">Project 3</SelectItem>
+                <SelectItem value="all">All Projects</SelectItem>
+                {projects.map((project) => (
+                  <SelectItem key={project.id} value={project.id}>
+                    {project.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -105,20 +120,27 @@ export function TeamPage() {
 
       {/* Agent Count */}
       <div className="self-stretch text-primary text-base font-normal font-['Inter'] leading-7">
-        Showing 123 of 456 agents
+        Showing agents
       </div>
 
       {/* Table */}
-      <TeamTable />
+      <TeamTable
+        searchQuery={searchQuery}
+        selectedCompany={selectedCompany}
+        selectedProject={selectedProject}
+        selectedScore={selectedScore}
+      />
 
       {/* Create Agent Modal */}
-      <CreateAgentModal
-        open={modalOpen}
-        onOpenChange={setModalOpen}
-        onSuccess={() => {
-          setModalOpen(false);
-        }}
-      />
+      {canManage && (
+        <CreateAgentModal
+          open={modalOpen}
+          onOpenChange={setModalOpen}
+          onSuccess={() => {
+            setModalOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 }

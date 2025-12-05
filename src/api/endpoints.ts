@@ -37,4 +37,9 @@ export const endpoints = {
   // .NET API endpoints (legacy)
   ingestAudio: () => getEndpoint(API_ENDPOINTS.INGEST_AUDIO),
   audios: () => getEndpoint(API_ENDPOINTS.AUDIOS),
+  // Admin endpoints for write operations
+  adminCompanies: () => getEndpoint(API_ENDPOINTS.ADMIN_COMPANIES),
+  adminProjects: () => getEndpoint(API_ENDPOINTS.ADMIN_PROJECTS),
+  adminTeams: () => getEndpoint(API_ENDPOINTS.ADMIN_TEAMS),
+  adminAgents: () => getEndpoint(API_ENDPOINTS.ADMIN_AGENTS),
 } as const;

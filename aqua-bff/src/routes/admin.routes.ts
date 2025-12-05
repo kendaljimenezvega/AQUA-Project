@@ -13,6 +13,10 @@ import {
   createTeamSchema,
   createProjectSchema,
   createAgentSchema,
+  updateCompanySchema,
+  updateTeamSchema,
+  updateProjectSchema,
+  updateAgentSchema,
 } from '../schemas/admin.schema';
 import { logger } from '../utils/logger';
 
@@ -54,6 +58,30 @@ router.post(
         return;
       }
       logger.error({ err: error }, 'Failed to create company');
+      res.status(500).json({
+        error: 'Internal server error',
+        message: error instanceof Error ? error.message : 'Unknown error',
+      });
+    }
+  }
+);
+
+router.put(
+  '/api/v1/admin/companies/:id',
+  validateRequest({ body: updateCompanySchema }),
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const company = await adminService.updateCompany(req.params.id, req.body);
+      res.json({ data: company, message: 'Company updated successfully' });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({
+          error: { code: 'VALIDATION_ERROR', message: 'Invalid request data' },
+          details: error.errors,
+        });
+        return;
+      }
+      logger.error({ err: error, companyId: req.params.id }, 'Failed to update company');
       res.status(500).json({
         error: 'Internal server error',
         message: error instanceof Error ? error.message : 'Unknown error',
@@ -116,6 +144,30 @@ router.post(
   }
 );
 
+router.put(
+  '/api/v1/admin/teams/:id',
+  validateRequest({ body: updateTeamSchema }),
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const team = await adminService.updateTeam(req.params.id, req.body);
+      res.json({ data: team, message: 'Team updated successfully' });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({
+          error: { code: 'VALIDATION_ERROR', message: 'Invalid request data' },
+          details: error.errors,
+        });
+        return;
+      }
+      logger.error({ err: error, teamId: req.params.id }, 'Failed to update team');
+      res.status(500).json({
+        error: 'Internal server error',
+        message: error instanceof Error ? error.message : 'Unknown error',
+      });
+    }
+  }
+);
+
 router.delete('/api/v1/admin/teams/:id', async (req: Request, res: Response): Promise<void> => {
   try {
     await adminService.deleteTeam(req.params.id);
@@ -162,6 +214,30 @@ router.post(
         return;
       }
       logger.error({ err: error }, 'Failed to create project');
+      res.status(500).json({
+        error: 'Internal server error',
+        message: error instanceof Error ? error.message : 'Unknown error',
+      });
+    }
+  }
+);
+
+router.put(
+  '/api/v1/admin/projects/:id',
+  validateRequest({ body: updateProjectSchema }),
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const project = await adminService.updateProject(req.params.id, req.body);
+      res.json({ data: project, message: 'Project updated successfully' });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({
+          error: { code: 'VALIDATION_ERROR', message: 'Invalid request data' },
+          details: error.errors,
+        });
+        return;
+      }
+      logger.error({ err: error, projectId: req.params.id }, 'Failed to update project');
       res.status(500).json({
         error: 'Internal server error',
         message: error instanceof Error ? error.message : 'Unknown error',
@@ -220,6 +296,30 @@ router.post(
         return;
       }
       logger.error({ err: error }, 'Failed to create agent');
+      res.status(500).json({
+        error: 'Internal server error',
+        message: error instanceof Error ? error.message : 'Unknown error',
+      });
+    }
+  }
+);
+
+router.put(
+  '/api/v1/admin/agents/:id',
+  validateRequest({ body: updateAgentSchema }),
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const agent = await adminService.updateAgent(req.params.id, req.body);
+      res.json({ data: agent, message: 'Agent updated successfully' });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({
+          error: { code: 'VALIDATION_ERROR', message: 'Invalid request data' },
+          details: error.errors,
+        });
+        return;
+      }
+      logger.error({ err: error, agentId: req.params.id }, 'Failed to update agent');
       res.status(500).json({
         error: 'Internal server error',
         message: error instanceof Error ? error.message : 'Unknown error',
