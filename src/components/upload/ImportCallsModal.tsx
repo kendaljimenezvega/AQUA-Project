@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -25,6 +25,7 @@ import {
 import { Hourglass, Trash2, ChevronDown } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { formatISODateForDisplay } from "@/lib/date";
 
 interface ImportCallsModalProps {
   open: boolean;
@@ -55,14 +56,8 @@ export function ImportCallsModal({
   const [fromDateOpen, setFromDateOpen] = useState(false);
   const [toDateOpen, setToDateOpen] = useState(false);
 
-  const formatDateDisplay = (dateString: string) => {
-    if (!dateString) return "mm/dd/yyyy";
-    const date = new Date(dateString);
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    const year = date.getFullYear();
-    return `${month}/${day}/${year}`;
-  };
+  const formatDateDisplay = (dateString: string) =>
+    formatISODateForDisplay(dateString);
 
   const handleImport = () => {
     // Dead code - just for visual behavior
@@ -86,6 +81,11 @@ export function ImportCallsModal({
     // Dead code - just for visual behavior
     console.log("Remove file", id);
   };
+
+  const buildDateTriggerLabel = (prefix: string, dateString: string) =>
+    dateString
+      ? `${prefix}, selected ${formatDateDisplay(dateString)}`
+      : `${prefix}, no date selected`;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -131,6 +131,7 @@ export function ImportCallsModal({
                         setFromDateOpen(true);
                       }}
                       className="h-9 px-3 py-2 pr-8 bg-background rounded-md shadow-sm border border-border text-sm font-normal text-foreground cursor-pointer flex items-center justify-between w-full text-left"
+                      aria-label={buildDateTriggerLabel("Select from date", fromDate)}
                     >
                       <span className={fromDate ? "text-foreground" : "text-muted-foreground"}>
                         {formatDateDisplay(fromDate)}
@@ -195,6 +196,7 @@ export function ImportCallsModal({
                         setToDateOpen(true);
                       }}
                       className="h-9 px-3 py-2 pr-8 bg-background rounded-md shadow-sm border border-border text-sm font-normal text-foreground cursor-pointer flex items-center justify-between w-full text-left"
+                      aria-label={buildDateTriggerLabel("Select to date", toDate)}
                     >
                       <span className={toDate ? "text-foreground" : "text-muted-foreground"}>
                         {formatDateDisplay(toDate)}

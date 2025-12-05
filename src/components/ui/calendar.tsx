@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatLocalDateToISO, parseLocalDate } from "@/lib/date";
 
 interface CalendarProps {
   value?: string; // YYYY-MM-DD format
@@ -9,22 +10,37 @@ interface CalendarProps {
 }
 
 const MONTHS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
 ];
 
 const DAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
 export function Calendar({ value, onChange, onClose }: CalendarProps) {
+  const parsedSelectedDate = value ? parseLocalDate(value) : null;
   const [currentDate, setCurrentDate] = useState(() => {
-    if (value) {
-      const date = new Date(value);
-      return new Date(date.getFullYear(), date.getMonth(), 1);
+    if (parsedSelectedDate) {
+      return new Date(
+        parsedSelectedDate.getFullYear(),
+        parsedSelectedDate.getMonth(),
+        1
+      );
     }
-    return new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    const today = new Date();
+    return new Date(today.getFullYear(), today.getMonth(), 1);
   });
 
-  const selectedDate = value ? new Date(value) : null;
+  const selectedDate = parsedSelectedDate;
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
 
@@ -32,7 +48,11 @@ export function Calendar({ value, onChange, onClose }: CalendarProps) {
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const daysInPrevMonth = new Date(year, month, 0).getDate();
 
-  const handleDateClick = (day: number, isCurrentMonth: boolean, isPrevMonth?: boolean, isNextMonth?: boolean) => {
+  const handleDateClick = (
+    day: number,
+    isPrevMonth?: boolean,
+    isNextMonth?: boolean
+  ) => {
     let date: Date;
     if (isPrevMonth) {
       date = new Date(year, month - 1, day);
@@ -41,7 +61,7 @@ export function Calendar({ value, onChange, onClose }: CalendarProps) {
     } else {
       date = new Date(year, month, day);
     }
-    const dateString = date.toISOString().split("T")[0];
+    const dateString = formatLocalDateToISO(date);
     // Call onChange immediately
     onChange(dateString);
     // Close after a small delay to ensure state updates
@@ -69,7 +89,12 @@ export function Calendar({ value, onChange, onClose }: CalendarProps) {
   };
 
   // Generate calendar days
-  const calendarDays: Array<{ day: number; isCurrentMonth: boolean; isPrevMonth: boolean; isNextMonth: boolean }> = [];
+  const calendarDays: Array<{
+    day: number;
+    isCurrentMonth: boolean;
+    isPrevMonth: boolean;
+    isNextMonth: boolean;
+  }> = [];
 
   // Previous month days
   for (let i = firstDayOfMonth - 1; i >= 0; i--) {
@@ -109,13 +134,18 @@ export function Calendar({ value, onChange, onClose }: CalendarProps) {
     yearOptions.push(y);
   }
 
+  const selectedDateString = selectedDate
+    ? formatLocalDateToISO(selectedDate)
+    : null;
+  const todayString = formatLocalDateToISO(new Date());
+
   return (
     <div
       data-calendar
       className="w-64 p-3 bg-background rounded-lg shadow-[0px_1px_3px_0px_rgba(0,0,0,0.10)] outline outline-1 outline-offset-[-1px] outline-border inline-flex flex-col justify-start items-start gap-4"
       onClick={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
-      style={{ pointerEvents: 'auto' }}
+      style={{ pointerEvents: "auto" }}
     >
       {/* Header with navigation and month/year selectors */}
       <div className="self-stretch inline-flex justify-between items-center px-1">
@@ -128,6 +158,7 @@ export function Calendar({ value, onChange, onClose }: CalendarProps) {
             handlePrevMonth();
           }}
           className="size-8 min-w-8 rounded-md flex justify-center items-center gap-2.5 hover:bg-accent cursor-pointer flex-shrink-0"
+          aria-label="View previous month"
         >
           <div className="size-4 relative overflow-hidden">
             <svg
@@ -166,6 +197,7 @@ export function Calendar({ value, onChange, onClose }: CalendarProps) {
               }}
               onClick={(e) => e.stopPropagation()}
               className="absolute inset-0 opacity-0 cursor-pointer z-10"
+              aria-label="Select month"
             >
               {MONTHS.map((_, index) => (
                 <option key={index} value={index}>
@@ -191,6 +223,7 @@ export function Calendar({ value, onChange, onClose }: CalendarProps) {
               }}
               onClick={(e) => e.stopPropagation()}
               className="absolute inset-0 opacity-0 cursor-pointer z-10"
+              aria-label="Select year"
             >
               {yearOptions.map((y) => (
                 <option key={y} value={y}>
@@ -210,6 +243,7 @@ export function Calendar({ value, onChange, onClose }: CalendarProps) {
             handleNextMonth();
           }}
           className="size-8 min-w-8 rounded-md flex justify-center items-center gap-2.5 hover:bg-accent cursor-pointer flex-shrink-0"
+          aria-label="View next month"
         >
           <div className="size-4 relative overflow-hidden">
             <svg
@@ -254,57 +288,69 @@ export function Calendar({ value, onChange, onClose }: CalendarProps) {
               key={weekIndex}
               className="self-stretch pt-2 inline-flex justify-start items-start"
             >
-              {calendarDays.slice(weekIndex * 7, (weekIndex + 1) * 7).map(
-                ({ day, isCurrentMonth, isPrevMonth, isNextMonth }, dayIndex) => {
-                  let date: Date;
-                  if (isPrevMonth) {
-                    date = new Date(year, month - 1, day);
-                  } else if (isNextMonth) {
-                    date = new Date(year, month + 1, day);
-                  } else {
-                    date = new Date(year, month, day);
-                  }
-                  const dateString = date.toISOString().split("T")[0];
-                  const isSelected =
-                    selectedDate &&
-                    dateString === selectedDate.toISOString().split("T")[0];
-                  const isToday =
-                    dateString === new Date().toISOString().split("T")[0];
+              {calendarDays
+                .slice(weekIndex * 7, (weekIndex + 1) * 7)
+                .map(
+                  (
+                    { day, isCurrentMonth, isPrevMonth, isNextMonth },
+                    dayIndex
+                  ) => {
+                    let date: Date;
+                    if (isPrevMonth) {
+                      date = new Date(year, month - 1, day);
+                    } else if (isNextMonth) {
+                      date = new Date(year, month + 1, day);
+                    } else {
+                      date = new Date(year, month, day);
+                    }
+                    const dateString = formatLocalDateToISO(date);
+                    const isSelected = selectedDateString
+                      ? dateString === selectedDateString
+                      : false;
+                    const isToday = dateString === todayString;
+                    const readableLabel = new Intl.DateTimeFormat("en-US", {
+                      month: "long",
+                      day: "numeric",
+                      year: "numeric",
+                    }).format(date);
 
-                  return (
-                    <button
-                      key={`${weekIndex}-${dayIndex}`}
-                      type="button"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                      }}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        console.log("Button clicked:", day, isCurrentMonth);
-                        handleDateClick(day, isCurrentMonth, isPrevMonth, isNextMonth);
-                      }}
-                      className={cn(
-                        "size-8 rounded-md flex justify-center items-center gap-2.5 hover:bg-accent active:bg-accent transition-colors cursor-pointer relative z-10",
-                        !isCurrentMonth && "opacity-50",
-                        isSelected && "bg-primary",
-                        isSelected && "text-primary-foreground"
-                      )}
-                      style={{ WebkitTapHighlightColor: 'transparent' }}
-                    >
-                      <span
+                    return (
+                      <button
+                        key={`${weekIndex}-${dayIndex}`}
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                        }}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          console.log("Button clicked:", day, isCurrentMonth);
+                          handleDateClick(day, isPrevMonth, isNextMonth);
+                        }}
                         className={cn(
-                          "text-sm font-normal leading-5 pointer-events-none select-none",
+                          "size-8 rounded-md flex justify-center items-center gap-2.5 hover:bg-accent active:bg-accent transition-colors cursor-pointer relative z-10",
+                          !isCurrentMonth && "opacity-50",
+                          isSelected && "bg-primary",
                           isSelected && "text-primary-foreground"
                         )}
+                        style={{ WebkitTapHighlightColor: "transparent" }}
+                        aria-label={readableLabel}
+                        aria-pressed={isSelected}
+                        aria-current={isToday ? "date" : undefined}
                       >
-                        {day}
-                      </span>
-                    </button>
-                  );
-                }
-              )}
+                        <span
+                          className={cn(
+                            "text-sm font-normal leading-5 pointer-events-none select-none",
+                            isSelected && "text-primary-foreground"
+                          )}
+                        >
+                          {day}
+                        </span>
+                      </button>
+                    );
+                  }
+                )}
             </div>
           ))}
         </div>
@@ -312,4 +358,3 @@ export function Calendar({ value, onChange, onClose }: CalendarProps) {
     </div>
   );
 }
-
