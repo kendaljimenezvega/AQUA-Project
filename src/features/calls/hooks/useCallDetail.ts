@@ -11,6 +11,7 @@ export function useCallDetail(id: string) {
   const [call, setCall] = useState<Call | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [requestId, setRequestId] = useState<string | null>(null);
 
   const fetchCall = useCallback(async () => {
     if (!id) {
@@ -24,6 +25,9 @@ export function useCallDetail(id: string) {
 
     try {
       const callData = await getCallById(id);
+      // Extract request ID from API response if available
+      const reqId = (callData as any)._requestId || null;
+      setRequestId(reqId);
       setCall(callData);
       setSelectedCall(callData);
     } catch (err) {
@@ -46,5 +50,5 @@ export function useCallDetail(id: string) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedProfile?.id, id]);
 
-  return { call, loading, error, refetch: fetchCall };
+  return { call, loading, error, requestId, refetch: fetchCall };
 }

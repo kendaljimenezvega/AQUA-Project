@@ -21,6 +21,13 @@ on:
       - main
       - master
       - develop
+  workflow_dispatch:
+    inputs:
+      run_e2e:
+        description: 'Run E2E tests'
+        required: false
+        default: 'true'
+        type: boolean
 
 jobs:
   bff:

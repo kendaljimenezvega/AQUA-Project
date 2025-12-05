@@ -36,6 +36,7 @@ describe("CallDetail ARIA Live Regions", () => {
       call: null,
       loading: true,
       error: null,
+      requestId: null,
       refetch: vi.fn(),
     });
 
@@ -52,6 +53,7 @@ describe("CallDetail ARIA Live Regions", () => {
       call: null,
       loading: false,
       error: "Call not found",
+      requestId: null,
       refetch: vi.fn(),
     });
 

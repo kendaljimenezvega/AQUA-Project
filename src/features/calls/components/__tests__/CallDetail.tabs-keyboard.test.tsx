@@ -99,6 +99,7 @@ describe("CallDetail - Tabs Keyboard Accessibility", () => {
       call: mockCall,
       loading: false,
       error: null,
+      requestId: null,
       refetch: vi.fn(),
     });
     vi.mocked(useProfileStore).mockReturnValue({

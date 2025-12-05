@@ -58,11 +58,62 @@ apiClient.interceptors.request.use(
 );
 
 /**
- * Response interceptor for error handling
+ * Response interceptor for error handling and request ID logging
  */
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // Extract request ID from response headers (case-insensitive)
+    const requestId =
+      response.headers['x-request-id'] ||
+      response.headers['X-Request-Id'] ||
+      null;
+
+    // Log request IDs for calls list, call details, and statistics requests
+    const url = response.config.url || '';
+    const shouldLog =
+      url.includes('/calls') || url.includes('/statistics');
+
+    if (shouldLog && requestId) {
+      console.log(
+        `[API Request] ${response.config.method?.toUpperCase()} ${url}`,
+        {
+          requestId,
+          status: response.status,
+          timestamp: new Date().toISOString(),
+        }
+      );
+    }
+
+    // Attach request ID to response data for hooks to access
+    if (requestId && response.data && typeof response.data === 'object') {
+      (response.data as { _requestId?: string })._requestId = requestId;
+    }
+
+    return response;
+  },
   (error: AxiosError) => {
+    // Extract request ID from error response headers for logging
+    const requestId =
+      error.response?.headers['x-request-id'] ||
+      error.response?.headers['X-Request-Id'] ||
+      'unknown';
+
+    // Log request ID in error cases for debugging
+    const url = error.config?.url || '';
+    const shouldLog =
+      url.includes('/calls') || url.includes('/statistics');
+
+    if (shouldLog) {
+      console.error(
+        `[API Error] ${error.config?.method?.toUpperCase()} ${url}`,
+        {
+          requestId,
+          status: error.response?.status,
+          message: error.message,
+        }
+      );
+    }
+
     // Handle BFF error format: { error: { code, message }, requestId }
     if (
       error.response?.data &&
