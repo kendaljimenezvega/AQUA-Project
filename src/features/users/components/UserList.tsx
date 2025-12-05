@@ -13,7 +13,7 @@ import {
 import { Card, CardContent } from '@/components/ui/card'
 
 export function UserList() {
-  const { users, loading, error } = useUsers()
+  const { users, loading, error, getRoleName } = useUsers()
 
   if (loading) {
     return (
@@ -47,7 +47,7 @@ export function UserList() {
                   <TableHead>ID</TableHead>
                   <TableHead>Name</TableHead>
                   <TableHead>Last Name</TableHead>
-                  <TableHead>Role ID</TableHead>
+                  <TableHead>Role</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -56,7 +56,7 @@ export function UserList() {
                     <TableCell>{user.id}</TableCell>
                     <TableCell className="font-medium">{user.name}</TableCell>
                     <TableCell>{user.lastName}</TableCell>
-                    <TableCell>{user.roleId}</TableCell>
+                    <TableCell>{getRoleName(user.roleId)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

@@ -57,6 +57,11 @@ const UserList = lazy(() =>
     default: m.UserList,
   }))
 );
+const RolesList = lazy(() =>
+  import("./features/roles/components/RolesList").then((m) => ({
+    default: m.RolesList,
+  }))
+);
 const UserSettingsPage = lazy(() =>
   import("./features/settings/components/UserSettingsPage").then((m) => ({
     default: m.UserSettingsPage,
@@ -108,6 +113,9 @@ function App() {
             </Route>
             <Route path="/users" element={<ProtectedCallLibraryLayout />}>
               <Route index element={<UserList />} />
+            </Route>
+            <Route path="/roles" element={<ProtectedCallLibraryLayout />}>
+              <Route index element={<RolesList />} />
             </Route>
             <Route path="/profile" element={<ProtectedCallLibraryLayout />}>
               <Route index element={<UserSettingsPage />} />
