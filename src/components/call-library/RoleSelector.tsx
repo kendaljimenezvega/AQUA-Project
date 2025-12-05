@@ -22,6 +22,9 @@ export function RoleSelector() {
   const [isOpen, setIsOpen] = useState(false);
 
   const handleProfileSelect = (profile: ProfileOption) => {
+    if (profile.disabled) {
+      return;
+    }
     setSelectedProfile(profile);
     setIsOpen(false);
     // Navigate to the new role's default entry point as per PRD FR1
@@ -90,23 +93,33 @@ export function RoleSelector() {
               </div>
               <div className="space-y-1">
                 {PROFILES.filter((p) => p.id !== selectedProfile.id).map(
-                  (profile) => (
-                    <button
-                      key={profile.id}
-                      onClick={() => handleProfileSelect(profile)}
-                      className="w-full flex items-center gap-3 px-3 py-2 rounded-md hover:bg-accent transition-colors text-left"
-                    >
-                      <div
+                  (profile) => {
+                    const isDisabled = profile.disabled === true;
+                    return (
+                      <button
+                        key={profile.id}
+                        onClick={() => !isDisabled && handleProfileSelect(profile)}
+                        disabled={isDisabled}
+                        aria-disabled={isDisabled}
                         className={cn(
-                          "w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-semibold",
-                          colorClasses[profile.color]
+                          "w-full flex items-center gap-3 px-3 py-2 rounded-md transition-colors text-left",
+                          isDisabled
+                            ? "opacity-50 cursor-not-allowed"
+                            : "hover:bg-accent"
                         )}
                       >
-                        {profile.initials}
-                      </div>
-                      <span className="text-sm">{profile.label}</span>
-                    </button>
-                  )
+                        <div
+                          className={cn(
+                            "w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-semibold",
+                            colorClasses[profile.color]
+                          )}
+                        >
+                          {profile.initials}
+                        </div>
+                        <span className="text-sm">{profile.label}</span>
+                      </button>
+                    );
+                  }
                 )}
               </div>
               <div className="mt-2 pt-2 border-t">

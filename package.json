@@ -14,6 +14,7 @@
     "type-check": "tsc --noEmit",
     "audit": "npm audit --audit-level=moderate",
     "check": "npm run type-check && npm run lint && npm run audit",
+    "pretest": "node ./scripts/ensure-bff-deps.cjs",
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage"
