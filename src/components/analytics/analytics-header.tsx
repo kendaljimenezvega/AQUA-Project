@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ChevronDown, Loader2 } from "lucide-react";
+import { ChevronDown, Loader2, X } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import {
   Popover,
@@ -109,13 +109,23 @@ export function AnalyticsHeader({
     setDateOpen(false);
   };
 
+  // Handle date clear
+  const handleDateClear = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onFiltersChange({
+      ...filters,
+      dateFrom: undefined,
+      dateTo: undefined,
+    });
+  };
+
   // Handle company change
   const handleCompanyChange = (companyId: string) => {
     onFiltersChange({
       ...filters,
       companyId: companyId === "__all__" ? undefined : companyId,
-      // Reset project when company changes
-      projectId: companyId === "__all__" ? undefined : (companyId ? filters.projectId : undefined),
+      // Reset project when company changes (project may belong to different company)
+      projectId: undefined,
     });
   };
 
@@ -151,23 +161,35 @@ export function AnalyticsHeader({
           <label className="text-xs text-muted-foreground">Date</label>
           <Popover open={dateOpen} onOpenChange={setDateOpen} modal={false}>
             <PopoverTrigger asChild>
-              <button
-                type="button"
-                onClick={() => setDateOpen(true)}
-                className="h-9 px-3 py-2 pr-8 bg-background rounded-md shadow-sm border border-input text-sm font-normal text-foreground cursor-pointer flex items-center justify-between min-w-[120px] text-left hover:border-ring hover:text-foreground transition-colors"
-                aria-label={buildDateTriggerLabel(filters.dateFrom)}
-              >
-                <span
-                  className={
-                    filters.dateFrom
-                      ? "text-foreground"
-                      : "text-muted-foreground"
-                  }
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setDateOpen(true)}
+                  className="h-9 px-3 py-2 pr-8 bg-background rounded-md shadow-sm border border-input text-sm font-normal text-foreground cursor-pointer flex items-center justify-between min-w-[120px] text-left hover:border-ring hover:text-foreground transition-colors"
+                  aria-label={buildDateTriggerLabel(filters.dateFrom)}
                 >
-                  {formatDateDisplay(filters.dateFrom)}
-                </span>
-                <ChevronDown className="h-4 w-4 text-muted-foreground" />
-              </button>
+                  <span
+                    className={
+                      filters.dateFrom
+                        ? "text-foreground"
+                        : "text-muted-foreground"
+                    }
+                  >
+                    {formatDateDisplay(filters.dateFrom)}
+                  </span>
+                  <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                </button>
+                {filters.dateFrom && (
+                  <button
+                    type="button"
+                    onClick={handleDateClear}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 flex items-center justify-center rounded hover:bg-muted transition-colors"
+                    aria-label="Clear date filter"
+                  >
+                    <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
+                  </button>
+                )}
+              </div>
             </PopoverTrigger>
             <PopoverContent
               className="w-auto p-0 z-[100]"
@@ -200,91 +222,127 @@ export function AnalyticsHeader({
         {/* Company Filter */}
         <div className="space-y-1">
           <label className="text-xs text-muted-foreground">Company</label>
-          <Select
-            value={filters.companyId || "__all__"}
-            onValueChange={handleCompanyChange}
-            disabled={loading.companies}
-          >
-            <SelectTrigger className="min-w-[120px] h-9">
-              <SelectValue placeholder="Select..." />
-            </SelectTrigger>
-            <SelectContent>
-              {loading.companies ? (
-                <div className="flex items-center justify-center py-4">
-                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                </div>
-              ) : (
-                <>
-                  <SelectItem value="__all__">All Companies</SelectItem>
-                  {companies.map((company) => (
-                    <SelectItem key={company.id} value={String(company.id)}>
-                      {company.name}
-                    </SelectItem>
-                  ))}
-                </>
-              )}
-            </SelectContent>
-          </Select>
+          <div className="relative">
+            <Select
+              value={filters.companyId || "__all__"}
+              onValueChange={handleCompanyChange}
+              disabled={loading.companies}
+            >
+              <SelectTrigger className="min-w-[120px] h-9 pr-8">
+                <SelectValue placeholder="Select..." />
+              </SelectTrigger>
+              <SelectContent>
+                {loading.companies ? (
+                  <div className="flex items-center justify-center py-4">
+                    <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                  </div>
+                ) : (
+                  <>
+                    <SelectItem value="__all__">All Companies</SelectItem>
+                    {companies.map((company) => (
+                      <SelectItem key={company.id} value={String(company.id)}>
+                        {company.name}
+                      </SelectItem>
+                    ))}
+                  </>
+                )}
+              </SelectContent>
+            </Select>
+            {filters.companyId && (
+              <button
+                type="button"
+                onClick={() => handleCompanyChange("__all__")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 flex items-center justify-center rounded hover:bg-muted transition-colors z-10"
+                aria-label="Clear company filter"
+              >
+                <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Project Filter */}
         <div className="space-y-1">
           <label className="text-xs text-muted-foreground">Project</label>
-          <Select
-            value={filters.projectId || "__all__"}
-            onValueChange={handleProjectChange}
-            disabled={loading.projects}
-          >
-            <SelectTrigger className="min-w-[120px] h-9">
-              <SelectValue placeholder="Select..." />
-            </SelectTrigger>
-            <SelectContent>
-              {loading.projects ? (
-                <div className="flex items-center justify-center py-4">
-                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                </div>
-              ) : (
-                <>
-                  <SelectItem value="__all__">All Projects</SelectItem>
-                  {projects.map((project) => (
-                    <SelectItem key={project.id} value={String(project.id)}>
-                      {project.name}
-                    </SelectItem>
-                  ))}
-                </>
-              )}
-            </SelectContent>
-          </Select>
+          <div className="relative">
+            <Select
+              value={filters.projectId || "__all__"}
+              onValueChange={handleProjectChange}
+              disabled={loading.projects}
+            >
+              <SelectTrigger className="min-w-[120px] h-9 pr-8">
+                <SelectValue placeholder="Select..." />
+              </SelectTrigger>
+              <SelectContent>
+                {loading.projects ? (
+                  <div className="flex items-center justify-center py-4">
+                    <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                  </div>
+                ) : (
+                  <>
+                    <SelectItem value="__all__">All Projects</SelectItem>
+                    {projects.map((project) => (
+                      <SelectItem key={project.id} value={String(project.id)}>
+                        {project.name}
+                      </SelectItem>
+                    ))}
+                  </>
+                )}
+              </SelectContent>
+            </Select>
+            {filters.projectId && (
+              <button
+                type="button"
+                onClick={() => handleProjectChange("__all__")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 flex items-center justify-center rounded hover:bg-muted transition-colors z-10"
+                aria-label="Clear project filter"
+              >
+                <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Agent Filter */}
         <div className="space-y-1">
           <label className="text-xs text-muted-foreground">Agent</label>
-          <Select
-            value={filters.agentId || "__all__"}
-            onValueChange={handleAgentChange}
-            disabled={loading.agents}
-          >
-            <SelectTrigger className="min-w-[140px] h-9">
-              <SelectValue placeholder="Select..." />
-            </SelectTrigger>
-            <SelectContent>
-              {loading.agents ? (
-                <div className="flex items-center justify-center py-4">
-                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                </div>
-              ) : (
-                <>
-                  <SelectItem value="__all__">All Agents</SelectItem>
-                  {agents.map((agent) => (
-                    <SelectItem key={agent.id} value={agent.id}>
-                      {agent.firstname} {agent.lastname}
-                    </SelectItem>
-                  ))}
-                </>
-              )}
-            </SelectContent>
-          </Select>
+          <div className="relative">
+            <Select
+              value={filters.agentId || "__all__"}
+              onValueChange={handleAgentChange}
+              disabled={loading.agents}
+            >
+              <SelectTrigger className="min-w-[140px] h-9 pr-8">
+                <SelectValue placeholder="Select..." />
+              </SelectTrigger>
+              <SelectContent>
+                {loading.agents ? (
+                  <div className="flex items-center justify-center py-4">
+                    <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                  </div>
+                ) : (
+                  <>
+                    <SelectItem value="__all__">All Agents</SelectItem>
+                    {agents.map((agent) => (
+                      <SelectItem key={agent.id} value={agent.id}>
+                        {agent.firstname} {agent.lastname}
+                      </SelectItem>
+                    ))}
+                  </>
+                )}
+              </SelectContent>
+            </Select>
+            {filters.agentId && (
+              <button
+                type="button"
+                onClick={() => handleAgentChange("__all__")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 flex items-center justify-center rounded hover:bg-muted transition-colors z-10"
+                aria-label="Clear agent filter"
+              >
+                <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

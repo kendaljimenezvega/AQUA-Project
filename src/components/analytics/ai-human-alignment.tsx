@@ -5,10 +5,11 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import type { StatisticsResponse } from "@/types/statistics";
+import type { StatisticsResponse, StatisticsFilters } from "@/types/statistics";
 
 interface AIHumanAlignmentProps {
   statistics?: StatisticsResponse | null;
+  filters?: StatisticsFilters;
 }
 
 const alignmentData = [
@@ -29,6 +30,7 @@ const overridesData = [
 
 export function AIHumanAlignment({
   statistics: _statistics,
+  filters: _filters = {},
 }: AIHumanAlignmentProps = {}) {
   return (
     <div className="bg-background border border-input rounded-lg p-6">

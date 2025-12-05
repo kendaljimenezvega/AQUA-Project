@@ -17,4 +17,5 @@ export const ROUTES = {
   TEAM_MEMBER_DETAIL: (id: string) => `/team-member/${id}`,
   USERS: "/users",
   PROFILE: "/profile",
+  ANALYTICS: "/analytics",
 } as const;
