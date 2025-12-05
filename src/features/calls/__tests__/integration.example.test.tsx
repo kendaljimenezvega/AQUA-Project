@@ -10,7 +10,6 @@
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test/utils/test-utils";
 import { CallLibrary } from "../components/CallLibrary";
 import { apiClient } from "@/api/client";
@@ -74,6 +73,7 @@ describe("Integration Example: Call Library Flow", () => {
       {
         id: "1",
         callId: "call-123",
+        transactionId: "txn-123",
         dateTime: "2024-01-01T10:00:00Z",
         duration: 300,
         agent: { id: "1", name: "John Doe" },

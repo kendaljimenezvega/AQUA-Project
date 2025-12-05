@@ -1,6 +1,7 @@
 import { vi } from "vitest";
 import { apiClient } from "@/api/client";
-import type { CallListItem, CallDetailsResponse } from "@/types";
+import type { CallListItem } from "@/types";
+import type { CallDetailsResponse } from "@/api/calls";
 
 /**
  * Mock successful calls list response
@@ -24,7 +25,7 @@ export function mockCallsListResponse(
       meta?.totalPages || Math.ceil(calls.length / (meta?.pageSize || 20)),
   };
 
-  vi.mocked(apiClient.get).mockResolvedValueOnce({
+  vi.mocked(apiClient.get).mockResolvedValue({
     data: {
       data: calls,
       meta: { ...defaultMeta, ...meta },

@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -24,7 +24,12 @@ import {
 } from "@/components/ui/table";
 import { Hourglass, Trash2, ChevronDown } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { formatISODateForDisplay } from "@/lib/date";
 
 interface ImportCallsModalProps {
   open: boolean;
@@ -55,25 +60,10 @@ export function ImportCallsModal({
   const [fromDateOpen, setFromDateOpen] = useState(false);
   const [toDateOpen, setToDateOpen] = useState(false);
 
-  const formatDateDisplay = (dateString: string) => {
-    if (!dateString) return "mm/dd/yyyy";
-    const date = new Date(dateString);
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    const year = date.getFullYear();
-    return `${month}/${day}/${year}`;
-  };
+  const formatDateDisplay = (dateString: string) =>
+    formatISODateForDisplay(dateString);
 
   const handleImport = () => {
-    // Dead code - just for visual behavior
-    console.log("Import calls", {
-      provider,
-      fromDate,
-      fromTime,
-      toDate,
-      toTime,
-      files,
-    });
     // Close this modal first
     onOpenChange(false);
     // Then close all modals and return to Call Library
@@ -82,10 +72,14 @@ export function ImportCallsModal({
     }
   };
 
-  const handleRemoveFile = (id: string) => {
+  const handleRemoveFile = (_id: string) => {
     // Dead code - just for visual behavior
-    console.log("Remove file", id);
   };
+
+  const buildDateTriggerLabel = (prefix: string, dateString: string) =>
+    dateString
+      ? `${prefix}, selected ${formatDateDisplay(dateString)}`
+      : `${prefix}, no date selected`;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -122,17 +116,28 @@ export function ImportCallsModal({
                 <label className="px-1 text-sm font-medium text-foreground">
                   From
                 </label>
-                <Popover open={fromDateOpen} onOpenChange={setFromDateOpen} modal={false}>
+                <Popover
+                  open={fromDateOpen}
+                  onOpenChange={setFromDateOpen}
+                  modal={false}
+                >
                   <PopoverTrigger asChild>
                     <button
                       type="button"
                       onClick={() => {
-                        console.log("From date button clicked");
                         setFromDateOpen(true);
                       }}
                       className="h-9 px-3 py-2 pr-8 bg-background rounded-md shadow-sm border border-border text-sm font-normal text-foreground cursor-pointer flex items-center justify-between w-full text-left"
+                      aria-label={buildDateTriggerLabel(
+                        "Select from date",
+                        fromDate
+                      )}
                     >
-                      <span className={fromDate ? "text-foreground" : "text-muted-foreground"}>
+                      <span
+                        className={
+                          fromDate ? "text-foreground" : "text-muted-foreground"
+                        }
+                      >
                         {formatDateDisplay(fromDate)}
                       </span>
                       <ChevronDown className="h-4 w-4 text-muted-foreground" />
@@ -146,7 +151,7 @@ export function ImportCallsModal({
                     onInteractOutside={(e) => {
                       const target = e.target as HTMLElement;
                       // Only prevent closing if clicking inside the calendar
-                      const calendarElement = target.closest('[data-calendar]');
+                      const calendarElement = target.closest("[data-calendar]");
                       if (calendarElement) {
                         e.preventDefault();
                       }
@@ -156,7 +161,6 @@ export function ImportCallsModal({
                       <Calendar
                         value={fromDate}
                         onChange={(date) => {
-                          console.log("From date changed to:", date);
                           setFromDate(date);
                           setFromDateOpen(false);
                         }}
@@ -186,17 +190,28 @@ export function ImportCallsModal({
                 <label className="px-1 text-sm font-medium text-foreground">
                   To
                 </label>
-                <Popover open={toDateOpen} onOpenChange={setToDateOpen} modal={false}>
+                <Popover
+                  open={toDateOpen}
+                  onOpenChange={setToDateOpen}
+                  modal={false}
+                >
                   <PopoverTrigger asChild>
                     <button
                       type="button"
                       onClick={() => {
-                        console.log("To date button clicked");
                         setToDateOpen(true);
                       }}
                       className="h-9 px-3 py-2 pr-8 bg-background rounded-md shadow-sm border border-border text-sm font-normal text-foreground cursor-pointer flex items-center justify-between w-full text-left"
+                      aria-label={buildDateTriggerLabel(
+                        "Select to date",
+                        toDate
+                      )}
                     >
-                      <span className={toDate ? "text-foreground" : "text-muted-foreground"}>
+                      <span
+                        className={
+                          toDate ? "text-foreground" : "text-muted-foreground"
+                        }
+                      >
                         {formatDateDisplay(toDate)}
                       </span>
                       <ChevronDown className="h-4 w-4 text-muted-foreground" />
@@ -210,7 +225,7 @@ export function ImportCallsModal({
                     onInteractOutside={(e) => {
                       const target = e.target as HTMLElement;
                       // Only prevent closing if clicking inside the calendar
-                      const calendarElement = target.closest('[data-calendar]');
+                      const calendarElement = target.closest("[data-calendar]");
                       if (calendarElement) {
                         e.preventDefault();
                       }
@@ -220,7 +235,6 @@ export function ImportCallsModal({
                       <Calendar
                         value={toDate}
                         onChange={(date) => {
-                          console.log("To date changed to:", date);
                           setToDate(date);
                           setToDateOpen(false);
                         }}
@@ -294,81 +308,84 @@ export function ImportCallsModal({
                 <TableBody>
                   {files.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={8} className="p-4 text-center text-sm text-muted-foreground">
+                      <TableCell
+                        colSpan={7}
+                        className="p-4 text-center text-sm text-muted-foreground"
+                      >
                         No files to import
                       </TableCell>
                     </TableRow>
                   ) : (
                     files.map((file, index) => (
-                    <TableRow
-                      key={file.id}
-                      className="hover:bg-transparent border-b border-border"
-                    >
-                      <TableCell className="p-3">
-                        <div className="text-sm font-normal text-foreground">
-                          {index + 1}
-                        </div>
-                      </TableCell>
-                      <TableCell className="p-3">
-                        <div className="text-sm font-normal text-foreground">
-                          {file.callDate}
-                        </div>
-                      </TableCell>
-                      <TableCell className="p-3">
-                        <div className="text-sm font-normal text-foreground">
-                          {file.duration}
-                        </div>
-                      </TableCell>
-                      <TableCell className="p-3">
-                        <div className="text-sm font-normal text-foreground">
-                          {file.agent}
-                        </div>
-                      </TableCell>
-                      <TableCell className="p-3">
-                        <div className="text-sm font-normal text-foreground">
-                          {file.project}
-                        </div>
-                      </TableCell>
-                      <TableCell className="px-3 py-2.5">
-                        <div className="flex items-center gap-1.5">
-                          {file.status === "Ready" ? (
-                            <>
-                              <svg
-                                width="18"
-                                height="13"
-                                viewBox="0 0 18 13"
-                                fill="none"
-                                xmlns="http://www.w3.org/2000/svg"
-                              >
-                                <path
-                                  d="M16.2929 0.292893C16.6834 -0.0976311 17.3164 -0.0976311 17.707 0.292893C18.0975 0.683418 18.0975 1.31643 17.707 1.70696L6.70696 12.707C6.31643 13.0975 5.68342 13.0975 5.29289 12.707L0.292893 7.70696C-0.0976311 7.31643 -0.0976311 6.68342 0.292893 6.29289C0.683418 5.90237 1.31643 5.90237 1.70696 6.29289L5.99992 10.5859L16.2929 0.292893Z"
-                                  fill="#009951"
-                                />
-                              </svg>
-                              <div className="text-sm font-normal text-foreground">
-                                Ready
-                              </div>
-                            </>
-                          ) : (
-                            <>
-                              <Hourglass className="h-6 w-6 text-slate-500" />
-                              <div className="text-sm font-normal text-foreground">
-                                Queued
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="px-3 py-2.5">
-                        <button
-                          onClick={() => handleRemoveFile(file.id)}
-                          className="flex items-center justify-center hover:opacity-70"
-                          aria-label={`Remove file ${file.id}`}
-                        >
-                          <Trash2 className="h-6 w-6 text-slate-500" />
-                        </button>
-                      </TableCell>
-                    </TableRow>
+                      <TableRow
+                        key={file.id}
+                        className="hover:bg-transparent border-b border-border"
+                      >
+                        <TableCell className="p-3">
+                          <div className="text-sm font-normal text-foreground">
+                            {index + 1}
+                          </div>
+                        </TableCell>
+                        <TableCell className="p-3">
+                          <div className="text-sm font-normal text-foreground">
+                            {file.callDate}
+                          </div>
+                        </TableCell>
+                        <TableCell className="p-3">
+                          <div className="text-sm font-normal text-foreground">
+                            {file.duration}
+                          </div>
+                        </TableCell>
+                        <TableCell className="p-3">
+                          <div className="text-sm font-normal text-foreground">
+                            {file.agent}
+                          </div>
+                        </TableCell>
+                        <TableCell className="p-3">
+                          <div className="text-sm font-normal text-foreground">
+                            {file.project}
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5">
+                          <div className="flex items-center gap-1.5">
+                            {file.status === "Ready" ? (
+                              <>
+                                <svg
+                                  width="18"
+                                  height="13"
+                                  viewBox="0 0 18 13"
+                                  fill="none"
+                                  xmlns="http://www.w3.org/2000/svg"
+                                >
+                                  <path
+                                    d="M16.2929 0.292893C16.6834 -0.0976311 17.3164 -0.0976311 17.707 0.292893C18.0975 0.683418 18.0975 1.31643 17.707 1.70696L6.70696 12.707C6.31643 13.0975 5.68342 13.0975 5.29289 12.707L0.292893 7.70696C-0.0976311 7.31643 -0.0976311 6.68342 0.292893 6.29289C0.683418 5.90237 1.31643 5.90237 1.70696 6.29289L5.99992 10.5859L16.2929 0.292893Z"
+                                    fill="#009951"
+                                  />
+                                </svg>
+                                <div className="text-sm font-normal text-foreground">
+                                  Ready
+                                </div>
+                              </>
+                            ) : (
+                              <>
+                                <Hourglass className="h-6 w-6 text-slate-500" />
+                                <div className="text-sm font-normal text-foreground">
+                                  Queued
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5">
+                          <button
+                            onClick={() => handleRemoveFile(file.id)}
+                            className="flex items-center justify-center hover:opacity-70"
+                            aria-label={`Remove file ${file.id}`}
+                          >
+                            <Trash2 className="h-6 w-6 text-slate-500" />
+                          </button>
+                        </TableCell>
+                      </TableRow>
                     ))
                   )}
                 </TableBody>
