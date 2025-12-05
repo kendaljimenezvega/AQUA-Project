@@ -6,6 +6,12 @@
     "node": ">=20.0.0",
     "npm": ">=10.0.0"
   },
+  "browserslist": [
+    "> 0.5%",
+    "last 2 versions",
+    "not dead",
+    "not IE 11"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -18,6 +24,9 @@
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:headed": "playwright test --headed",
     "branch:status": "./scripts/branch-track.sh status",
     "branch:update": "./scripts/branch-track.sh update",
     "branch:conflicts": "./scripts/branch-track.sh conflicts",
@@ -80,6 +89,7 @@
     "zustand": "^5.0.8"
   },
   "devDependencies": {
+    "@playwright/test": "^1.57.0",
     "@tailwindcss/postcss": "^4.1.9",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.0",

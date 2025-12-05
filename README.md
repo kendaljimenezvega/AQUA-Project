@@ -21,8 +21,41 @@ A modern React application for analyzing and managing call center interactions, 
 
 ## Prerequisites
 
-- Node.js 18+ and npm
+- Node.js 20+ and npm 10+
 - Docker (for running mock APIs)
+
+## Browser Compatibility
+
+The application is designed for modern browsers that support ES2020 features. The following browsers are supported:
+
+### Supported Browsers
+
+| Browser | Minimum Version | Release Date |
+|---------|----------------|--------------|
+| Chrome | 80+ | February 2020 |
+| Firefox | 74+ | March 2020 |
+| Safari | 13.1+ | March 2020 |
+| Edge | 80+ | February 2020 |
+| Opera | 67+ | March 2020 |
+
+### Required Features
+
+The application requires the following browser features:
+- **localStorage** and **sessionStorage** APIs
+- **fetch** API for network requests
+- **ES2020** JavaScript features (optional chaining, nullish coalescing, BigInt)
+- **HTML5** support
+
+### Unsupported Browsers
+
+- Internet Explorer 11 and earlier
+- Older versions of the browsers listed above
+
+If you're using an unsupported browser, you'll see a compatibility warning when the application loads. Please update to a modern browser for the best experience.
+
+### Testing
+
+Cross-browser testing is performed using Playwright. See [docs/BROWSER_TESTING.md](docs/BROWSER_TESTING.md) for detailed testing procedures and troubleshooting.
 
 ## Setup
 
@@ -100,6 +133,12 @@ VITE_API_PROVIDER=json-server  # or 'dotnet'
 - `npm run type-check` - Run TypeScript type checking
 - `npm run audit` - Run dependency security audit (moderate+ severity)
 - `npm run check` - Run all checks (type-check, lint, audit) - recommended before committing
+- `npm test` - Run unit tests with Vitest
+- `npm run test:ui` - Run tests in UI mode
+- `npm run test:coverage` - Run tests with coverage report
+- `npm run test:e2e` - Run end-to-end tests with Playwright
+- `npm run test:e2e:ui` - Run E2E tests in UI mode
+- `npm run test:e2e:headed` - Run E2E tests in headed mode (visible browser)
 
 ## Features Overview
 
