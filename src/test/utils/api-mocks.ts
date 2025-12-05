@@ -25,7 +25,7 @@ export function mockCallsListResponse(
       meta?.totalPages || Math.ceil(calls.length / (meta?.pageSize || 20)),
   };
 
-  vi.mocked(apiClient.get).mockResolvedValueOnce({
+  vi.mocked(apiClient.get).mockResolvedValue({
     data: {
       data: calls,
       meta: { ...defaultMeta, ...meta },
@@ -38,7 +38,7 @@ export function mockCallsListResponse(
  * @param call - Call details to return
  */
 export function mockCallDetailsResponse(call: CallDetailsResponse) {
-  vi.mocked(apiClient.get).mockResolvedValueOnce({
+  vi.mocked(apiClient.get).mockResolvedValue({
     data: {
       data: call,
     },
@@ -51,7 +51,7 @@ export function mockCallDetailsResponse(call: CallDetailsResponse) {
  * @param message - Error message
  */
 export function mockApiError(status: number, message: string) {
-  vi.mocked(apiClient.get).mockRejectedValueOnce({
+  vi.mocked(apiClient.get).mockRejectedValue({
     response: {
       status,
       data: { error: message },
@@ -64,7 +64,7 @@ export function mockApiError(status: number, message: string) {
  * @param data - Response data
  */
 export function mockPostResponse<T>(data: T) {
-  vi.mocked(apiClient.post).mockResolvedValueOnce({
+  vi.mocked(apiClient.post).mockResolvedValue({
     data: {
       success: true,
       data,
@@ -78,7 +78,7 @@ export function mockPostResponse<T>(data: T) {
  * @param message - Error message
  */
 export function mockPostError(status: number, message: string) {
-  vi.mocked(apiClient.post).mockRejectedValueOnce({
+  vi.mocked(apiClient.post).mockRejectedValue({
     response: {
       status,
       data: { error: message },
