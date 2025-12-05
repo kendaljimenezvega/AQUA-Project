@@ -12,7 +12,11 @@ vi.mock("../../hooks/useStatistics", () => ({
 
 // Mock profile store to allow access (supervisor role)
 vi.mock("@/store/profileStore", () => ({
-  useProfileStore: (selector: (state: any) => any) => {
+  useProfileStore: (selector: (state: {
+    selectedProfile: { id: string; label: string } | null;
+    setSelectedProfile: () => void;
+    clearProfile: () => void;
+  }) => unknown) => {
     const mockState = {
       selectedProfile: { id: "supervisor", label: "Supervisor" },
       setSelectedProfile: vi.fn(),
