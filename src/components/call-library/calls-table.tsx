@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   SentimentIcon,
@@ -20,7 +21,9 @@ import {
 } from "@/components/ui/table";
 import { useCallStore } from "@/store/useCallStore";
 import type { CallRecord } from "@/lib/call-mappers";
-import { ChevronUp, ChevronDown, FileText } from "lucide-react";
+import { ChevronUp, ChevronDown, FileText, Pause } from "lucide-react";
+import { AudioPlayer } from "@/components/audio/AudioPlayer";
+import { useState } from "react";
 
 type FlagType = "Good" | "Warning" | "Critical";
 
@@ -40,12 +43,36 @@ type SentimentType = "Happy" | "Sad" | "Calm" | "Grateful" | "Upset";
 export function CallsTable() {
   const navigate = useNavigate();
   const { calls, filters, updateFilter } = useCallStore();
+  const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
+  const [playingRowId, setPlayingRowId] = useState<string | null>(null);
 
   // Use calls from store, cast to CallRecord[] for type compatibility
   const callsData = calls as unknown as CallRecord[];
 
   const handleRowClick = (callId: string) => {
     navigate(ROUTES.CALL_DETAIL(callId));
+  };
+
+  const handlePlayClick = (e: React.MouseEvent, callId: string) => {
+    e.stopPropagation();
+    
+    if (expandedRowId === callId) {
+      // Collapse row
+      setExpandedRowId(null);
+      setPlayingRowId(null);
+    } else {
+      // Expand row (accordion: collapse previous)
+      setExpandedRowId(callId);
+      setPlayingRowId(null); // Reset playing state when expanding new row
+    }
+  };
+
+  const handleAudioPlay = (callId: string) => {
+    setPlayingRowId(callId);
+  };
+
+  const handleAudioPause = (callId: string) => {
+    setPlayingRowId(null);
   };
 
   const handleSort = (
@@ -271,23 +298,24 @@ export function CallsTable() {
               </TableRow>
             ) : (
               callsData.map((call, idx) => (
-                <TableRow
-                  key={call.id}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`View details for call ${call.callId || call.id}`}
-                  data-call-row
-                  className={`hover:bg-transparent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                    idx < callsData.length - 1 ? "border-b border-border" : ""
-                  }`}
-                  onClick={() => handleRowClick(call.callId)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      handleRowClick(call.callId);
-                    }
-                  }}
-                >
+                <Fragment key={call.id}>
+                  <TableRow
+                    key={call.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`View details for call ${call.callId || call.id}`}
+                    data-call-row
+                    className={`hover:bg-transparent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                      idx < callsData.length - 1 ? "border-b border-border" : ""
+                    }`}
+                    onClick={() => handleRowClick(call.callId)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        handleRowClick(call.callId);
+                      }
+                    }}
+                  >
                   <TableCell className="py-2 px-3">
                     <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
                       {call.callId}
@@ -340,41 +368,47 @@ export function CallsTable() {
                     onClick={(e) => e.stopPropagation()}
                   >
                     <div className="flex justify-center items-center gap-2">
-                      {/* Play Button */}
+                      {/* Play/Pause Button */}
                       <button
                         type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          // Play button functionality will be implemented in Step 5
-                        }}
+                        onClick={(e) => handlePlayClick(e, call.callId)}
                         className="p-1 hover:bg-muted rounded transition-colors"
-                        aria-label="Play audio"
+                        aria-label={
+                          expandedRowId === call.callId && playingRowId === call.callId
+                            ? "Pause audio"
+                            : "Play audio"
+                        }
                       >
-                        <svg
-                          className="w-6 h-6"
-                          width="24"
-                          height="24"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <path
-                            d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            className="text-muted-foreground"
-                          />
-                          <path
-                            d="M10 8L16 12L10 16V8Z"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            className="text-muted-foreground"
-                          />
-                        </svg>
+                        {expandedRowId === call.callId &&
+                        playingRowId === call.callId ? (
+                          <Pause className="w-6 h-6 text-muted-foreground" />
+                        ) : (
+                          <svg
+                            className="w-6 h-6"
+                            width="24"
+                            height="24"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="text-muted-foreground"
+                            />
+                            <path
+                              d="M10 8L16 12L10 16V8Z"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="text-muted-foreground"
+                            />
+                          </svg>
+                        )}
                       </button>
                       {/* Review Transcription Button */}
                       <button
@@ -389,8 +423,28 @@ export function CallsTable() {
                         <FileText className="w-6 h-6 text-muted-foreground" />
                       </button>
                     </div>
-                  </TableCell>
-                </TableRow>
+                    </TableCell>
+                  </TableRow>
+                  {/* Expandable Row with Audio Player */}
+                  {expandedRowId === call.callId && (
+                    <TableRow
+                      key={`${call.id}-expanded`}
+                      className="bg-muted/30"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <TableCell colSpan={10} className="py-4 px-3">
+                        <div className="w-full">
+                          <AudioPlayer
+                            audioUrl={null}
+                            callId={call.callId}
+                            onPlay={() => handleAudioPlay(call.callId)}
+                            onPause={() => handleAudioPause(call.callId)}
+                          />
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </Fragment>
               ))
             )}
           </TableBody>
