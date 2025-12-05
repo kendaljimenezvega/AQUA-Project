@@ -693,20 +693,46 @@ export async function getCallsList(filters: {
   }
 
   // Also process summaries that don't have corresponding calls
+  // Batch fetch all missing calls in parallel to avoid N+1 query problem
+  const missingCallIds = summaries
+    .filter((summary) => !processedCallIds.has(summary.callId))
+    .map((summary) => summary.callId);
+
+  // Fetch all missing calls in parallel
+  const missingCallsMap = new Map<string, Call>();
+  if (missingCallIds.length > 0) {
+    try {
+      // Fetch all missing calls in parallel using Promise.all
+      const callPromises = missingCallIds.map((callId) =>
+        jsonServerClient.getCalls({ callId }).catch((error) => {
+          logger.warn({ err: error, callId }, 'Failed to fetch call for flag extraction');
+          return []; // Return empty array on error
+        })
+      );
+      
+      const callResultsArray = await Promise.all(callPromises);
+      
+      // Build map of callId -> Call for quick lookup
+      callResultsArray.forEach((callResults) => {
+        if (callResults.length > 0) {
+          const call = callResults[0];
+          missingCallsMap.set(call.callId, call);
+        }
+      });
+    } catch (error) {
+      logger.warn({ err: error }, 'Failed to batch fetch missing calls');
+    }
+  }
+
+  // Process summaries with pre-fetched calls
   for (const summary of summaries) {
     if (processedCallIds.has(summary.callId)) continue;
     processedCallIds.add(summary.callId);
 
-    // Fetch the corresponding Call object to get accurate flag data from anomaly.flag
-    // This ensures we use Red/Yellow/Green flag values instead of just the boolean Flagged field
-    let callForFlags: Call | null = null;
-    try {
-      const callResults = await jsonServerClient.getCalls({ callId: summary.callId });
-      callForFlags = callResults.length > 0 ? callResults[0] : null;
-    } catch (error) {
-      logger.warn({ err: error, callId: summary.callId }, 'Failed to fetch call for flag extraction');
-    }
-
+    // Use pre-fetched call from map, or null if not found
+    // This ensures we use Red/Yellow/Green flag values from anomaly.flag when available
+    // Falls back to summary data if call is not available
+    const callForFlags = missingCallsMap.get(summary.callId) || null;
     const flags = extractFlags(callForFlags, summary);
 
     // Filter by flagged level if specified (supports multi-select)
