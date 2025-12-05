@@ -1235,3 +1235,4 @@ Any changes to this contract would break the frontend integration and violate th
 - BFF Source Code: `aqua-bff/src/routes/`
 - Frontend API Client: `src/api/`
 - Frontend Endpoint Constants: `src/constants/api.ts`
+

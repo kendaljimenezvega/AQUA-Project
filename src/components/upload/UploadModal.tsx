@@ -20,7 +20,6 @@ import {
   X,
   Trash2,
   RefreshCw,
-  CheckCircle2,
   Loader2,
   AlertCircle,
   Hourglass,
@@ -118,7 +117,7 @@ export function UploadModal({
   // Cancellation flag to prevent stale callbacks from executing after modal closes
   // Initialize to current open state to handle case where modal opens on mount
   const isModalOpenRef = useRef<boolean>(open);
-  
+
   const updateSelectedFilesState = (
     updater: (prev: SelectedFile[]) => SelectedFile[]
   ) => {
@@ -492,10 +491,8 @@ export function UploadModal({
     agentsList: Agent[],
     projectsList: Project[]
   ): ImportCallsModalFile[] => {
-    // Only include files that are done and have a callId
-    const completedFiles = files.filter((f) => f.status === "done" && f.callId);
-
-    return completedFiles.map((selectedFile) => {
+    // Include all uploaded files, not just completed ones
+    return files.map((selectedFile) => {
       // Find agent by ID
       const agent = agentsList.find((a) => a.id === metadata.agentId);
       const agentName = agent
@@ -984,7 +981,19 @@ export function UploadModal({
                     >
                       <div className="size-6 relative overflow-hidden">
                         {selectedFile.status === "done" && (
-                          <CheckCircle2 className="w-4 h-3 left-[3px] top-[5px] absolute text-emerald-600 dark:text-emerald-500" />
+                          <svg
+                            width="18"
+                            height="13"
+                            viewBox="0 0 18 13"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                            className="absolute left-0 top-1.5"
+                          >
+                            <path
+                              d="M16.2929 0.292893C16.6834 -0.0976311 17.3164 -0.0976311 17.707 0.292893C18.0975 0.683418 18.0975 1.31643 17.707 1.70696L6.70696 12.707C6.31643 13.0975 5.68342 13.0975 5.29289 12.707L0.292893 7.70696C-0.0976311 7.31643 -0.0976311 6.68342 0.292893 6.29289C0.683418 5.90237 1.31643 5.90237 1.70696 6.29289L5.99992 10.5859L16.2929 0.292893Z"
+                              fill="#009951"
+                            />
+                          </svg>
                         )}
                         {selectedFile.status === "processing" && (
                           <Loader2 className="size-5 left-[2px] top-[2px] absolute text-slate-500 animate-spin" />
@@ -1246,7 +1255,7 @@ export function UploadModal({
       <ImportCallsModal
         open={isImportModalOpen}
         onOpenChange={setIsImportModalOpen}
-        files={importFiles.length > 0 ? importFiles : undefined}
+        files={importFiles}
       />
     </Dialog>
   );

@@ -22,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { CheckCircle2, Hourglass, Trash2, ChevronDown } from "lucide-react";
+import { Hourglass, Trash2, ChevronDown } from "lucide-react";
 
 interface ImportCallsModalProps {
   open: boolean;
@@ -38,30 +38,10 @@ interface ImportCallsModalProps {
   }>;
 }
 
-// Dummy data matching the screenshot
-const dummyFiles = [
-  {
-    id: "1",
-    callDate: "2025-09-10 10:14",
-    duration: "05:15",
-    agent: "Oleksandr Shevchenko",
-    project: "Retention",
-    status: "Ready" as const,
-  },
-  {
-    id: "2",
-    callDate: "2025-09-09 12:45",
-    duration: "06:40",
-    agent: "Maria Lopez",
-    project: "Sales",
-    status: "Queued" as const,
-  },
-];
-
 export function ImportCallsModal({
   open,
   onOpenChange,
-  files = dummyFiles,
+  files = [],
 }: ImportCallsModalProps) {
   const [provider, setProvider] = useState<string>("");
   const [fromDate, setFromDate] = useState<string>("");
@@ -142,7 +122,7 @@ export function ImportCallsModal({
                   step="1"
                   value={fromTime}
                   onChange={(e) => setFromTime(e.target.value)}
-                  className="w-24 h-9 px-3 py-1 bg-background rounded-md shadow-sm border border-border text-sm font-normal text-foreground"
+                  className="w-28 h-9 px-3 py-1 bg-background rounded-md shadow-sm border border-border text-sm font-normal text-foreground"
                 />
               </div>
             </div>
@@ -173,7 +153,7 @@ export function ImportCallsModal({
                   step="1"
                   value={toTime}
                   onChange={(e) => setToTime(e.target.value)}
-                  className="w-24 h-9 px-3 py-1 bg-background rounded-md shadow-sm border border-border text-sm font-normal text-foreground"
+                  className="w-28 h-9 px-3 py-1 bg-background rounded-md shadow-sm border border-border text-sm font-normal text-foreground"
                 />
               </div>
             </div>
@@ -218,11 +198,6 @@ export function ImportCallsModal({
                         Status
                       </div>
                     </TableHead>
-                    <TableHead className="w-48 h-12 p-3">
-                      <div className="text-sm font-bold text-muted-foreground">
-                        File ID
-                      </div>
-                    </TableHead>
                     <TableHead className="w-20 h-12 p-3">
                       <div className="text-sm font-bold text-muted-foreground">
                         Actions
@@ -231,7 +206,14 @@ export function ImportCallsModal({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {files.map((file, index) => (
+                  {files.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={8} className="p-4 text-center text-sm text-muted-foreground">
+                        No files to import
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    files.map((file, index) => (
                     <TableRow
                       key={file.id}
                       className="hover:bg-transparent border-b border-border"
@@ -265,7 +247,18 @@ export function ImportCallsModal({
                         <div className="flex items-center gap-1.5">
                           {file.status === "Ready" ? (
                             <>
-                              <CheckCircle2 className="h-6 w-6 text-emerald-600 dark:text-emerald-500" />
+                              <svg
+                                width="18"
+                                height="13"
+                                viewBox="0 0 18 13"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                              >
+                                <path
+                                  d="M16.2929 0.292893C16.6834 -0.0976311 17.3164 -0.0976311 17.707 0.292893C18.0975 0.683418 18.0975 1.31643 17.707 1.70696L6.70696 12.707C6.31643 13.0975 5.68342 13.0975 5.29289 12.707L0.292893 7.70696C-0.0976311 7.31643 -0.0976311 6.68342 0.292893 6.29289C0.683418 5.90237 1.31643 5.90237 1.70696 6.29289L5.99992 10.5859L16.2929 0.292893Z"
+                                  fill="#009951"
+                                />
+                              </svg>
                               <div className="text-sm font-normal text-foreground">
                                 Ready
                               </div>
@@ -280,11 +273,6 @@ export function ImportCallsModal({
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="p-3">
-                        <div className="text-sm font-normal text-foreground">
-                          {file.fileId || "-"}
-                        </div>
-                      </TableCell>
                       <TableCell className="px-3 py-2.5">
                         <button
                           onClick={() => handleRemoveFile(file.id)}
@@ -295,7 +283,8 @@ export function ImportCallsModal({
                         </button>
                       </TableCell>
                     </TableRow>
-                  ))}
+                    ))
+                  )}
                 </TableBody>
               </Table>
             </div>
