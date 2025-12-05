@@ -181,11 +181,6 @@ describe("RoleSelector - FR1 Role Switching", () => {
     ];
 
     for (const { id, route } of roleRoutes) {
-      // Skip if trying to switch to the same role (won't be in dropdown)
-      if (id === currentProfile.id) {
-        continue;
-      }
-
       vi.clearAllMocks();
       const newProfile = PROFILES.find((p) => p.id === id)!;
 

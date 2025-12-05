@@ -14,10 +14,9 @@
     "type-check": "tsc --noEmit",
     "audit": "npm audit --audit-level=moderate",
     "check": "npm run type-check && npm run lint && npm run audit",
-    "test:setup-bff": "node ./scripts/ensure-bff-deps.cjs",
-    "test": "npm run test:setup-bff && vitest",
-    "test:ui": "npm run test:setup-bff && vitest --ui",
-    "test:coverage": "npm run test:setup-bff && vitest --coverage"
+    "test": "vitest",
+    "test:ui": "vitest --ui",
+    "test:coverage": "vitest --coverage"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

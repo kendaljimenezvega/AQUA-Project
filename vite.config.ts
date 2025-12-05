@@ -47,25 +47,6 @@ export default defineConfig({
         'dist/',
       ],
     },
-    environmentMatchGlobs: [
-      ['aqua-bff/**', 'node'],
-    ],
-    server: {
-      deps: {
-        inline: ['pino', 'pino-http', 'supertest'],
-      },
-      fs: {
-        allow: ['..'],
-      },
-    },
-    resolve: {
-      alias: [
-        {
-          find: /^uuid$/,
-          replacement: path.resolve(__dirname, './aqua-bff/node_modules/uuid/dist/index.js'),
-        },
-      ],
-    },
   },
   optimizeDeps: {
     exclude: ['pino', 'pino-http', 'supertest'],
