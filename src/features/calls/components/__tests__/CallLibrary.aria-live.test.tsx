@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { CallLibrary } from "../CallLibrary";
 import { useCalls } from "../../hooks/useCalls";
 import type { CallRecord } from "@/lib/call-mappers";
@@ -29,7 +30,22 @@ vi.mock("@/components/upload/UploadModal", () => ({
   UploadModal: () => null,
 }));
 
+vi.mock("@/lib/drillthrough-helpers", () => ({
+  parseCallsLibraryUrlParams: vi.fn(() => ({})),
+}));
+
+vi.mock("@/store/useCallStore", () => ({
+  useCallStore: vi.fn(() => ({
+    qcChangeTimestamp: null,
+    setFilters: vi.fn(),
+  })),
+}));
+
 const mockUseCalls = vi.mocked(useCalls);
+
+const renderWithRouter = (component: React.ReactElement) => {
+  return render(<MemoryRouter>{component}</MemoryRouter>);
+};
 
 describe("CallLibrary ARIA Live Regions", () => {
   beforeEach(() => {
@@ -45,7 +61,7 @@ describe("CallLibrary ARIA Live Regions", () => {
       refetch: vi.fn(),
     });
 
-    render(<CallLibrary />);
+    renderWithRouter(<CallLibrary />);
 
     const loadingContainer = screen.getByLabelText("Loading calls");
     expect(loadingContainer).toBeInTheDocument();
@@ -62,7 +78,7 @@ describe("CallLibrary ARIA Live Regions", () => {
       refetch: vi.fn(),
     });
 
-    render(<CallLibrary />);
+    renderWithRouter(<CallLibrary />);
 
     const alert = screen.getByRole("alert");
     expect(alert).toBeInTheDocument();
@@ -73,18 +89,19 @@ describe("CallLibrary ARIA Live Regions", () => {
 
   it("should remove aria-busy when not loading", async () => {
     mockUseCalls.mockReturnValue({
-      calls: [{ id: "1", callId: "call-1" } as Partial<CallRecord> as CallRecord],
+      calls: [
+        { id: "1", callId: "call-1" } as Partial<CallRecord> as CallRecord,
+      ],
       loading: false,
       error: null,
       meta: { count: 1, page: 1, pageSize: 10, totalPages: 1 },
       refetch: vi.fn(),
     });
 
-    render(<CallLibrary />);
+    renderWithRouter(<CallLibrary />);
 
     await waitFor(() => {
       expect(screen.queryByLabelText("Loading calls")).not.toBeInTheDocument();
     });
   });
 });
-

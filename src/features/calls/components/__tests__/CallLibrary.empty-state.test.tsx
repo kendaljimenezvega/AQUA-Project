@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { CallLibrary } from "../CallLibrary";
 import { useCalls } from "../../hooks/useCalls";
 import { useCallStore } from "@/store/useCallStore";
@@ -37,6 +38,14 @@ vi.mock("@/api/audio", () => ({
   ingestAudio: vi.fn(),
 }));
 
+vi.mock("@/lib/drillthrough-helpers", () => ({
+  parseCallsLibraryUrlParams: vi.fn(() => ({})),
+}));
+
+const renderWithRouter = (component: React.ReactElement) => {
+  return render(<MemoryRouter>{component}</MemoryRouter>);
+};
+
 describe("CallLibrary - Empty State", () => {
   const mockRefetch = vi.fn();
 
@@ -44,6 +53,7 @@ describe("CallLibrary - Empty State", () => {
     vi.clearAllMocks();
     vi.mocked(useCallStore).mockReturnValue({
       qcChangeTimestamp: null,
+      setFilters: vi.fn(),
     } as never);
   });
 
@@ -56,7 +66,7 @@ describe("CallLibrary - Empty State", () => {
       refetch: mockRefetch,
     });
 
-    render(<CallLibrary />);
+    renderWithRouter(<CallLibrary />);
 
     expect(screen.getByText("No calls found")).toBeInTheDocument();
     // When meta.count is 0, shows filter-specific message
@@ -76,7 +86,7 @@ describe("CallLibrary - Empty State", () => {
       refetch: mockRefetch,
     });
 
-    render(<CallLibrary />);
+    renderWithRouter(<CallLibrary />);
 
     expect(screen.getByText("No calls found")).toBeInTheDocument();
     expect(
@@ -101,7 +111,7 @@ describe("CallLibrary - Empty State", () => {
       refetch: mockRefetch,
     });
 
-    render(<CallLibrary />);
+    renderWithRouter(<CallLibrary />);
 
     expect(screen.queryByText("No calls found")).not.toBeInTheDocument();
     expect(screen.getByTestId("calls-table")).toBeInTheDocument();
@@ -118,7 +128,7 @@ describe("CallLibrary - Empty State", () => {
       refetch: mockRefetch,
     });
 
-    render(<CallLibrary />);
+    renderWithRouter(<CallLibrary />);
 
     // Error should be shown, but not empty state
     expect(screen.getByText("Network error")).toBeInTheDocument();
@@ -135,7 +145,7 @@ describe("CallLibrary - Empty State", () => {
       refetch: mockRefetch,
     });
 
-    render(<CallLibrary />);
+    renderWithRouter(<CallLibrary />);
 
     // Loading spinner should be shown, not empty state
     expect(screen.queryByText("No calls found")).not.toBeInTheDocument();
@@ -152,7 +162,7 @@ describe("CallLibrary - Empty State", () => {
       refetch: mockRefetch,
     });
 
-    render(<CallLibrary />);
+    renderWithRouter(<CallLibrary />);
 
     // Filters and stats should still be visible
     expect(screen.getByTestId("filters-bar")).toBeInTheDocument();
@@ -172,7 +182,7 @@ describe("CallLibrary - Empty State", () => {
       refetch: mockRefetch,
     });
 
-    render(<CallLibrary />);
+    renderWithRouter(<CallLibrary />);
 
     expect(screen.getByText(/showing 1 record/i)).toBeInTheDocument();
     expect(screen.getByTestId("calls-table")).toBeInTheDocument();
@@ -193,7 +203,7 @@ describe("CallLibrary - Empty State", () => {
       refetch: mockRefetch,
     });
 
-    render(<CallLibrary />);
+    renderWithRouter(<CallLibrary />);
 
     expect(screen.getByText(/showing 3 records/i)).toBeInTheDocument();
     expect(screen.getByTestId("calls-table")).toBeInTheDocument();
@@ -208,7 +218,7 @@ describe("CallLibrary - Empty State", () => {
       refetch: mockRefetch,
     });
 
-    render(<CallLibrary />);
+    renderWithRouter(<CallLibrary />);
 
     // Should show empty state with default message (no filter-specific message)
     expect(screen.getByText("No calls found")).toBeInTheDocument();
@@ -217,4 +227,3 @@ describe("CallLibrary - Empty State", () => {
     ).toBeInTheDocument();
   });
 });
-

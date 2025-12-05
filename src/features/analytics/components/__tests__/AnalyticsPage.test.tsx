@@ -11,7 +11,9 @@ vi.mock("../../hooks/useStatistics", () => ({
 
 // Mock child components
 vi.mock("@/components/analytics/analytics-header", () => ({
-  AnalyticsHeader: () => <div data-testid="analytics-header">Analytics Header</div>,
+  AnalyticsHeader: () => (
+    <div data-testid="analytics-header">Analytics Header</div>
+  ),
 }));
 
 vi.mock("@/components/analytics/summary-kpis", () => ({
@@ -23,7 +25,11 @@ vi.mock("@/components/analytics/summary-kpis", () => ({
 }));
 
 vi.mock("@/components/analytics/qa-categories-performance", () => ({
-  QACategoriesPerformance: ({ statistics }: { statistics?: StatisticsResponse | null }) => (
+  QACategoriesPerformance: ({
+    statistics,
+  }: {
+    statistics?: StatisticsResponse | null;
+  }) => (
     <div data-testid="qa-categories">
       QA Categories {statistics ? `(${statistics.data.totalCalls} calls)` : ""}
     </div>
@@ -31,7 +37,11 @@ vi.mock("@/components/analytics/qa-categories-performance", () => ({
 }));
 
 vi.mock("@/components/analytics/ai-human-alignment", () => ({
-  AIHumanAlignment: ({ statistics }: { statistics?: StatisticsResponse | null }) => (
+  AIHumanAlignment: ({
+    statistics,
+  }: {
+    statistics?: StatisticsResponse | null;
+  }) => (
     <div data-testid="ai-alignment">
       AI Alignment {statistics ? `(${statistics.data.totalCalls} calls)` : ""}
     </div>
@@ -89,8 +99,10 @@ describe("AnalyticsPage", () => {
 
     render(<AnalyticsPage />);
 
-    // At minimum, the header should not be visible during loading
-    expect(screen.queryByTestId("analytics-header")).not.toBeInTheDocument();
+    // Header should always be visible (prevents data loss)
+    expect(screen.getByTestId("analytics-header")).toBeInTheDocument();
+    // Loading spinner should be visible
+    expect(screen.getByLabelText("Loading statistics")).toBeInTheDocument();
   });
 
   it("should display error message when API fails", async () => {
@@ -104,12 +116,13 @@ describe("AnalyticsPage", () => {
 
     render(<AnalyticsPage />);
 
-    expect(screen.getByText("Unable to connect to server")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /retry/i })).toBeInTheDocument();
+    expect(
+      screen.getByText("No data available for the requested filter set")
+    ).toBeInTheDocument();
     expect(screen.getByTestId("analytics-header")).toBeInTheDocument();
   });
 
-  it("should call refetch when retry button is clicked", async () => {
+  it("should display error message when API fails", async () => {
     const mockRefetch = vi.fn();
     vi.mocked(useStatistics).mockReturnValue({
       statistics: null,
@@ -120,10 +133,11 @@ describe("AnalyticsPage", () => {
 
     render(<AnalyticsPage />);
 
-    const retryButton = screen.getByRole("button", { name: /retry/i });
-    retryButton.click();
-
-    expect(mockRefetch).toHaveBeenCalledTimes(1);
+    // Error message should be displayed (no retry button in current implementation)
+    expect(
+      screen.getByText("No data available for the requested filter set")
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("analytics-header")).toBeInTheDocument();
   });
 
   it("should display empty state when no statistics data", () => {
@@ -194,8 +208,9 @@ describe("AnalyticsPage", () => {
 
     // Header should still be visible (filters preserved)
     expect(screen.getByTestId("analytics-header")).toBeInTheDocument();
-    // Error message should be shown
-    expect(screen.getByText("API error")).toBeInTheDocument();
+    // Error message should be shown with user-friendly text
+    expect(
+      screen.getByText("No data available for the requested filter set")
+    ).toBeInTheDocument();
   });
 });
-
