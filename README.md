@@ -34,7 +34,10 @@ npm install
 2. Set up environment variables:
 ```bash
 cp .env.example .env
+# Edit .env and fill in your values (see .env.example for required variables)
 ```
+
+**Note:** The `.env` file is gitignored and should never be committed. Always use `.env.example` as a template.
 
 3. Start the JSON Server mock API:
 ```bash
@@ -94,6 +97,9 @@ VITE_API_PROVIDER=json-server  # or 'dotnet'
 - `npm run build` - Build for production
 - `npm run preview` - Preview production build
 - `npm run lint` - Run ESLint
+- `npm run type-check` - Run TypeScript type checking
+- `npm run audit` - Run dependency security audit (moderate+ severity)
+- `npm run check` - Run all checks (type-check, lint, audit) - recommended before committing
 
 ## Features Overview
 

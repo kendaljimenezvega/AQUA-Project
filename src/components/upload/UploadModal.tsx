@@ -118,6 +118,16 @@ export function UploadModal({
   // Cancellation flag to prevent stale callbacks from executing after modal closes
   // Initialize to current open state to handle case where modal opens on mount
   const isModalOpenRef = useRef<boolean>(open);
+  
+  const updateSelectedFilesState = (
+    updater: (prev: SelectedFile[]) => SelectedFile[]
+  ) => {
+    setSelectedFiles((prev) => {
+      const updated = updater(prev);
+      selectedFilesRef.current = updated;
+      return updated;
+    });
+  };
 
   // Metadata state
   const [applyMetadataToAll, setApplyMetadataToAll] = useState(true);
@@ -328,11 +338,14 @@ export function UploadModal({
           if (!isModalOpenRef.current) {
             return;
           }
+          // Calculate updated value synchronously
+          const updated = [...currentFiles, ...newFiles];
+          // Update ref synchronously BEFORE state update to ensure next batch sees correct value
+          selectedFilesRef.current = updated;
           // Update state with functional update to ensure we merge with latest state
           setSelectedFiles((prev) => {
-            const updated = [...prev, ...newFiles];
-            selectedFilesRef.current = updated;
-            return updated;
+            // Use functional updater for safety, but ref is already updated synchronously
+            return [...prev, ...newFiles];
           });
           setUploadError(null);
         })
@@ -377,11 +390,14 @@ export function UploadModal({
           if (!isModalOpenRef.current) {
             return;
           }
+          // Calculate updated value synchronously
+          const updated = [...currentFiles, ...newFiles];
+          // Update ref synchronously BEFORE state update to ensure next batch sees correct value
+          selectedFilesRef.current = updated;
           // Update state with functional update to ensure we merge with latest state
           setSelectedFiles((prev) => {
-            const updated = [...prev, ...newFiles];
-            selectedFilesRef.current = updated;
-            return updated;
+            // Use functional updater for safety, but ref is already updated synchronously
+            return [...prev, ...newFiles];
           });
           setUploadError(null);
         })
@@ -419,11 +435,7 @@ export function UploadModal({
   };
 
   const handleRemoveFile = (id: string) => {
-    setSelectedFiles((prev) => {
-      const updated = prev.filter((f) => f.id !== id);
-      selectedFilesRef.current = updated;
-      return updated;
-    });
+    updateSelectedFilesState((prev) => prev.filter((f) => f.id !== id));
     const newFileMetadata = { ...fileMetadata };
     delete newFileMetadata[id];
     setFileMetadata(newFileMetadata);
@@ -451,7 +463,7 @@ export function UploadModal({
       }
     }
 
-    setSelectedFiles((prev) =>
+    updateSelectedFilesState((prev) =>
       prev.map((f) =>
         f.id === id
           ? {

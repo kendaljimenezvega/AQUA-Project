@@ -7,7 +7,7 @@ import request from "supertest";
 import { createApp } from "../../app";
 import * as callsService from "../../services/calls.service";
 import type { CallDetailsResponse } from "../../types/calls.types";
-import { NotFoundError } from '../../utils/errors';
+import { NotFoundError } from "../../utils/errors";
 
 // Mock the calls service
 vi.mock("../../services/calls.service", () => ({

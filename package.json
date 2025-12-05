@@ -12,6 +12,8 @@
     "preview": "vite preview",
     "lint": "eslint src --ext .ts,.tsx",
     "type-check": "tsc --noEmit",
+    "audit": "npm audit --audit-level=moderate",
+    "check": "npm run type-check && npm run lint && npm run audit",
     "test:setup-bff": "node ./scripts/ensure-bff-deps.cjs",
     "test": "npm run test:setup-bff && vitest",
     "test:ui": "npm run test:setup-bff && vitest --ui",

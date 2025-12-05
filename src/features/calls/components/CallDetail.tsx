@@ -37,6 +37,7 @@ import { useProfileStore } from "@/store/profileStore";
 import { useCallStore } from "@/store/useCallStore";
 import { saveQCFeedback, overrideScore } from "@/api/calls";
 import { handleApiError } from "@/api/client";
+import { redactPII } from "@/lib/pii-redaction";
 import type { Call, SentimentAnalysis } from "@/types/call";
 
 export function CallDetail() {
@@ -50,6 +51,7 @@ export function CallDetail() {
   if (loading) {
     return (
       <div
+        data-testid="call-detail-loading"
         aria-live="polite"
         aria-busy="true"
         aria-label="Loading call details"
@@ -63,7 +65,7 @@ export function CallDetail() {
   if (error || !call) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <Card>
+        <Card data-testid="call-detail-error">
           <CardContent className="pt-6">
             <div
               role="alert"
@@ -176,7 +178,10 @@ function CallDetailContent({
       : "Critical";
 
   return (
-    <div className="flex flex-col items-start space-y-6 bg-background min-h-screen w-full">
+    <div
+      data-testid="call-detail"
+      className="flex flex-col items-start space-y-6 bg-background min-h-screen w-full"
+    >
       {/* Header Section - matching Call Library layout */}
       <div className="space-y-4 self-stretch">
         <div className="flex justify-between items-start self-stretch">
@@ -379,9 +384,14 @@ function CallDetailContent({
             } else if (e.key === "ArrowRight") {
               e.preventDefault();
               setActiveTab("transcript");
-            } else if (e.key === "ArrowLeft" && !isReadOnly) {
+            } else if (e.key === "ArrowLeft") {
               e.preventDefault();
-              setActiveTab("overrides");
+              if (isReadOnly) {
+                // Wrap to last tab (Transcript) in read-only mode
+                setActiveTab("transcript");
+              } else {
+                setActiveTab("overrides");
+              }
             }
           }}
           data-state={activeTab === "summary" ? "selected" : "unselected"}
@@ -410,9 +420,14 @@ function CallDetailContent({
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
               setActiveTab("transcript");
-            } else if (e.key === "ArrowRight" && !isReadOnly) {
+            } else if (e.key === "ArrowRight") {
               e.preventDefault();
-              setActiveTab("overrides");
+              if (isReadOnly) {
+                // Wrap to first tab (Summary) in read-only mode
+                setActiveTab("summary");
+              } else {
+                setActiveTab("overrides");
+              }
             } else if (e.key === "ArrowLeft") {
               e.preventDefault();
               setActiveTab("summary");
@@ -543,7 +558,7 @@ function SummaryTab({
           <div className="text-base text-primary leading-7">
             {hasSummary ? (
               <>
-                <p className="mb-4">{sentimentSummary}</p>
+                <p className="mb-4">{redactPII(sentimentSummary)}</p>
                 <p className="mb-1">Immediate Summarization:</p>
                 <ul className="space-y-0.5">
                   <li>• Topic: {call.audioName || "N/A"}</li>
@@ -1429,7 +1444,7 @@ function TranscriptTab({
               {rawText ? (
                 <div className="p-4 bg-muted rounded-lg">
                   <p className="text-sm whitespace-pre-wrap text-foreground leading-6">
-                    {rawText}
+                    {redactPII(rawText)}
                   </p>
                 </div>
               ) : (
@@ -1507,7 +1522,7 @@ function TranscriptTab({
                         {/* Text Column */}
                         <div className="flex-1 p-3">
                           <div className="text-sm text-foreground leading-5">
-                            {turn.text}
+                            {redactPII(turn.text)}
                           </div>
                         </div>
                         {/* Sentiment Column */}
