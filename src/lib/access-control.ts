@@ -8,11 +8,14 @@ import type { ProfileOption } from '@/features/intro/types'
 
 /**
  * Check if user can manage entities (Companies, Projects, Teams, Agents)
- * Only tenant-admin (Entity Administrator) can manage
+ * Tenant-admin (Entity Administrator) and platform-admin (Super Admin) can manage
  */
 export function canManageEntities(): boolean {
   const selectedProfile = useProfileStore.getState().selectedProfile
-  return selectedProfile?.id === 'tenant-admin'
+  if (!selectedProfile) return false
+
+  const allowedProfiles = new Set(['tenant-admin', 'platform-admin'])
+  return allowedProfiles.has(selectedProfile.id)
 }
 
 /**
