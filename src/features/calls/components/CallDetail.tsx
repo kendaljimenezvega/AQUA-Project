@@ -2090,7 +2090,7 @@ function ScoreOverrideEditor({
 
       // Close dialog only on success
       setShowConfirmDialog(false);
-      
+
       onScoreOverrideSaved(updatedCall);
       // Reset form after successful save
       setSelectedGroup("");
