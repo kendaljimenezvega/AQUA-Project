@@ -451,11 +451,26 @@ export function UploadModal({
     setUploadError(null);
   };
 
-  const handleSaveFileMetadata = (fileId: string, metadata: MetadataValues) => {
-    setFileMetadata((prev) => ({
-      ...prev,
-      [fileId]: metadata,
-    }));
+  const handleSaveFileMetadata = (
+    fileId: string,
+    metadataPatch: Partial<MetadataValues>
+  ) => {
+    setFileMetadata((prev) => {
+      const previousMetadata =
+        prev[fileId] || {
+          agentId: null,
+          companyId: null,
+          projectId: null,
+        };
+
+      return {
+        ...prev,
+        [fileId]: {
+          ...previousMetadata,
+          ...metadataPatch,
+        },
+      };
+    });
   };
 
   const handleRetryFile = async (id: string) => {
@@ -1320,7 +1335,6 @@ export function UploadModal({
                           value={currentMetadata.companyId || ""}
                           onValueChange={(value) =>
                             handleSaveFileMetadata(editingFileId, {
-                              ...currentMetadata,
                               companyId: value,
                             })
                           }
@@ -1347,7 +1361,6 @@ export function UploadModal({
                           value={currentMetadata.projectId || ""}
                           onValueChange={(value) =>
                             handleSaveFileMetadata(editingFileId, {
-                              ...currentMetadata,
                               projectId: value,
                             })
                           }
@@ -1374,7 +1387,6 @@ export function UploadModal({
                           value={currentMetadata.agentId || ""}
                           onValueChange={(value) =>
                             handleSaveFileMetadata(editingFileId, {
-                              ...currentMetadata,
                               agentId: value,
                             })
                           }
