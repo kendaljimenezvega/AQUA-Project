@@ -149,7 +149,6 @@ export function ProjectList() {
             onSuccess={async () => {
               setCreateModalOpen(false)
               await refetch()
-              showSuccessToast('Project created successfully')
             }}
           />
 

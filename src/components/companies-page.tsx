@@ -349,7 +349,6 @@ export function CompaniesPage() {
         onSuccess={async () => {
           setCreateModalOpen(false);
           await refetch();
-          showSuccessToast("Company created successfully");
         }}
       />
 

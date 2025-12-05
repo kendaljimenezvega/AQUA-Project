@@ -31,7 +31,6 @@ export function DeleteConfirmationDialog({
 }: DeleteConfirmationDialogProps) {
   const handleConfirm = async () => {
     await onConfirm();
-    onOpenChange(false);
   };
 
   return (

@@ -148,7 +148,6 @@ export function TeamList() {
             onSuccess={async () => {
               setCreateModalOpen(false)
               await refetch()
-              showSuccessToast('Team created successfully')
             }}
           />
 
