@@ -6,6 +6,26 @@
 import type { StatisticsFilters } from "@/types/statistics";
 import type { CallFilters } from "@/types/call";
 
+function normalizeNumericValue(
+  value: string | number | null | undefined
+): number | undefined {
+  if (value === null || value === undefined) {
+    return undefined;
+  }
+
+  if (typeof value === "number") {
+    return Number.isNaN(value) ? undefined : value;
+  }
+
+  const trimmed = value.trim();
+  if (trimmed === "") {
+    return undefined;
+  }
+
+  const parsed = Number.parseInt(trimmed, 10);
+  return Number.isNaN(parsed) ? undefined : parsed;
+}
+
 /**
  * Convert StatisticsFilters to CallFilters format
  * StatisticsFilters uses camelCase (dateFrom, dateTo, companyId, etc.)
@@ -33,17 +53,14 @@ export function statisticsFiltersToCallFilters(
   }
 
   // Convert ID filters (keep as-is, but ensure number type for companyId/projectId)
-  if (statsFilters.companyId) {
-    callFilters.companyId =
-      typeof statsFilters.companyId === "string"
-        ? parseInt(statsFilters.companyId, 10)
-        : statsFilters.companyId;
+  const companyId = normalizeNumericValue(statsFilters.companyId);
+  if (companyId !== undefined) {
+    callFilters.companyId = companyId;
   }
-  if (statsFilters.projectId) {
-    callFilters.projectId =
-      typeof statsFilters.projectId === "string"
-        ? parseInt(statsFilters.projectId, 10)
-        : statsFilters.projectId;
+
+  const projectId = normalizeNumericValue(statsFilters.projectId);
+  if (projectId !== undefined) {
+    callFilters.projectId = projectId;
   }
   if (statsFilters.agentId) {
     callFilters.agentId = statsFilters.agentId;
@@ -107,14 +124,14 @@ export function parseCallsLibraryUrlParams(
     page_size: 20,
   };
 
-  const companyId = searchParams.get("companyId");
-  if (companyId) {
-    filters.companyId = parseInt(companyId, 10);
+  const companyId = normalizeNumericValue(searchParams.get("companyId"));
+  if (companyId !== undefined) {
+    filters.companyId = companyId;
   }
 
-  const projectId = searchParams.get("projectId");
-  if (projectId) {
-    filters.projectId = parseInt(projectId, 10);
+  const projectId = normalizeNumericValue(searchParams.get("projectId"));
+  if (projectId !== undefined) {
+    filters.projectId = projectId;
   }
 
   const agentId = searchParams.get("agentId");
@@ -137,14 +154,14 @@ export function parseCallsLibraryUrlParams(
     filters.flagged = flagged as "high" | "medium" | "low";
   }
 
-  const page = searchParams.get("page");
-  if (page) {
-    filters.page = parseInt(page, 10);
+  const page = normalizeNumericValue(searchParams.get("page"));
+  if (page !== undefined) {
+    filters.page = page;
   }
 
-  const pageSize = searchParams.get("pageSize");
-  if (pageSize) {
-    filters.page_size = parseInt(pageSize, 10);
+  const pageSize = normalizeNumericValue(searchParams.get("pageSize"));
+  if (pageSize !== undefined) {
+    filters.page_size = pageSize;
   }
 
   const sortBy = searchParams.get("sortBy");
