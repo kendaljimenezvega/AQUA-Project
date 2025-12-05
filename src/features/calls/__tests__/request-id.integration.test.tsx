@@ -6,6 +6,8 @@ import { useParams } from 'react-router-dom';
 import { useCallStore } from '@/store/useCallStore';
 import { useProfileStore } from '@/store/profileStore';
 import { useCallDetail } from '../hooks/useCallDetail';
+import type { Call } from '@/types';
+import type { ReturnType } from 'react';
 
 // Mock dependencies
 vi.mock('@/api/calls', () => ({
@@ -48,10 +50,10 @@ describe('Request ID Integration', () => {
     vi.mocked(useParams).mockReturnValue({ id: 'call-123' });
     vi.mocked(useCallStore).mockReturnValue({
       invalidateCache: vi.fn(),
-    } as any);
+    } as ReturnType<typeof useCallStore>);
     vi.mocked(useProfileStore).mockReturnValue({
       selectedProfile: { id: 'qc', label: 'Quality Control' },
-    } as any);
+    } as ReturnType<typeof useProfileStore>);
   });
 
   it('should extract request ID when fetching call details', async () => {
@@ -60,9 +62,9 @@ describe('Request ID Integration', () => {
       _requestId: 'test-request-id-details',
     };
 
-    vi.mocked(getCallById).mockResolvedValue(mockCallWithRequestId as any);
+    vi.mocked(getCallById).mockResolvedValue(mockCallWithRequestId as Call & { _requestId?: string });
     vi.mocked(useCallDetail).mockReturnValue({
-      call: mockCall as any,
+      call: mockCall as Call,
       loading: false,
       error: null,
       requestId: 'test-request-id-details',
@@ -83,7 +85,7 @@ describe('Request ID Integration', () => {
 
   it('should display request ID in Call Details UI', async () => {
     vi.mocked(useCallDetail).mockReturnValue({
-      call: mockCall as any,
+      call: mockCall as Call,
       loading: false,
       error: null,
       requestId: 'test-request-id-ui',
@@ -104,7 +106,7 @@ describe('Request ID Integration', () => {
 
   it('should handle missing request ID gracefully', async () => {
     vi.mocked(useCallDetail).mockReturnValue({
-      call: mockCall as any,
+      call: mockCall as Call,
       loading: false,
       error: null,
       requestId: null,
@@ -129,7 +131,7 @@ describe('Request ID Integration', () => {
     const testRequestId = 'integration-test-request-id-123';
 
     vi.mocked(useCallDetail).mockReturnValue({
-      call: mockCall as any,
+      call: mockCall as Call,
       loading: false,
       error: null,
       requestId: testRequestId,

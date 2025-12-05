@@ -2,6 +2,18 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { apiClient } from '../client';
 import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 
+// Type for interceptor handler
+interface InterceptorHandler {
+  fulfilled?: (value: AxiosResponse) => AxiosResponse | Promise<AxiosResponse>;
+  rejected?: (error: unknown) => unknown;
+}
+
+// Type for response data with optional request ID
+interface ResponseDataWithRequestId {
+  _requestId?: string;
+  [key: string]: unknown;
+}
+
 // Mock console.log and console.error
 const consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -33,13 +45,13 @@ describe('API Client - Request ID Logging', () => {
       };
 
       // Get the success interceptor and call it directly
-      const interceptors = apiClient.interceptors.response as any;
+      const interceptors = apiClient.interceptors.response as { handlers?: InterceptorHandler[] };
       const handlers = interceptors.handlers || [];
-      const successHandler = handlers.find((h: any) => h.fulfilled)?.fulfilled;
+      const successHandler = handlers.find((h) => h.fulfilled)?.fulfilled;
 
       if (successHandler) {
         const result = successHandler(mockResponse);
-        expect((result.data as any)._requestId).toBe('test-id-123');
+        expect((result.data as ResponseDataWithRequestId)._requestId).toBe('test-id-123');
       } else {
         // Fallback: verify header extraction logic
         const requestId = mockResponse.headers['x-request-id'] || mockResponse.headers['X-Request-Id'] || null;
@@ -61,13 +73,13 @@ describe('API Client - Request ID Logging', () => {
         } as InternalAxiosRequestConfig,
       };
 
-      const interceptors = apiClient.interceptors.response as any;
+      const interceptors = apiClient.interceptors.response as { handlers?: InterceptorHandler[] };
       const handlers = interceptors.handlers || [];
-      const successHandler = handlers.find((h: any) => h.fulfilled)?.fulfilled;
+      const successHandler = handlers.find((h) => h.fulfilled)?.fulfilled;
 
       if (successHandler) {
         const result = successHandler(mockResponse);
-        expect((result.data as any)._requestId).toBe('test-id-456');
+        expect((result.data as ResponseDataWithRequestId)._requestId).toBe('test-id-456');
       } else {
         const requestId = mockResponse.headers['x-request-id'] || mockResponse.headers['X-Request-Id'] || null;
         expect(requestId).toBe('test-id-456');
@@ -86,9 +98,9 @@ describe('API Client - Request ID Logging', () => {
         } as InternalAxiosRequestConfig,
       };
 
-      const interceptors = apiClient.interceptors.response as any;
+      const interceptors = apiClient.interceptors.response as { handlers?: InterceptorHandler[] };
       const handlers = interceptors.handlers || [];
-      const successHandler = handlers.find((h: any) => h.fulfilled)?.fulfilled;
+      const successHandler = handlers.find((h) => h.fulfilled)?.fulfilled;
 
       if (successHandler) {
         const result = successHandler(mockResponse);
@@ -113,14 +125,14 @@ describe('API Client - Request ID Logging', () => {
         } as InternalAxiosRequestConfig,
       };
 
-      const interceptors = apiClient.interceptors.response as any;
+      const interceptors = apiClient.interceptors.response as { handlers?: InterceptorHandler[] };
       const handlers = interceptors.handlers || [];
-      const successHandler = handlers.find((h: any) => h.fulfilled)?.fulfilled;
+      const successHandler = handlers.find((h) => h.fulfilled)?.fulfilled;
 
       if (successHandler) {
         const result = successHandler(mockResponse);
         // Verify request ID is attached to response data
-        expect((result.data as any)._requestId).toBe('test-id-calls');
+        expect((result.data as ResponseDataWithRequestId)._requestId).toBe('test-id-calls');
         // Verify logging logic: URL contains /calls and requestId exists
         const url = mockResponse.config.url || '';
         const shouldLog = url.includes('/calls') || url.includes('/statistics');
@@ -149,13 +161,13 @@ describe('API Client - Request ID Logging', () => {
         } as InternalAxiosRequestConfig,
       };
 
-      const interceptors = apiClient.interceptors.response as any;
+      const interceptors = apiClient.interceptors.response as { handlers?: InterceptorHandler[] };
       const handlers = interceptors.handlers || [];
-      const successHandler = handlers.find((h: any) => h.fulfilled)?.fulfilled;
+      const successHandler = handlers.find((h) => h.fulfilled)?.fulfilled;
 
       if (successHandler) {
         const result = successHandler(mockResponse);
-        expect((result.data as any)._requestId).toBe('test-id-details');
+        expect((result.data as ResponseDataWithRequestId)._requestId).toBe('test-id-details');
         const url = mockResponse.config.url || '';
         const shouldLog = url.includes('/calls') || url.includes('/statistics');
         expect(shouldLog).toBe(true);
@@ -181,13 +193,13 @@ describe('API Client - Request ID Logging', () => {
         } as InternalAxiosRequestConfig,
       };
 
-      const interceptors = apiClient.interceptors.response as any;
+      const interceptors = apiClient.interceptors.response as { handlers?: InterceptorHandler[] };
       const handlers = interceptors.handlers || [];
-      const successHandler = handlers.find((h: any) => h.fulfilled)?.fulfilled;
+      const successHandler = handlers.find((h) => h.fulfilled)?.fulfilled;
 
       if (successHandler) {
         const result = successHandler(mockResponse);
-        expect((result.data as any)._requestId).toBe('test-id-stats');
+        expect((result.data as ResponseDataWithRequestId)._requestId).toBe('test-id-stats');
         const url = mockResponse.config.url || '';
         const shouldLog = url.includes('/calls') || url.includes('/statistics');
         expect(shouldLog).toBe(true);
@@ -213,9 +225,9 @@ describe('API Client - Request ID Logging', () => {
         } as InternalAxiosRequestConfig,
       };
 
-      const interceptors = apiClient.interceptors.response as any;
+      const interceptors = apiClient.interceptors.response as { handlers?: InterceptorHandler[] };
       const handlers = interceptors.handlers || [];
-      const successHandler = handlers.find((h: any) => h.fulfilled)?.fulfilled;
+      const successHandler = handlers.find((h) => h.fulfilled)?.fulfilled;
 
       if (successHandler) {
         consoleLogSpy.mockClear();

@@ -4,6 +4,8 @@ import { CallDetail } from '../CallDetail';
 import { useCallDetail } from '../../hooks/useCallDetail';
 import { useParams } from 'react-router-dom';
 import { useCallStore } from '@/store/useCallStore';
+import type { Call } from '@/types';
+import type { ReturnType } from 'react';
 
 // Mock dependencies
 vi.mock('../../hooks/useCallDetail');
@@ -41,12 +43,12 @@ describe('CallDetail - Request ID Display', () => {
     vi.mocked(useParams).mockReturnValue({ id: 'call-123' });
     vi.mocked(useCallStore).mockReturnValue({
       invalidateCache: vi.fn(),
-    } as any);
+    } as ReturnType<typeof useCallStore>);
   });
 
   it('should display request ID in footer when available', async () => {
     vi.mocked(useCallDetail).mockReturnValue({
-      call: mockCall as any,
+      call: mockCall as Call,
       loading: false,
       error: null,
       requestId: 'test-request-id-123',
@@ -63,7 +65,7 @@ describe('CallDetail - Request ID Display', () => {
 
   it('should not display footer when request ID is missing', () => {
     vi.mocked(useCallDetail).mockReturnValue({
-      call: mockCall as any,
+      call: mockCall as Call,
       loading: false,
       error: null,
       requestId: null,
@@ -78,7 +80,7 @@ describe('CallDetail - Request ID Display', () => {
 
   it('should have accessible request ID display', () => {
     vi.mocked(useCallDetail).mockReturnValue({
-      call: mockCall as any,
+      call: mockCall as Call,
       loading: false,
       error: null,
       requestId: 'test-request-id-456',
@@ -100,7 +102,7 @@ describe('CallDetail - Request ID Display', () => {
     const { rerender } = render(<CallDetail />);
 
     vi.mocked(useCallDetail).mockReturnValue({
-      call: mockCall as any,
+      call: mockCall as Call,
       loading: false,
       error: null,
       requestId: 'test-request-id-initial',
@@ -115,7 +117,7 @@ describe('CallDetail - Request ID Display', () => {
 
     // Simulate refetch with new request ID
     vi.mocked(useCallDetail).mockReturnValue({
-      call: mockCall as any,
+      call: mockCall as Call,
       loading: false,
       error: null,
       requestId: 'test-request-id-updated',

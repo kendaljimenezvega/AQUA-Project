@@ -26,7 +26,7 @@ export function useCallDetail(id: string) {
     try {
       const callData = await getCallById(id);
       // Extract request ID from API response if available
-      const reqId = (callData as any)._requestId || null;
+      const reqId = (callData as Call & { _requestId?: string })._requestId || null;
       setRequestId(reqId);
       setCall(callData);
       setSelectedCall(callData);
