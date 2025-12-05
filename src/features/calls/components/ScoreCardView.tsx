@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { formatScore } from '@/lib/formatters'
+import { redactPII } from '@/lib/pii-redaction'
 import type { ScoreCard } from '@/types'
 
 interface ScoreCardViewProps {
@@ -65,7 +66,7 @@ export function ScoreCardView({ scoreCard }: ScoreCardViewProps) {
                     </div>
                     {question.justification && (
                       <p className="text-xs text-muted-foreground">
-                        {question.justification}
+                        {redactPII(question.justification)}
                       </p>
                     )}
                     {question.evidences.length > 0 && (
@@ -79,7 +80,7 @@ export function ScoreCardView({ scoreCard }: ScoreCardViewProps) {
                             <span className="font-medium">
                               {evidence.speaker} (Turn {evidence.turnIndex}):
                             </span>{' '}
-                            "{evidence.quote}"
+                            "{redactPII(evidence.quote)}"
                           </div>
                         ))}
                       </div>

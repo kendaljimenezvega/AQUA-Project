@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { redactPII } from '@/lib/pii-redaction'
 import type { SentimentAnalysisData } from '@/types'
 
 interface SentimentAnalysisViewProps {
@@ -40,11 +41,11 @@ export function SentimentAnalysisView({
               <div className="space-y-2">
                 {sentiment.evidences.map((evidence, idx) => (
                   <div key={idx} className="p-3 border rounded-lg">
-                    <p className="text-sm mb-2">"{evidence.quote}"</p>
+                    <p className="text-sm mb-2">"{redactPII(evidence.quote)}"</p>
                     <div className="flex items-center gap-2 text-xs">
                       <Badge variant="outline">Score: {evidence.score}</Badge>
                       <span className="text-muted-foreground">
-                        {evidence.justification}
+                        {redactPII(evidence.justification)}
                       </span>
                     </div>
                   </div>
@@ -56,7 +57,7 @@ export function SentimentAnalysisView({
             <div className="pt-4 border-t">
               <h4 className="font-semibold mb-2">Summary</h4>
               <p className="text-sm text-muted-foreground">
-                {sentimentAnalysis.summary}
+                {redactPII(sentimentAnalysis.summary)}
               </p>
             </div>
           )}
