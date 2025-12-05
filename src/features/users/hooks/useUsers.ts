@@ -1,20 +1,27 @@
 import { useState, useEffect } from 'react'
 import { getUsers } from '@/api/users'
+import { getRoles } from '@/api/roles'
 import { handleApiError } from '@/api/client'
-import type { User } from '@/types'
+import type { User, Role } from '@/types'
 
 export function useUsers() {
   const [users, setUsers] = useState<User[]>([])
+  const [roles, setRoles] = useState<Role[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    const fetchUsers = async () => {
+    const fetchUsersAndRoles = async () => {
       setLoading(true)
       setError(null)
       try {
-        const data = await getUsers()
-        setUsers(data)
+        // Fetch both users and roles in parallel
+        const [usersData, rolesResponse] = await Promise.all([
+          getUsers(),
+          getRoles(),
+        ])
+        setUsers(usersData)
+        setRoles(rolesResponse.data)
       } catch (err) {
         const apiError = handleApiError(err)
         setError(apiError.message)
@@ -23,9 +30,15 @@ export function useUsers() {
       }
     }
 
-    fetchUsers()
+    fetchUsersAndRoles()
   }, [])
 
-  return { users, loading, error }
+  // Helper function to get role name by ID
+  const getRoleName = (roleId: number): string => {
+    const role = roles.find((r) => r.id === String(roleId))
+    return role?.name || `Role ${roleId}`
+  }
+
+  return { users, roles, loading, error, getRoleName }
 }
 

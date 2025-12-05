@@ -7,6 +7,7 @@ import {
   Building2,
   FolderKanban,
   UserCircle,
+  Shield,
 } from 'lucide-react'
 
 const navigation = [
@@ -15,6 +16,7 @@ const navigation = [
   { name: 'Companies', href: ROUTES.COMPANIES, icon: Building2 },
   { name: 'Projects', href: ROUTES.PROJECTS, icon: FolderKanban },
   { name: 'Users', href: ROUTES.USERS, icon: UserCircle },
+  { name: 'Roles', href: ROUTES.ROLES, icon: Shield },
 ]
 
 export function Sidebar() {
