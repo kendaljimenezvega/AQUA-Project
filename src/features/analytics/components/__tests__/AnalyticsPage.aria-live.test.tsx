@@ -8,9 +8,14 @@ vi.mock("../../hooks/useStatistics");
 
 // Mock profile store to allow access (supervisor role)
 vi.mock("@/store/profileStore", () => ({
-  useProfileStore: () => ({
-    selectedProfile: { id: "supervisor", label: "Supervisor" },
-  }),
+  useProfileStore: (selector: (state: any) => any) => {
+    const mockState = {
+      selectedProfile: { id: "supervisor", label: "Supervisor" },
+      setSelectedProfile: vi.fn(),
+      clearProfile: vi.fn(),
+    };
+    return selector ? selector(mockState) : mockState;
+  },
 }));
 vi.mock("@/components/analytics/analytics-header", () => ({
   AnalyticsHeader: () => (
