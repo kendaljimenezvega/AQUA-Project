@@ -148,6 +148,9 @@ export function UploadModal({
   // Files for ImportCallsModal
   const [importFiles, setImportFiles] = useState<ImportCallsModalFile[]>([]);
 
+  // Individual file metadata editor
+  const [editingFileId, setEditingFileId] = useState<string | null>(null);
+
   // Load metadata options
   useEffect(() => {
     if (open) {
@@ -439,6 +442,14 @@ export function UploadModal({
     delete newFileMetadata[id];
     setFileMetadata(newFileMetadata);
     setUploadError(null);
+  };
+
+  const handleSaveFileMetadata = (fileId: string, metadata: MetadataValues) => {
+    setFileMetadata((prev) => ({
+      ...prev,
+      [fileId]: metadata,
+    }));
+    setEditingFileId(null);
   };
 
   const handleRetryFile = async (id: string) => {
@@ -797,7 +808,7 @@ export function UploadModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="p-0 gap-0 sm:rounded-lg max-h-[90vh] overflow-hidden flex flex-col w-[760px] max-w-[760px] [&>button]:absolute [&>button]:right-4 [&>button]:top-4">
+      <DialogContent className="p-0 gap-0 sm:rounded-lg max-h-[90vh] overflow-hidden flex flex-col w-[860px] max-w-[860px] [&>button]:absolute [&>button]:right-4 [&>button]:top-4">
         <DialogHeader className="px-6 pt-6 pb-4 flex-shrink-0 relative">
           <DialogTitle className="text-lg font-semibold text-foreground">
             Upload Audio Files
@@ -898,7 +909,7 @@ export function UploadModal({
                   {selectedFiles.map((selectedFile, index) => (
                     <div
                       key={selectedFile.id}
-                      className="self-stretch p-3 border-b border-border inline-flex justify-start items-center gap-2"
+                      className="self-stretch h-11 p-3 border-b border-border inline-flex justify-start items-center gap-2"
                     >
                       <div className="flex-1 justify-start text-foreground text-sm font-normal leading-5 line-clamp-1">
                         {index + 1}
@@ -917,7 +928,7 @@ export function UploadModal({
                   {selectedFiles.map((selectedFile) => (
                     <div
                       key={selectedFile.id}
-                      className="self-stretch p-3 border-b border-border inline-flex justify-start items-center gap-2"
+                      className="self-stretch h-11 p-3 border-b border-border inline-flex justify-start items-center gap-2"
                     >
                       <div className="flex-1 justify-start text-foreground text-sm font-normal leading-5 line-clamp-1">
                         {selectedFile.file.name}
@@ -936,7 +947,7 @@ export function UploadModal({
                   {selectedFiles.map((selectedFile) => (
                     <div
                       key={selectedFile.id}
-                      className="self-stretch p-3 border-b border-border inline-flex justify-start items-center gap-2"
+                      className="self-stretch h-11 p-3 border-b border-border inline-flex justify-start items-center gap-2"
                     >
                       <div className="flex-1 justify-start text-foreground text-sm font-normal leading-5 line-clamp-1">
                         {formatFileSize(selectedFile.file.size)}
@@ -955,7 +966,7 @@ export function UploadModal({
                   {selectedFiles.map((selectedFile) => (
                     <div
                       key={selectedFile.id}
-                      className="self-stretch p-3 border-b border-border inline-flex justify-start items-center gap-2"
+                      className="self-stretch h-11 p-3 border-b border-border inline-flex justify-start items-center gap-2"
                     >
                       <div className="flex-1 justify-start text-foreground text-sm font-normal leading-5 line-clamp-1">
                         {selectedFile.duration !== null &&
@@ -977,7 +988,7 @@ export function UploadModal({
                   {selectedFiles.map((selectedFile) => (
                     <div
                       key={selectedFile.id}
-                      className="self-stretch px-3 py-2.5 border-b border-border inline-flex justify-start items-center gap-1.5"
+                      className="self-stretch h-11 px-3 py-2.5 border-b border-border inline-flex justify-start items-center gap-1.5"
                     >
                       <div className="size-6 relative overflow-hidden">
                         {selectedFile.status === "done" && (
@@ -1064,13 +1075,23 @@ export function UploadModal({
                     <div
                       key={selectedFile.id}
                       className={cn(
-                        "self-stretch px-3 py-2.5 border-b border-border inline-flex items-center gap-1.5",
+                        "self-stretch h-11 px-3 py-2.5 border-b border-border inline-flex items-center gap-1.5",
                         selectedFile.status === "failed"
                           ? "justify-start"
                           : "justify-center"
                       )}
                     >
                       <div className="flex justify-start items-center gap-3">
+                        {!applyMetadataToAll && (
+                          <button
+                            onClick={() => setEditingFileId(selectedFile.id)}
+                            className="size-6 relative overflow-hidden flex items-center justify-center hover:opacity-70"
+                            disabled={uploading}
+                            aria-label={`Edit metadata for ${selectedFile.file.name}`}
+                          >
+                            <Pencil className="size-6 text-slate-500" />
+                          </button>
+                        )}
                         {selectedFile.status === "failed" && (
                           <button
                             onClick={() => handleRetryFile(selectedFile.id)}
@@ -1257,6 +1278,124 @@ export function UploadModal({
         onOpenChange={setIsImportModalOpen}
         files={importFiles}
       />
+
+      {/* Individual File Metadata Editor Modal */}
+      {editingFileId && (
+        <Dialog open={!!editingFileId} onOpenChange={(open) => !open && setEditingFileId(null)}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Edit File Metadata</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              {(() => {
+                const file = selectedFiles.find((f) => f.id === editingFileId);
+                const currentMetadata = fileMetadata[editingFileId] || {
+                  agentId: null,
+                  companyId: null,
+                  projectId: null,
+                };
+                return (
+                  <>
+                    <div className="text-sm font-medium text-muted-foreground mb-2">
+                      {file?.file.name}
+                    </div>
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <div className="text-sm font-medium text-foreground">
+                          Company
+                        </div>
+                        <Select
+                          value={currentMetadata.companyId || ""}
+                          onValueChange={(value) =>
+                            handleSaveFileMetadata(editingFileId, {
+                              ...currentMetadata,
+                              companyId: value,
+                            })
+                          }
+                          disabled={loadingMetadata}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select Company..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {companies.map((company) => (
+                              <SelectItem key={company.id} value={company.id}>
+                                {company.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="text-sm font-medium text-foreground">
+                          Project
+                        </div>
+                        <Select
+                          value={currentMetadata.projectId || ""}
+                          onValueChange={(value) =>
+                            handleSaveFileMetadata(editingFileId, {
+                              ...currentMetadata,
+                              projectId: value,
+                            })
+                          }
+                          disabled={loadingMetadata}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select Project..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {projects.map((project) => (
+                              <SelectItem key={project.id} value={project.id}>
+                                {project.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="text-sm font-medium text-foreground">
+                          Agent
+                        </div>
+                        <Select
+                          value={currentMetadata.agentId || ""}
+                          onValueChange={(value) =>
+                            handleSaveFileMetadata(editingFileId, {
+                              ...currentMetadata,
+                              agentId: value,
+                            })
+                          }
+                          disabled={loadingMetadata}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select Agent..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {agents.map((agent) => (
+                              <SelectItem key={agent.id} value={agent.id}>
+                                {agent.firstname} {agent.lastname}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <div className="flex justify-end gap-2 pt-4">
+                      <Button
+                        variant="outline"
+                        onClick={() => setEditingFileId(null)}
+                      >
+                        Close
+                      </Button>
+                    </div>
+                  </>
+                );
+              })()}
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </Dialog>
   );
 }
