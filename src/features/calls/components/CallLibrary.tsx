@@ -13,6 +13,11 @@ import { useCallStore } from "@/store/useCallStore";
 import { useProfileStore } from "@/store/profileStore";
 import { ingestAudio } from "@/api/audio";
 import { parseCallsLibraryUrlParams } from "@/lib/drillthrough-helpers";
+import {
+  safeSessionStorageSet,
+  safeSessionStorageGet,
+  safeSessionStorageRemove,
+} from "@/lib/browser-compatibility";
 
 export function CallLibrary() {
   const [searchParams] = useSearchParams();
@@ -63,7 +68,8 @@ export function CallLibrary() {
       if (scrollContainerRef.current) {
         const scrollTop =
           scrollContainerRef.current.scrollTop || window.scrollY;
-        sessionStorage.setItem(
+        // Use safe storage wrapper with error handling
+        safeSessionStorageSet(
           "calls-library-scroll-position",
           scrollTop.toString()
         );
@@ -90,7 +96,8 @@ export function CallLibrary() {
   // Restore scroll position on mount if returning from call details
   useEffect(() => {
     if (!loading && calls.length > 0) {
-      const savedScrollPosition = sessionStorage.getItem(
+      // Use safe storage wrapper with error handling
+      const savedScrollPosition = safeSessionStorageGet(
         "calls-library-scroll-position"
       );
       if (savedScrollPosition) {
@@ -102,8 +109,8 @@ export function CallLibrary() {
           } else {
             window.scrollTo(0, scrollTop);
           }
-          // Clear after restoration
-          sessionStorage.removeItem("calls-library-scroll-position");
+          // Clear after restoration using safe wrapper
+          safeSessionStorageRemove("calls-library-scroll-position");
         }, 100);
       }
     }

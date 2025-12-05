@@ -51,5 +51,16 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ['pino', 'pino-http', 'supertest'],
   },
+  build: {
+    target: 'es2020',
+    minify: 'esbuild',
+    cssMinify: true,
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks: undefined,
+      },
+    },
+  },
 })
 
