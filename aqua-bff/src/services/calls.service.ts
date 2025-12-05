@@ -393,6 +393,7 @@ export async function getCallDetails(
           lastUpdatedAt: null,
         },
     audioUrl,
+    scoreCard: call?.scoreCard, // Include scoreCard for override functionality
   };
 
   return response;

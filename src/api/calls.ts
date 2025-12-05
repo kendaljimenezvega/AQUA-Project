@@ -95,6 +95,26 @@ export interface CallDetailsResponse {
     lastUpdatedAt: string | null;
   };
   audioUrl: string;
+  scoreCard?: {
+    groups: Array<{
+      groupId: number;
+      groupName: string;
+      questions: Array<{
+        id: number;
+        text: string;
+        score: number;
+        maxPoint: number;
+        evidences: Array<{
+          speaker: "Customer" | "Agent";
+          turnIndex: number;
+          quote: string;
+        }>;
+        justification: string;
+        tag: string;
+        result: "Pass" | "Fail";
+      }>;
+    }>;
+  };
 }
 
 /**
@@ -125,9 +145,8 @@ function mapCallDetailsToCall(details: CallDetailsResponse): Call {
     { name: "Duration", value: durationFormatted },
   ];
 
-  // Map scores to scoreCard structure
-  // Note: BFF doesn't return full scoreCard, so we create a minimal structure
-  const scoreCard = {
+  // Map scoreCard from BFF response, or create empty structure if not available
+  const scoreCard = details.scoreCard || {
     groups: [] as Array<{
       groupId: number;
       groupName: string;

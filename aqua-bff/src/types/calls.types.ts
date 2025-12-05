@@ -84,6 +84,7 @@ export interface CallDetailsResponse {
   sentiment: CallSentiment;
   qcFeedback: QcFeedback;
   audioUrl: string;
+  scoreCard?: import('./api.types').ScoreCard; // Include scoreCard for override functionality
 }
 
 

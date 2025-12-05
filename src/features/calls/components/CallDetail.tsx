@@ -2067,7 +2067,6 @@ function ScoreOverrideEditor({
   };
 
   const handleConfirmSave = async () => {
-    setShowConfirmDialog(false);
     setError(null);
 
     try {
@@ -2089,6 +2088,9 @@ function ScoreOverrideEditor({
         },
       };
 
+      // Close dialog only on success
+      setShowConfirmDialog(false);
+      
       onScoreOverrideSaved(updatedCall);
       // Reset form after successful save
       setSelectedGroup("");
@@ -2100,9 +2102,11 @@ function ScoreOverrideEditor({
       // Error is already handled by hook and set in saveError
       // Check if endpoint became unavailable
       if (!isEndpointAvailable) {
+        setShowConfirmDialog(false);
         return; // Hide the editor
       }
 
+      // Keep dialog open to show error
       setError(saveError || "Failed to override score");
     }
   };
@@ -2205,34 +2209,48 @@ function ScoreOverrideEditor({
         )}
 
         {/* Three fields in a row */}
-        <div className="self-stretch inline-flex justify-start items-start gap-5 flex-nowrap">
+        <div className="self-stretch inline-flex justify-start items-end gap-5 flex-nowrap">
           {/* Group to adjust */}
           <div className="w-60 flex flex-col justify-start items-start gap-1">
-            <div className="inline-flex justify-start items-center gap-2">
+            <div className="inline-flex justify-start items-center gap-2 h-5">
               <div className="text-center justify-center text-primary text-sm font-medium font-['Inter'] leading-5">
                 Group to adjust
               </div>
             </div>
-            <Select value={selectedGroup} onValueChange={setSelectedGroup}>
-              <SelectTrigger className="self-stretch h-10 px-3 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-primary/40">
-                <SelectValue placeholder="Select..." />
+            <Select
+              value={selectedGroup}
+              onValueChange={setSelectedGroup}
+              disabled={groups.length === 0 || saving}
+            >
+              <SelectTrigger className="self-stretch h-10 px-3 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-primary/40 flex items-center [&>span:first-child]:flex-1 [&>span:first-child]:min-w-0 [&>span:first-child]:text-left [&>span:first-child]:truncate">
+                <SelectValue
+                  placeholder={groups.length === 0 ? "No groups available" : "Select..."}
+                />
               </SelectTrigger>
-              <SelectContent>
-                {groups.map((group) => (
-                  <SelectItem
-                    key={group.groupId}
-                    value={group.groupId.toString()}
-                  >
-                    {group.groupName}
+              <SelectContent
+                className="min-w-[var(--radix-select-trigger-width)] max-w-[300px] [&_[data-radix-select-viewport]]:!min-w-[300px] [&_[data-radix-select-item]]:!items-start [&_[data-radix-select-item]]:!py-2 [&_[data-radix-select-item-text]]:!whitespace-normal [&_[data-radix-select-item-text]]:!break-words [&_[data-radix-select-item-text]]:!block [&_[data-radix-select-item-text]]:!w-full"
+              >
+                {groups.length === 0 ? (
+                  <SelectItem value="" disabled>
+                    No groups available
                   </SelectItem>
-                ))}
+                ) : (
+                  groups.map((group) => (
+                    <SelectItem
+                      key={group.groupId}
+                      value={group.groupId.toString()}
+                    >
+                      {group.groupName}
+                    </SelectItem>
+                  ))
+                )}
               </SelectContent>
             </Select>
           </div>
 
           {/* Override Type */}
           <div className="w-60 flex flex-col justify-start items-start gap-1">
-            <div className="inline-flex justify-start items-center gap-2">
+            <div className="inline-flex justify-start items-center gap-2 h-5">
               <div className="text-center justify-center text-primary text-sm font-medium font-['Inter'] leading-5">
                 Override Type
               </div>
@@ -2251,7 +2269,7 @@ function ScoreOverrideEditor({
 
           {/* New Score - smaller width to fit all three */}
           <div className="w-40 flex flex-col justify-start items-start gap-1">
-            <div className="inline-flex justify-start items-center gap-2">
+            <div className="inline-flex justify-start items-center gap-2 h-5">
               <div className="text-center justify-center text-primary text-sm font-medium font-['Inter'] leading-5">
                 New Score (max 15)
               </div>
@@ -2353,6 +2371,11 @@ function ScoreOverrideEditor({
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
+            {error && (
+              <div className="mb-4 p-3 rounded-md bg-destructive/10 border border-destructive/20">
+                <p className="text-sm text-destructive">{error}</p>
+              </div>
+            )}
             <div className="p-3 rounded-md bg-muted border border-border">
               <div className="text-sm text-foreground space-y-2">
                 <div>
