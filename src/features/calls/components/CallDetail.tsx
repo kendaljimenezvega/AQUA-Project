@@ -35,8 +35,9 @@ import {
 import { AudioPlayer } from "@/components/audio/AudioPlayer";
 import { useProfileStore } from "@/store/profileStore";
 import { useCallStore } from "@/store/useCallStore";
-import { saveQCFeedback, overrideScore } from "@/api/calls";
-import { handleApiError } from "@/api/client";
+import { useQCFeedback } from "../hooks/useQCFeedback";
+import { useScoreOverride } from "../hooks/useScoreOverride";
+import { calculateScores } from "@/lib/score-calculations";
 import { redactPII } from "@/lib/pii-redaction";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -168,27 +169,12 @@ function CallDetailContent({
     );
   }
 
-  // Calculate scores with null checks - prefer scores from API, fallback to calculation
-  const scoreCard = call.scoreCard || { groups: [] };
-  const groups = scoreCard.groups || [];
-  const totalScore = groups.reduce(
-    (total, group) =>
-      total + (group.questions || []).reduce((sum, q) => sum + q.score, 0),
-    0
-  );
-  const maxScore = groups.reduce(
-    (total, group) =>
-      total + (group.questions || []).reduce((sum, q) => sum + q.maxPoint, 0),
-    0
-  );
-  // Use scores from API if available, otherwise calculate
-  const aiScore =
-    call.scores?.aiScore ??
-    (maxScore > 0 ? Math.round((totalScore / maxScore) * 100) : 0);
-  const finalScore = call.scores?.finalScore ?? aiScore;
-  const confidence = call.scores?.confidence ?? 0.83;
-  const isOverridden =
-    finalScore !== null && finalScore !== aiScore && finalScore !== undefined;
+  // Calculate scores using utility function (separated from UI)
+  const scoreCalculations = calculateScores(call);
+  const aiScore = scoreCalculations.aiScore;
+  const finalScore = scoreCalculations.finalScore;
+  const confidence = scoreCalculations.confidence;
+  const isOverridden = scoreCalculations.isOverridden;
 
   // Callback for when score override is saved
   const handleScoreOverrideSaved = (updatedCall: Call) => {
@@ -654,14 +640,13 @@ function QCFeedbackEditor({
   isReadOnly: boolean;
   onFeedbackSaved: (updatedCall: Call) => void;
 }) {
+  const { saveFeedback, loading: saving, error: saveError, isEndpointAvailable } = useQCFeedback();
   const [isEditing, setIsEditing] = useState(false);
   const [summary, setSummary] = useState(call.qcFeedback?.summary || "");
-  const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [pendingSummary, setPendingSummary] = useState("");
-  const [endpointNotAvailable, setEndpointNotAvailable] = useState(false);
   const successMessageTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const hasExistingFeedback = !!(call.qcFeedback && call.qcFeedback.summary);
@@ -691,7 +676,7 @@ function QCFeedbackEditor({
   }, [successMessage]);
 
   // Hide editor if endpoint is not available (per AC requirement)
-  if (endpointNotAvailable) {
+  if (!isEndpointAvailable) {
     return null;
   }
 
@@ -723,11 +708,10 @@ function QCFeedbackEditor({
 
   const handleConfirmSave = async () => {
     setShowConfirmDialog(false);
-    setIsSaving(true);
     setError(null);
 
     try {
-      const result = await saveQCFeedback(
+      const result = await saveFeedback(
         call.callId || call.id,
         pendingSummary
       );
@@ -746,19 +730,13 @@ function QCFeedbackEditor({
       setIsEditing(false);
       setSuccessMessage("QC feedback saved successfully");
     } catch (err) {
-      const apiError = handleApiError(err);
-
-      // Check if endpoint is not available (WriteNotSupportedError - 501)
-      // Per AC: "If the frozen API does not expose a write endpoint, this action is hidden and considered N/A"
-      // The BFF returns error.code = "WRITE_NOT_SUPPORTED" for 501 status
-      if (apiError.code === "WRITE_NOT_SUPPORTED") {
-        setEndpointNotAvailable(true);
+      // Error is already handled by hook and set in saveError
+      // Check if endpoint became unavailable
+      if (!isEndpointAvailable) {
         return; // Hide the editor
       }
 
-      setError(apiError.message || "Failed to save QC feedback");
-    } finally {
-      setIsSaving(false);
+      setError(saveError || "Failed to save QC feedback");
     }
   };
 
@@ -839,7 +817,7 @@ function QCFeedbackEditor({
           </div>
         )}
 
-        <div className="space-y-4" aria-busy={isSaving}>
+        <div className="space-y-4" aria-busy={saving}>
           <div>
             <label
               htmlFor="qc-feedback-textarea"
@@ -857,7 +835,7 @@ function QCFeedbackEditor({
               placeholder="Describe the agent's strengths, areas for improvement, or coaching notes..."
               className="min-h-[120px] resize-y"
               maxLength={2000}
-              disabled={isSaving}
+              disabled={saving}
             />
             <div className="mt-1 text-xs text-muted-foreground text-right">
               {summary.length} / 2000 characters
@@ -867,10 +845,10 @@ function QCFeedbackEditor({
           <div className="flex items-center gap-2">
             <Button
               onClick={handleSaveClick}
-              disabled={isSaving || !summary.trim()}
+              disabled={saving || !summary.trim()}
               className="flex items-center gap-2"
             >
-              {isSaving ? (
+              {saving ? (
                 <>
                   <LoadingSpinner size="sm" />
                   Saving...
@@ -886,7 +864,7 @@ function QCFeedbackEditor({
               <Button
                 variant="outline"
                 onClick={handleCancel}
-                disabled={isSaving}
+                disabled={saving}
               >
                 Cancel
               </Button>
@@ -925,12 +903,12 @@ function QCFeedbackEditor({
             <Button
               variant="outline"
               onClick={() => setShowConfirmDialog(false)}
-              disabled={isSaving}
+              disabled={saving}
             >
               Cancel
             </Button>
-            <Button onClick={handleConfirmSave} disabled={isSaving}>
-              {isSaving ? (
+            <Button onClick={handleConfirmSave} disabled={saving}>
+              {saving ? (
                 <>
                   <LoadingSpinner size="sm" className="mr-2" />
                   Saving...
@@ -2016,15 +1994,14 @@ function ScoreOverrideEditor({
   const scoreCard = call.scoreCard || { groups: [] };
   const groups = scoreCard.groups || [];
 
+  const { overrideScore, loading: saving, error: saveError, isEndpointAvailable } = useScoreOverride();
   const [selectedGroup, setSelectedGroup] = useState<string>("");
   const [overrideType, setOverrideType] = useState<string>("");
   const [newScore, setNewScore] = useState<string>("");
   const [reason, setReason] = useState<string>("");
-  const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
-  const [endpointNotAvailable, setEndpointNotAvailable] = useState(false);
   const successMessageTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const canEdit = isQC && !isReadOnly;
@@ -2053,7 +2030,7 @@ function ScoreOverrideEditor({
   }, [successMessage]);
 
   // Hide editor if endpoint is not available (per AC requirement)
-  if (endpointNotAvailable) {
+  if (!isEndpointAvailable) {
     return null;
   }
 
@@ -2091,71 +2068,16 @@ function ScoreOverrideEditor({
 
   const handleConfirmSave = async () => {
     setShowConfirmDialog(false);
-    setIsSaving(true);
     setError(null);
 
     try {
-      // Calculate final score from group adjustment
-      const selectedGroupData = groups.find(
-        (g) => g.groupId.toString() === selectedGroup
-      );
-      if (!selectedGroupData) {
-        throw new Error("Selected group not found");
-      }
-
-      const groupCurrentScore = selectedGroupData.questions.reduce(
-        (sum, q) => sum + q.score,
-        0
-      );
-      const groupMaxScore = selectedGroupData.questions.reduce(
-        (sum, q) => sum + q.maxPoint,
-        0
-      );
-
-      let calculatedFinalScore = finalScore;
-      const scoreNum = Number(newScore);
-
-      if (overrideType === "increase") {
-        const scoreDiff = scoreNum - groupCurrentScore;
-        const proportionalDiff =
-          groupMaxScore > 0 ? (scoreDiff / groupMaxScore) * 100 : 0;
-        calculatedFinalScore = Math.min(
-          100,
-          Math.max(0, finalScore + proportionalDiff)
-        );
-      } else if (overrideType === "decrease") {
-        const scoreDiff = groupCurrentScore - scoreNum;
-        const proportionalDiff =
-          groupMaxScore > 0 ? (scoreDiff / groupMaxScore) * 100 : 0;
-        calculatedFinalScore = Math.min(
-          100,
-          Math.max(0, finalScore - proportionalDiff)
-        );
-      } else {
-        const groupPercentage =
-          groupMaxScore > 0 ? (scoreNum / groupMaxScore) * 100 : 0;
-        const totalMaxScore = groups.reduce(
-          (total, g) =>
-            total + g.questions.reduce((sum, q) => sum + q.maxPoint, 0),
-          0
-        );
-        const groupWeight =
-          totalMaxScore > 0 ? groupMaxScore / totalMaxScore : 0;
-        const currentGroupPercentage =
-          groupMaxScore > 0 ? (groupCurrentScore / groupMaxScore) * 100 : 0;
-        const adjustment =
-          (groupPercentage - currentGroupPercentage) * groupWeight;
-        calculatedFinalScore = Math.min(
-          100,
-          Math.max(0, Math.round(aiScore + adjustment))
-        );
-      }
-
-      const result = await overrideScore(
-        call.callId || call.id,
-        Math.round(calculatedFinalScore),
-        reason.trim() || undefined
-      );
+      const result = await overrideScore({
+        call,
+        overrideType: overrideType as 'increase' | 'decrease' | 'set',
+        selectedGroupId: selectedGroup,
+        newScore: Number(newScore),
+        reason: reason.trim() || undefined,
+      });
 
       // Update call with new score override
       const updatedCall: Call = {
@@ -2175,17 +2097,13 @@ function ScoreOverrideEditor({
       setReason("");
       setSuccessMessage("Score override saved successfully");
     } catch (err) {
-      const apiError = handleApiError(err);
-
-      // Check if endpoint is not available (WriteNotSupportedError - 501)
-      if (apiError.code === "WRITE_NOT_SUPPORTED") {
-        setEndpointNotAvailable(true);
+      // Error is already handled by hook and set in saveError
+      // Check if endpoint became unavailable
+      if (!isEndpointAvailable) {
         return; // Hide the editor
       }
 
-      setError(apiError.message || "Failed to override score");
-    } finally {
-      setIsSaving(false);
+      setError(saveError || "Failed to override score");
     }
   };
 
@@ -2250,7 +2168,7 @@ function ScoreOverrideEditor({
     <>
       <div
         className="self-stretch p-6 rounded-lg outline outline-1 outline-offset-[-1px] outline-primary/30 bg-card flex flex-col justify-start items-start gap-5"
-        aria-busy={isSaving}
+        aria-busy={saving}
       >
         {/* Title with icon */}
         <div className="inline-flex justify-start items-center gap-2">
@@ -2357,7 +2275,7 @@ function ScoreOverrideEditor({
               }}
               placeholder="Enter score"
               className="self-stretch h-10 px-3 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-primary/40"
-              disabled={isSaving}
+              disabled={saving}
             />
           </div>
         </div>
@@ -2377,7 +2295,7 @@ function ScoreOverrideEditor({
               placeholder="Explain why the AI score was adjusted..."
               className="w-full h-20 px-3 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-border resize-none"
               maxLength={500}
-              disabled={isSaving}
+              disabled={saving}
             />
           </div>
         </div>
@@ -2387,7 +2305,7 @@ function ScoreOverrideEditor({
           <Button
             variant="outline"
             onClick={handleResetForm}
-            disabled={isSaving}
+            disabled={saving}
             className="px-4 py-2 bg-card rounded-md outline outline-1 outline-offset-[-1px] outline-border"
           >
             <div className="justify-start text-foreground text-sm font-medium font-['Inter'] leading-6">
@@ -2397,7 +2315,7 @@ function ScoreOverrideEditor({
           <Button
             onClick={handleSaveClick}
             disabled={
-              isSaving ||
+              saving ||
               !selectedGroup ||
               !overrideType ||
               !newScore ||
@@ -2407,7 +2325,7 @@ function ScoreOverrideEditor({
             }
             className="px-4 py-2 bg-primary text-primary-foreground rounded-md flex justify-center items-center gap-2"
           >
-            {isSaving ? (
+            {saving ? (
               <>
                 <LoadingSpinner size="sm" />
                 <div className="justify-start text-primary-foreground text-sm font-medium font-['Inter'] leading-6">
@@ -2469,12 +2387,12 @@ function ScoreOverrideEditor({
             <Button
               variant="outline"
               onClick={() => setShowConfirmDialog(false)}
-              disabled={isSaving}
+              disabled={saving}
             >
               Cancel
             </Button>
-            <Button onClick={handleConfirmSave} disabled={isSaving}>
-              {isSaving ? "Saving..." : "Confirm Override"}
+            <Button onClick={handleConfirmSave} disabled={saving}>
+              {saving ? "Saving..." : "Confirm Override"}
             </Button>
           </DialogFooter>
         </DialogContent>

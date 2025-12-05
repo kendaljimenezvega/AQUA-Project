@@ -21,13 +21,14 @@ export const apiClient: AxiosInstance = axios.create({
  */
 apiClient.interceptors.request.use(
   (config) => {
-    // Add x-user-id and x-role-id headers for BFF endpoints
+    // Add x-user-id, x-role-id, and x-role-name headers for BFF endpoints
     // Only add if not already present (allow override)
     // Check both lowercase and capitalized versions
     const hasUserId = config.headers['x-user-id'] || config.headers['X-User-Id'];
     const hasRoleId = config.headers['x-role-id'] || config.headers['X-Role-Id'];
+    const hasRoleName = config.headers['x-role-name'] || config.headers['X-Role-Name'];
 
-    if (!hasUserId || !hasRoleId) {
+    if (!hasUserId || !hasRoleId || !hasRoleName) {
       // Get profile from store (using getState to avoid hook rules)
       const state = useProfileStore.getState();
       const selectedProfile = state.selectedProfile;
@@ -40,6 +41,10 @@ apiClient.interceptors.request.use(
           }
           if (!hasRoleId) {
             config.headers['x-role-id'] = ids.roleId;
+          }
+          // Set x-role-name from profile label (matches BFF expectations)
+          if (!hasRoleName) {
+            config.headers['x-role-name'] = selectedProfile.label;
           }
         }
       }
