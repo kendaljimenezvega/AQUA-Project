@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { AnalyticsHeader } from '@/components/analytics/analytics-header'
 import { SummaryKPIs } from '@/components/analytics/summary-kpis'
 import { QACategoriesPerformance } from '@/components/analytics/qa-categories-performance'
@@ -7,9 +8,11 @@ import { LoadingSpinner } from '@/components/common/LoadingSpinner'
 import { EmptyState } from '@/components/common/EmptyState'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import type { StatisticsFilters } from '@/types/statistics'
 
 export function AnalyticsPage() {
-  const { statistics, loading, error, refetch } = useStatistics()
+  const [filters, setFilters] = useState<StatisticsFilters>({})
+  const { statistics, loading, error, refetch } = useStatistics(filters)
 
   // Loading state
   if (loading) {
@@ -30,7 +33,7 @@ export function AnalyticsPage() {
   if (error) {
     return (
       <div className="space-y-6">
-        <AnalyticsHeader />
+        <AnalyticsHeader filters={filters} onFiltersChange={setFilters} />
         <Card data-testid="analytics-page-error">
           <CardContent className="pt-6">
             <div className="flex flex-col items-center justify-center py-8 text-center">
@@ -56,7 +59,7 @@ export function AnalyticsPage() {
   if (!statistics || statistics.data.totalCalls === 0) {
     return (
       <div className="space-y-6">
-        <AnalyticsHeader />
+        <AnalyticsHeader filters={filters} onFiltersChange={setFilters} />
         <EmptyState
           title="No statistics available"
           description="No call data matches the current filters. Try adjusting your date range or filter criteria."
@@ -68,7 +71,7 @@ export function AnalyticsPage() {
   // Success state - render statistics
   return (
     <div data-testid="analytics-page" className="space-y-6">
-      <AnalyticsHeader />
+      <AnalyticsHeader filters={filters} onFiltersChange={setFilters} />
       <SummaryKPIs statistics={statistics} />
       <QACategoriesPerformance statistics={statistics} />
       <AIHumanAlignment statistics={statistics} />
