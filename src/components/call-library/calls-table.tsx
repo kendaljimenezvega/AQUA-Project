@@ -20,6 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useCallStore } from "@/store/useCallStore";
+import { useProfileStore } from "@/store/profileStore";
 import type { CallRecord } from "@/lib/call-mappers";
 import { ChevronUp, ChevronDown, FileText, Pause } from "lucide-react";
 import { AudioPlayer } from "@/components/audio/AudioPlayer";
@@ -27,29 +28,24 @@ import { useState } from "react";
 
 type FlagType = "Good" | "Warning" | "Critical";
 
-/**
- * Format duration from seconds to MM:SS format
- */
-function formatDuration(seconds: number): string {
-  if (!seconds || seconds < 0) return "00:00";
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = Math.floor(seconds % 60);
-  return `${minutes.toString().padStart(2, "0")}:${remainingSeconds
-    .toString()
-    .padStart(2, "0")}`;
-}
 type SentimentType = "Happy" | "Sad" | "Calm" | "Grateful" | "Upset";
 
 export function CallsTable() {
   const navigate = useNavigate();
   const { calls, filters, updateFilter } = useCallStore();
+  const selectedProfile = useProfileStore((state) => state.selectedProfile);
   const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
   const [playingRowId, setPlayingRowId] = useState<string | null>(null);
+
+  // FR3: Read-only mode for Viewer/Tenant Admin
+  const isReadOnly =
+    selectedProfile?.id === "viewer" || selectedProfile?.id === "tenant-admin";
 
   // Use calls from store, cast to CallRecord[] for type compatibility
   const callsData = calls as unknown as CallRecord[];
 
   const handleRowClick = (callId: string) => {
+    // FR3: Read-only mode - allow navigation but disable actions
     navigate(ROUTES.CALL_DETAIL(callId));
   };
 
@@ -71,7 +67,7 @@ export function CallsTable() {
     setPlayingRowId(callId);
   };
 
-  const handleAudioPause = (callId: string) => {
+  const handleAudioPause = (_callId?: string) => {
     setPlayingRowId(null);
   };
 
@@ -365,7 +361,8 @@ export function CallsTable() {
                       <button
                         type="button"
                         onClick={(e) => handlePlayClick(e, call.callId)}
-                        className="p-1 hover:bg-muted rounded transition-colors"
+                        disabled={isReadOnly}
+                        className="p-1 hover:bg-muted rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         aria-label={
                           expandedRowId === call.callId && playingRowId === call.callId
                             ? "Pause audio"
@@ -410,7 +407,8 @@ export function CallsTable() {
                           e.stopPropagation();
                           navigate(`${ROUTES.CALL_DETAIL(call.callId)}?tab=transcript`);
                         }}
-                        className="p-1 hover:bg-muted rounded transition-colors"
+                        disabled={isReadOnly}
+                        className="p-1 hover:bg-muted rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         aria-label="Review transcription"
                       >
                         <FileText className="w-6 h-6 text-muted-foreground" />

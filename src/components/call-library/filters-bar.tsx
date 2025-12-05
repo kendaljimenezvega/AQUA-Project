@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
 import {
   Select,
@@ -77,6 +76,9 @@ export function FiltersBar() {
   const [flagFilter, setFlagFilter] = useState("all");
   const [scoreFilter, setScoreFilter] = useState("all");
 
+  // Note: Search input is displayed per Figma design but not connected to API
+  // API does not currently support full-text search parameter
+
   // Initialize from store filters
   useEffect(() => {
     if (filters.date_from || filters.date_to) {
@@ -99,16 +101,23 @@ export function FiltersBar() {
 
   return (
     <div className="flex items-center self-stretch gap-4 flex-wrap">
-      {/* Search Input - First, full width on left */}
-      <div className="relative flex-1 min-w-[300px]">
-        <Input
-          type="text"
-          placeholder="Search by ID, Agent, Keyword..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="pr-10 h-10"
-        />
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+      {/* Search Input - First */}
+      {/* Note: Displayed per Figma design but not connected to API (no search parameter support) */}
+      <div className="w-[464px] inline-flex justify-start items-center gap-1">
+        <div className="flex-1 h-10 px-3 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-primary/40 flex justify-between items-center">
+          <input
+            type="text"
+            placeholder="Search by ID, Agent, Keyword..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="flex-1 justify-start text-muted-foreground text-sm font-normal font-['Inter'] leading-5 bg-transparent border-0 outline-0 placeholder:text-muted-foreground"
+            disabled={false} // Keep enabled for UI consistency, but search won't work
+            title="Search functionality not yet available - API does not support search parameter"
+          />
+          <div className="size-6 relative overflow-hidden flex items-center justify-center">
+            <Search className="h-4 w-4 text-muted-foreground" />
+          </div>
+        </div>
       </div>
 
       {/* Date Filter - Second */}

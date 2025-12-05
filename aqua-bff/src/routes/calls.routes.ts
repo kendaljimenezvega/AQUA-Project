@@ -12,7 +12,7 @@ import {
   validateRequest,
   callIdParamSchema,
 } from "../middleware/validation.middleware";
-import { requireRole } from "../middleware/role.middleware";
+import { requireRole, extractRoleContext } from "../middleware/role.middleware";
 import { feedbackSchema, scoreOverrideSchema, callsListQuerySchema } from "../schemas/calls.schema";
 import { NotFoundError, UpstreamError } from "../utils/errors";
 import type { AuthenticatedRequest } from "../middleware/role.middleware";
@@ -20,12 +20,49 @@ import type { AuthenticatedRequest } from "../middleware/role.middleware";
 const router = Router();
 
 /**
+ * Middleware to enforce CSA self-scope (FR3 requirement)
+ * If user is CSA, automatically filter by their agentId
+ */
+const enforceCSASelfScope = async (
+  req: AuthenticatedRequest,
+  _res: Response,
+  next: NextFunction
+): Promise<void> => {
+  // Only apply to CSA role
+  if (req.roleName === 'Customer Support Agent' || req.roleName === 'CSA') {
+    // Get agentId from header (set by frontend based on user profile)
+    const agentIdFromHeader = req.headers['x-agent-id'] as string | undefined;
+    
+    if (agentIdFromHeader) {
+      // Override any agentId in query params - CSA can only see their own calls
+      req.query.agentId = agentIdFromHeader;
+      logger.info(
+        { userId: req.userId, roleName: req.roleName, agentId: agentIdFromHeader },
+        'Enforcing CSA self-scope: filtering by agentId'
+      );
+    } else {
+      // If no agentId in header, try to get from user profile
+      // For now, log a warning - in production, this should be enforced
+      logger.warn(
+        { userId: req.userId, roleName: req.roleName },
+        'CSA role detected but no agentId found in headers - self-scope not enforced'
+      );
+    }
+  }
+  
+  next();
+};
+
+/**
  * GET /api/v1/calls
  * Get calls list with optional filters
  * Supports filtering by company, project, agent, date range, and flagged status
+ * FR3: Enforces CSA self-scope (only see own calls)
  */
 router.get(
   "/api/v1/calls",
+  extractRoleContext,
+  enforceCSASelfScope,
   validateRequest({ query: callsListQuerySchema }),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {

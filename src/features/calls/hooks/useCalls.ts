@@ -54,9 +54,6 @@ export function useCalls() {
       // Response structure: { data: { data: CallListItem[], meta: {...} } }
       const bffResponse = response.data;
 
-      // Debug logging
-      console.log("BFF Response:", bffResponse);
-
       // Validate response structure
       if (!bffResponse) {
         throw new Error(
@@ -81,17 +78,6 @@ export function useCalls() {
       setCalls(mappedCalls as unknown as Call[]);
       setMeta(metaData);
     } catch (err) {
-      // Enhanced error logging
-      console.error("Error fetching calls:", err);
-      const errorResponse =
-        err && typeof err === "object" && "response" in err
-          ? (err as { response?: { data?: unknown } })?.response?.data
-          : undefined;
-      console.error("Error details:", {
-        message: err instanceof Error ? err.message : String(err),
-        stack: err instanceof Error ? err.stack : undefined,
-        response: errorResponse,
-      });
       const apiError = handleApiError(err);
       setError(apiError.message);
       setCalls([]); // Set empty array on error
