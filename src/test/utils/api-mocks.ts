@@ -1,6 +1,7 @@
 import { vi } from "vitest";
 import { apiClient } from "@/api/client";
-import type { CallListItem, CallDetailsResponse } from "@/types";
+import type { CallListItem } from "@/types";
+import type { CallDetailsResponse } from "@/api/calls";
 
 /**
  * Mock successful calls list response

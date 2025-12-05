@@ -9,8 +9,18 @@ interface CalendarProps {
 }
 
 const MONTHS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
 ];
 
 const DAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
@@ -32,7 +42,12 @@ export function Calendar({ value, onChange, onClose }: CalendarProps) {
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const daysInPrevMonth = new Date(year, month, 0).getDate();
 
-  const handleDateClick = (day: number, isCurrentMonth: boolean, isPrevMonth?: boolean, isNextMonth?: boolean) => {
+  const handleDateClick = (
+    day: number,
+    _isCurrentMonth: boolean,
+    isPrevMonth?: boolean,
+    isNextMonth?: boolean
+  ) => {
     let date: Date;
     if (isPrevMonth) {
       date = new Date(year, month - 1, day);
@@ -69,7 +84,12 @@ export function Calendar({ value, onChange, onClose }: CalendarProps) {
   };
 
   // Generate calendar days
-  const calendarDays: Array<{ day: number; isCurrentMonth: boolean; isPrevMonth: boolean; isNextMonth: boolean }> = [];
+  const calendarDays: Array<{
+    day: number;
+    isCurrentMonth: boolean;
+    isPrevMonth: boolean;
+    isNextMonth: boolean;
+  }> = [];
 
   // Previous month days
   for (let i = firstDayOfMonth - 1; i >= 0; i--) {
@@ -115,7 +135,7 @@ export function Calendar({ value, onChange, onClose }: CalendarProps) {
       className="w-64 p-3 bg-background rounded-lg shadow-[0px_1px_3px_0px_rgba(0,0,0,0.10)] outline outline-1 outline-offset-[-1px] outline-border inline-flex flex-col justify-start items-start gap-4"
       onClick={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
-      style={{ pointerEvents: 'auto' }}
+      style={{ pointerEvents: "auto" }}
     >
       {/* Header with navigation and month/year selectors */}
       <div className="self-stretch inline-flex justify-between items-center px-1">
@@ -254,57 +274,65 @@ export function Calendar({ value, onChange, onClose }: CalendarProps) {
               key={weekIndex}
               className="self-stretch pt-2 inline-flex justify-start items-start"
             >
-              {calendarDays.slice(weekIndex * 7, (weekIndex + 1) * 7).map(
-                ({ day, isCurrentMonth, isPrevMonth, isNextMonth }, dayIndex) => {
-                  let date: Date;
-                  if (isPrevMonth) {
-                    date = new Date(year, month - 1, day);
-                  } else if (isNextMonth) {
-                    date = new Date(year, month + 1, day);
-                  } else {
-                    date = new Date(year, month, day);
-                  }
-                  const dateString = date.toISOString().split("T")[0];
-                  const isSelected =
-                    selectedDate &&
-                    dateString === selectedDate.toISOString().split("T")[0];
-                  const isToday =
-                    dateString === new Date().toISOString().split("T")[0];
+              {calendarDays
+                .slice(weekIndex * 7, (weekIndex + 1) * 7)
+                .map(
+                  (
+                    { day, isCurrentMonth, isPrevMonth, isNextMonth },
+                    dayIndex
+                  ) => {
+                    let date: Date;
+                    if (isPrevMonth) {
+                      date = new Date(year, month - 1, day);
+                    } else if (isNextMonth) {
+                      date = new Date(year, month + 1, day);
+                    } else {
+                      date = new Date(year, month, day);
+                    }
+                    const dateString = date.toISOString().split("T")[0];
+                    const isSelected =
+                      selectedDate &&
+                      dateString === selectedDate.toISOString().split("T")[0];
 
-                  return (
-                    <button
-                      key={`${weekIndex}-${dayIndex}`}
-                      type="button"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                      }}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        console.log("Button clicked:", day, isCurrentMonth);
-                        handleDateClick(day, isCurrentMonth, isPrevMonth, isNextMonth);
-                      }}
-                      className={cn(
-                        "size-8 rounded-md flex justify-center items-center gap-2.5 hover:bg-accent active:bg-accent transition-colors cursor-pointer relative z-10",
-                        !isCurrentMonth && "opacity-50",
-                        isSelected && "bg-primary",
-                        isSelected && "text-primary-foreground"
-                      )}
-                      style={{ WebkitTapHighlightColor: 'transparent' }}
-                    >
-                      <span
+                    return (
+                      <button
+                        key={`${weekIndex}-${dayIndex}`}
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                        }}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          console.log("Button clicked:", day, isCurrentMonth);
+                          handleDateClick(
+                            day,
+                            isCurrentMonth,
+                            isPrevMonth,
+                            isNextMonth
+                          );
+                        }}
                         className={cn(
-                          "text-sm font-normal leading-5 pointer-events-none select-none",
+                          "size-8 rounded-md flex justify-center items-center gap-2.5 hover:bg-accent active:bg-accent transition-colors cursor-pointer relative z-10",
+                          !isCurrentMonth && "opacity-50",
+                          isSelected && "bg-primary",
                           isSelected && "text-primary-foreground"
                         )}
+                        style={{ WebkitTapHighlightColor: "transparent" }}
                       >
-                        {day}
-                      </span>
-                    </button>
-                  );
-                }
-              )}
+                        <span
+                          className={cn(
+                            "text-sm font-normal leading-5 pointer-events-none select-none",
+                            isSelected && "text-primary-foreground"
+                          )}
+                        >
+                          {day}
+                        </span>
+                      </button>
+                    );
+                  }
+                )}
             </div>
           ))}
         </div>
@@ -312,4 +340,3 @@ export function Calendar({ value, onChange, onClose }: CalendarProps) {
     </div>
   );
 }
-
