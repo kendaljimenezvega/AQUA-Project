@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { StatsCards } from "@/components/call-library/stats-cards";
 import { FiltersBar } from "@/components/call-library/filters-bar";
 import { CallsTable } from "@/components/call-library/calls-table";
@@ -11,11 +12,13 @@ import { useCalls } from "../hooks/useCalls";
 import { useCallStore } from "@/store/useCallStore";
 import { useProfileStore } from "@/store/profileStore";
 import { ingestAudio } from "@/api/audio";
+import { parseCallsLibraryUrlParams } from "@/lib/drillthrough-helpers";
 
 export function CallLibrary() {
+  const [searchParams] = useSearchParams();
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const { calls, loading, error, meta, refetch } = useCalls();
-  const { qcChangeTimestamp } = useCallStore();
+  const { qcChangeTimestamp, setFilters } = useCallStore();
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -23,7 +26,8 @@ export function CallLibrary() {
   // Visible to: QC and Supervisor (CSS)
   // Hidden from: Viewer, CSA
   // Read-only for: Tenant Admin (uploads list only - handled separately if endpoint exists)
-  const canUpload = selectedProfile?.id === "qc" || selectedProfile?.id === "supervisor";
+  const canUpload =
+    selectedProfile?.id === "qc" || selectedProfile?.id === "supervisor";
 
   const handleUploadClick = () => {
     console.log("Upload button clicked, opening modal");
@@ -101,6 +105,25 @@ export function CallLibrary() {
       }
     }
   }, [loading, calls.length]);
+
+  // Apply filters from URL parameters on mount (for drill-through from Analytics)
+  useEffect(() => {
+    const urlFilters = parseCallsLibraryUrlParams(searchParams);
+    if (Object.keys(urlFilters).length > 0) {
+      // Only apply if we have meaningful filters (more than just page/page_size defaults)
+      const hasNonDefaultFilters =
+        urlFilters.companyId ||
+        urlFilters.projectId ||
+        urlFilters.agentId ||
+        urlFilters.date_from ||
+        urlFilters.date_to ||
+        urlFilters.flagged;
+
+      if (hasNonDefaultFilters) {
+        setFilters(urlFilters);
+      }
+    }
+  }, [searchParams, setFilters]);
 
   // Auto-refresh calls list when QC changes occur (US6 requirement)
   useEffect(() => {

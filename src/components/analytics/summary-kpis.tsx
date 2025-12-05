@@ -1,11 +1,38 @@
 import { Users } from "lucide-react";
-import type { StatisticsResponse } from "@/types/statistics";
+import { useNavigate } from "react-router-dom";
+import { Badge } from "@/components/ui/badge";
+import type { StatisticsResponse, StatisticsFilters } from "@/types/statistics";
+import {
+  statisticsFiltersToCallFilters,
+  buildCallsLibraryUrl,
+} from "@/lib/drillthrough-helpers";
 
 interface SummaryKPIsProps {
   statistics?: StatisticsResponse | null;
+  filters?: StatisticsFilters;
 }
 
-export function SummaryKPIs({ statistics }: SummaryKPIsProps = {}) {
+export function SummaryKPIs({
+  statistics,
+  filters = {},
+}: SummaryKPIsProps = {}) {
+  const navigate = useNavigate();
+
+  // Get score source for disclosure badge
+  const scoreSource = statistics?.data.scores.source;
+  const getSourceLabel = (source?: "ai" | "final" | "mixed") => {
+    switch (source) {
+      case "final":
+        return "Using Final Score";
+      case "ai":
+        return "Using AI Score";
+      case "mixed":
+        return "Using Mixed Scores";
+      default:
+        return null;
+    }
+  };
+
   return (
     <div className="bg-background border border-input rounded-lg p-6">
       <div className="space-y-3">
@@ -14,6 +41,11 @@ export function SummaryKPIs({ statistics }: SummaryKPIsProps = {}) {
           <span className="text-sm font-semibold tracking-wide">
             SUMMARY KPIs
           </span>
+          {scoreSource && (
+            <Badge variant="outline" className="ml-2 text-xs">
+              {getSourceLabel(scoreSource)}
+            </Badge>
+          )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
@@ -27,6 +59,25 @@ export function SummaryKPIs({ statistics }: SummaryKPIsProps = {}) {
               }
               change={statistics ? undefined : "+3%"}
               positive={statistics ? undefined : true}
+              onClick={() => {
+                // Determine score range based on average
+                const avgScore = statistics?.data.scores.average || 0;
+                let scoreRange:
+                  | "excellent"
+                  | "good"
+                  | "needsImprovement"
+                  | "poor"
+                  | undefined;
+                if (avgScore >= 90) scoreRange = "excellent";
+                else if (avgScore >= 80) scoreRange = "good";
+                else if (avgScore >= 65) scoreRange = "needsImprovement";
+                else scoreRange = "poor";
+
+                const callFilters = statisticsFiltersToCallFilters(filters);
+                const url = buildCallsLibraryUrl(callFilters, { scoreRange });
+                navigate(url);
+              }}
+              clickable={!!statistics}
             />
             <KPICard
               label="Resolution"
@@ -60,27 +111,97 @@ export function SummaryKPIs({ statistics }: SummaryKPIsProps = {}) {
             />
           </div>
 
-          <div className="bg-background border border-input rounded-lg p-4">
-            <h3 className="font-semibold text-foreground mb-3">
-              Insights & Highlights
-            </h3>
-            <ul className="space-y-2 text-sm text-foreground">
-              <li className="flex items-start gap-2">
-                <span className="text-muted-foreground">•</span>
-                <span>Overall performance steady across Feb.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="text-muted-foreground">•</span>
-                <span>"Closing" remains weakest category.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="text-muted-foreground">•</span>
-                <span>
-                  AI Alignment: 89%{" "}
-                  <span className="text-[#22c55e]">▲ +4%</span> vs January
-                </span>
-              </li>
-            </ul>
+          <div className="bg-background border border-input rounded-lg p-4 space-y-4">
+            {/* Top Recurring Issues */}
+            {statistics &&
+              statistics.data.topIssues &&
+              statistics.data.topIssues.length > 0 && (
+                <div>
+                  <h3 className="font-semibold text-foreground mb-3">
+                    Top Recurring Issues
+                  </h3>
+                  <ul className="space-y-2 text-sm text-foreground">
+                    {statistics.data.topIssues.slice(0, 5).map((issue, idx) => (
+                      <li
+                        key={idx}
+                        className="flex items-start justify-between gap-2"
+                      >
+                        <span className="flex-1">{issue.issue}</span>
+                        <span className="text-muted-foreground">
+                          {issue.count} ({Math.round(issue.percentage)}%)
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+            {/* Percent Flagged by Type */}
+            {statistics && statistics.data.flaggedCalls.byLevel && (
+              <div>
+                <h3 className="font-semibold text-foreground mb-3">
+                  Flagged by Severity
+                </h3>
+                <div className="space-y-2 text-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="text-foreground">High</span>
+                    <span className="text-destructive font-medium">
+                      {statistics.data.flaggedCalls.byLevel.high.count} (
+                      {Math.round(
+                        statistics.data.flaggedCalls.byLevel.high.percentage
+                      )}
+                      %)
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-foreground">Medium</span>
+                    <span className="text-amber-500 font-medium">
+                      {statistics.data.flaggedCalls.byLevel.medium.count} (
+                      {Math.round(
+                        statistics.data.flaggedCalls.byLevel.medium.percentage
+                      )}
+                      %)
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-foreground">Low</span>
+                    <span className="text-muted-foreground font-medium">
+                      {statistics.data.flaggedCalls.byLevel.low.count} (
+                      {Math.round(
+                        statistics.data.flaggedCalls.byLevel.low.percentage
+                      )}
+                      %)
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Insights & Highlights (fallback if no statistics) */}
+            {!statistics && (
+              <div>
+                <h3 className="font-semibold text-foreground mb-3">
+                  Insights & Highlights
+                </h3>
+                <ul className="space-y-2 text-sm text-foreground">
+                  <li className="flex items-start gap-2">
+                    <span className="text-muted-foreground">•</span>
+                    <span>Overall performance steady across Feb.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-muted-foreground">•</span>
+                    <span>"Closing" remains weakest category.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-muted-foreground">•</span>
+                    <span>
+                      AI Alignment: 89%{" "}
+                      <span className="text-[#22c55e]">▲ +4%</span> vs January
+                    </span>
+                  </li>
+                </ul>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -95,6 +216,8 @@ function KPICard({
   suffix,
   positive,
   neutral,
+  onClick,
+  clickable = false,
 }: {
   label: string;
   value: string;
@@ -102,9 +225,31 @@ function KPICard({
   suffix?: string;
   positive?: boolean;
   neutral?: boolean;
+  onClick?: () => void;
+  clickable?: boolean;
 }) {
   return (
-    <div className="bg-background border border-input rounded-lg p-4">
+    <div
+      onClick={clickable ? onClick : undefined}
+      className={`bg-background border border-input rounded-lg p-4 ${
+        clickable
+          ? "cursor-pointer hover:border-primary hover:shadow-md transition-all"
+          : ""
+      }`}
+      role={clickable ? "button" : undefined}
+      tabIndex={clickable ? 0 : undefined}
+      onKeyDown={
+        clickable && onClick
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onClick();
+              }
+            }
+          : undefined
+      }
+      aria-label={clickable ? `View calls for ${label}` : undefined}
+    >
       <div className="flex items-baseline gap-1.5 flex-wrap">
         <span className="text-sm text-muted-foreground">{label}</span>
         <span className="text-xl font-bold text-foreground">{value}</span>

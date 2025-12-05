@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { CallLibrary } from "../CallLibrary";
 import { useProfileStore } from "@/store/profileStore";
 import { useCalls } from "../../hooks/useCalls";
@@ -35,6 +36,14 @@ vi.mock("@/components/upload/UploadModal", () => ({
   UploadModal: () => <div data-testid="upload-modal">Upload Modal</div>,
 }));
 
+vi.mock("@/lib/drillthrough-helpers", () => ({
+  parseCallsLibraryUrlParams: vi.fn(() => ({})),
+}));
+
+const renderWithRouter = (component: React.ReactElement) => {
+  return render(<MemoryRouter>{component}</MemoryRouter>);
+};
+
 describe("CallLibrary - Role-Based Upload Access (FR2a)", () => {
   const mockRefetch = vi.fn();
 
@@ -67,7 +76,7 @@ describe("CallLibrary - Role-Based Upload Access (FR2a)", () => {
 
     useProfileStore.getState().setSelectedProfile(qcProfile);
 
-    render(<CallLibrary />);
+    renderWithRouter(<CallLibrary />);
 
     const uploadButton = screen.getByRole("button", {
       name: /upload new audio file/i,
@@ -86,7 +95,7 @@ describe("CallLibrary - Role-Based Upload Access (FR2a)", () => {
 
     useProfileStore.getState().setSelectedProfile(supervisorProfile);
 
-    render(<CallLibrary />);
+    renderWithRouter(<CallLibrary />);
 
     const uploadButton = screen.getByRole("button", {
       name: /upload new audio file/i,
@@ -105,7 +114,7 @@ describe("CallLibrary - Role-Based Upload Access (FR2a)", () => {
 
     useProfileStore.getState().setSelectedProfile(csaProfile);
 
-    render(<CallLibrary />);
+    renderWithRouter(<CallLibrary />);
 
     const uploadButton = screen.queryByRole("button", {
       name: /upload new file/i,
@@ -124,7 +133,7 @@ describe("CallLibrary - Role-Based Upload Access (FR2a)", () => {
 
     useProfileStore.getState().setSelectedProfile(viewerProfile);
 
-    render(<CallLibrary />);
+    renderWithRouter(<CallLibrary />);
 
     const uploadButton = screen.queryByRole("button", {
       name: /upload new file/i,
@@ -143,7 +152,7 @@ describe("CallLibrary - Role-Based Upload Access (FR2a)", () => {
 
     useProfileStore.getState().setSelectedProfile(tenantAdminProfile);
 
-    render(<CallLibrary />);
+    renderWithRouter(<CallLibrary />);
 
     const uploadButton = screen.queryByRole("button", {
       name: /upload new file/i,
@@ -154,7 +163,7 @@ describe("CallLibrary - Role-Based Upload Access (FR2a)", () => {
   it("should hide upload button when no profile is selected", () => {
     useProfileStore.getState().clearProfile();
 
-    render(<CallLibrary />);
+    renderWithRouter(<CallLibrary />);
 
     const uploadButton = screen.queryByRole("button", {
       name: /upload new file/i,
@@ -173,9 +182,8 @@ describe("CallLibrary - Role-Based Upload Access (FR2a)", () => {
 
     useProfileStore.getState().setSelectedProfile(qcProfile);
 
-    render(<CallLibrary />);
+    renderWithRouter(<CallLibrary />);
 
     expect(screen.getByText("Call Library")).toBeInTheDocument();
   });
 });
-

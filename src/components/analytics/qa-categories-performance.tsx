@@ -3,12 +3,13 @@ import {
   SentimentIcon,
   sentimentConfig,
 } from "@/components/common/SentimentIcon";
-import type { StatisticsResponse } from "@/types/statistics";
+import type { StatisticsResponse, StatisticsFilters } from "@/types/statistics";
 
 type SentimentType = "Happy" | "Sad" | "Calm" | "Grateful" | "Upset";
 
 interface QACategoriesPerformanceProps {
   statistics?: StatisticsResponse | null;
+  filters?: StatisticsFilters;
 }
 
 const teamPerformanceData = [
@@ -83,7 +84,13 @@ const agentPerformanceData: Array<{
 
 export function QACategoriesPerformance({
   statistics: _statistics,
+  filters: _filters = {},
 }: QACategoriesPerformanceProps = {}) {
+  // Find weakest category for display
+  const weakestCategory = teamPerformanceData.reduce((weakest, current) =>
+    current.final < weakest.final ? current : weakest
+  );
+
   return (
     <div className="bg-background border border-input rounded-lg p-6">
       <div className="space-y-3">
@@ -150,7 +157,10 @@ export function QACategoriesPerformance({
               </div>
               <div className="mt-1">
                 <span>
-                  • Weakest Area: <strong>Closing (51%)</strong>
+                  • Weakest Area:{" "}
+                  <strong>
+                    {weakestCategory.group} ({weakestCategory.final}%)
+                  </strong>
                 </span>
               </div>
             </div>

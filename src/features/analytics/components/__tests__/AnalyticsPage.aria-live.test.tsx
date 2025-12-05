@@ -5,7 +5,9 @@ import { useStatistics } from "../../hooks/useStatistics";
 
 vi.mock("../../hooks/useStatistics");
 vi.mock("@/components/analytics/analytics-header", () => ({
-  AnalyticsHeader: () => <div data-testid="analytics-header">Analytics Header</div>,
+  AnalyticsHeader: () => (
+    <div data-testid="analytics-header">Analytics Header</div>
+  ),
 }));
 vi.mock("@/components/analytics/summary-kpis", () => ({
   SummaryKPIs: () => <div data-testid="summary-kpis">Summary KPIs</div>,
@@ -64,9 +66,10 @@ describe("AnalyticsPage ARIA Live Regions", () => {
 
     const alert = screen.getByRole("alert");
     expect(alert).toBeInTheDocument();
-    expect(alert).toHaveTextContent("Failed to load statistics");
+    expect(alert).toHaveTextContent(
+      "No data available for the requested filter set"
+    );
     expect(alert).toHaveAttribute("aria-live", "assertive");
     expect(alert).toHaveAttribute("aria-atomic", "true");
   });
 });
-
