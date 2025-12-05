@@ -242,5 +242,35 @@ describe("RoleSelector - FR1 Role Switching", () => {
       unmount();
     }
   });
+
+  it("should render Platform Admin as disabled and prevent selection", async () => {
+    const user = userEvent.setup();
+    const currentProfile = PROFILES[0];
+
+    vi.mocked(useProfileStore).mockReturnValue({
+      selectedProfile: currentProfile,
+      setSelectedProfile: mockSetSelectedProfile,
+      clearProfile: vi.fn(),
+    });
+
+    render(
+      <BrowserRouter>
+        <RoleSelector />
+      </BrowserRouter>
+    );
+
+    const [mainButton] = screen.getAllByRole<HTMLButtonElement>("button");
+    await user.click(mainButton);
+
+    const platformAdminButton = screen.getByRole<HTMLButtonElement>("button", {
+      name: /platform admin/i,
+    });
+
+    expect(platformAdminButton).toBeDisabled();
+    expect(platformAdminButton).toHaveAttribute("aria-disabled", "true");
+    platformAdminButton.click();
+    expect(mockSetSelectedProfile).not.toHaveBeenCalled();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
 });
 
