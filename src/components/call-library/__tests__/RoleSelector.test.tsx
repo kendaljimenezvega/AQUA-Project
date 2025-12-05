@@ -172,8 +172,6 @@ describe("RoleSelector - FR1 Role Switching", () => {
 
   it("should navigate to correct route for each role when switching", async () => {
     const user = userEvent.setup();
-    const currentProfile = PROFILES[0]; // Start with QC
-
     const roleRoutes = [
       { id: "qc", route: "/calls" },
       { id: "csa", route: "/calls" },
@@ -186,13 +184,15 @@ describe("RoleSelector - FR1 Role Switching", () => {
       vi.clearAllMocks();
       const newProfile = PROFILES.find((p) => p.id === id)!;
 
+      const fallbackProfile = PROFILES.find((p) => p.id !== newProfile.id)!;
+
       vi.mocked(useProfileStore).mockReturnValue({
-        selectedProfile: currentProfile,
+        selectedProfile: fallbackProfile,
         setSelectedProfile: mockSetSelectedProfile,
         clearProfile: vi.fn(),
       });
 
-      render(
+      const { unmount } = render(
         <BrowserRouter>
           <RoleSelector />
         </BrowserRouter>
@@ -210,6 +210,8 @@ describe("RoleSelector - FR1 Role Switching", () => {
       await waitFor(() => {
         expect(mockNavigate).toHaveBeenCalledWith(route);
       });
+
+      unmount();
     }
   });
 });

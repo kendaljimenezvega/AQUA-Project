@@ -25,6 +25,14 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
+    include: [
+      'src/**/*.{test,spec}.{ts,tsx}',
+      'src/**/__tests__/**/*.{ts,tsx}',
+    ],
+    exclude: [
+      'aqua-bff/**',
+      'node_modules/**',
+    ],
     setupFiles: ['./src/test/setup.ts'],
     css: true,
     coverage: {
@@ -37,29 +45,6 @@ export default defineConfig({
         '**/*.config.*',
         '**/mockData',
         'dist/',
-      ],
-    },
-    // Use node environment for backend tests
-    environmentMatchGlobs: [
-      ['aqua-bff/**', 'node'],
-    ],
-    // Handle CommonJS modules for backend tests
-    server: {
-      deps: {
-        inline: ['pino', 'pino-http', 'supertest'],
-      },
-      fs: {
-        // Allow reading from BFF node_modules
-        allow: ['..'],
-      },
-    },
-    // Resolve modules from BFF directory
-    resolve: {
-      alias: [
-        {
-          find: /^uuid$/,
-          replacement: path.resolve(__dirname, './aqua-bff/node_modules/uuid/dist/index.js'),
-        },
       ],
     },
   },
