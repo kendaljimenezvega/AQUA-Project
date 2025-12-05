@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Navigate } from "react-router-dom";
 import { AnalyticsHeader } from "@/components/analytics/analytics-header";
 import { SummaryKPIs } from "@/components/analytics/summary-kpis";
 import { QACategoriesPerformance } from "@/components/analytics/qa-categories-performance";
@@ -8,11 +9,38 @@ import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Card, CardContent } from "@/components/ui/card";
 import { AlertCircle } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { useProfileStore } from "@/store/profileStore";
+import { ROUTES } from "@/constants/routes";
 import type { StatisticsFilters } from "@/types/statistics";
 
 const ANALYTICS_FILTERS_STORAGE_KEY = "analytics-filters";
 
 export function AnalyticsPage() {
+  const selectedProfile = useProfileStore((state) => state.selectedProfile);
+  
+  // FR5: Role-based access control
+  // CSS (supervisor) - full access
+  // QC - limited (if API supports required filters)
+  // CSA - hidden
+  // Viewer - charts-only (no drill into transcripts)
+  const isSupervisor = selectedProfile?.id === "supervisor";
+  const isQC = selectedProfile?.id === "qc";
+  const isCSA = selectedProfile?.id === "csa";
+  const isViewer = selectedProfile?.id === "viewer";
+  
+  // Hide Analytics from CSA
+  if (isCSA) {
+    return <Navigate to={ROUTES.CALLS} replace />;
+  }
+  
+  // Allow Supervisor and QC (QC access is limited by API filter support)
+  // Allow Viewer (charts-only mode)
+  const hasAccess = isSupervisor || isQC || isViewer;
+  
+  if (!hasAccess) {
+    return <Navigate to={ROUTES.CALLS} replace />;
+  }
   // Restore filters from sessionStorage on mount
   const [filters, setFilters] = useState<StatisticsFilters>(() => {
     try {
@@ -42,6 +70,22 @@ export function AnalyticsPage() {
 
   return (
     <div data-testid="analytics-page" className="space-y-6">
+      {/* FR5: Viewer mode indicator */}
+      {isViewer && (
+        <Card className="border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950">
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 border-blue-300 dark:border-blue-700">
+                Limited Viewer Mode
+              </Badge>
+              <span className="text-sm text-muted-foreground">
+                Charts and aggregated data only. No access to call details or transcripts.
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+      
       <AnalyticsHeader filters={filters} onFiltersChange={setFilters} />
 
       {/* Loading state */}
@@ -95,7 +139,13 @@ export function AnalyticsPage() {
       {/* Success state - render statistics */}
       {!loading && !error && statistics && statistics.data.totalCalls > 0 && (
         <>
-          <SummaryKPIs statistics={statistics} filters={filters} />
+          {/* FR5: Viewer sees charts only, no drill-through */}
+          <SummaryKPIs 
+            statistics={statistics} 
+            filters={filters} 
+            isViewer={isViewer}
+          />
+          {/* FR5: Viewer can see QA categories and AI alignment charts */}
           <QACategoriesPerformance statistics={statistics} filters={filters} />
           <AIHumanAlignment statistics={statistics} filters={filters} />
         </>

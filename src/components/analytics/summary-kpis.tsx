@@ -10,11 +10,13 @@ import {
 interface SummaryKPIsProps {
   statistics?: StatisticsResponse | null;
   filters?: StatisticsFilters;
+  isViewer?: boolean;
 }
 
 export function SummaryKPIs({
   statistics,
   filters = {},
+  isViewer = false,
 }: SummaryKPIsProps = {}) {
   const navigate = useNavigate();
 
@@ -60,6 +62,9 @@ export function SummaryKPIs({
               change={statistics ? undefined : "+3%"}
               positive={statistics ? undefined : true}
               onClick={() => {
+                // FR5: Viewer cannot drill through to call details
+                if (isViewer) return;
+                
                 // Determine score range based on average
                 const avgScore = statistics?.data.scores.average || 0;
                 let scoreRange:
@@ -77,7 +82,7 @@ export function SummaryKPIs({
                 const url = buildCallsLibraryUrl(callFilters, { scoreRange });
                 navigate(url);
               }}
-              clickable={!!statistics}
+              clickable={!!statistics && !isViewer}
             />
             <KPICard
               label="Resolution"
