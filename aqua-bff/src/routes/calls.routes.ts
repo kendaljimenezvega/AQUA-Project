@@ -90,13 +90,25 @@ router.get(
   validateRequest({ query: callsListQuerySchema }),
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      // Normalize flagged parameter: Express may send string or array
+      // Convert single string to array for consistency
+      let flagged: ('high' | 'medium' | 'low')[] | undefined;
+      if (req.query.flagged) {
+        if (Array.isArray(req.query.flagged)) {
+          flagged = req.query.flagged as ('high' | 'medium' | 'low')[];
+        } else {
+          // Single value - convert to array
+          flagged = [req.query.flagged as 'high' | 'medium' | 'low'];
+        }
+      }
+
       const filters = {
         companyId: req.query.companyId ? Number(req.query.companyId) : undefined,
         projectId: req.query.projectId ? Number(req.query.projectId) : undefined,
         agentId: req.query.agentId as string | undefined,
         dateFrom: req.query.dateFrom as string | undefined,
         dateTo: req.query.dateTo as string | undefined,
-        flagged: req.query.flagged as ('high' | 'medium' | 'low')[] | undefined,
+        flagged,
         page: req.query.page ? Number(req.query.page) : 1,
         pageSize: req.query.pageSize ? Number(req.query.pageSize) : 20,
         sortBy: req.query.sortBy as 'dateTime' | 'score' | 'flag' | 'company' | 'project' | 'agent' | undefined,
