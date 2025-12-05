@@ -68,6 +68,13 @@ export function CompaniesPage() {
 
   const totalCompanies = companies.length;
   const showingCount = filteredCompanies.length;
+  
+  // Pagination calculations
+  const pageSize = 10;
+  const totalPages = Math.ceil(sortedCompanies.length / pageSize);
+  const startIndex = (currentPage - 1) * pageSize;
+  const endIndex = startIndex + pageSize;
+  const paginatedCompanies = sortedCompanies.slice(startIndex, endIndex);
 
   const handleDelete = async () => {
     if (!selectedCompany) return;
@@ -238,18 +245,18 @@ export function CompaniesPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {sortedCompanies.length === 0 ? (
+            {paginatedCompanies.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={canManage ? 2 : 1} className="py-8">
+                <TableCell colSpan={canManage ? 6 : 5} className="py-8">
                   <EmptyState title="No companies found" />
                 </TableCell>
               </TableRow>
             ) : (
-              sortedCompanies.map((company, index) => (
+              paginatedCompanies.map((company, index) => (
                 <TableRow
                   key={company.id}
                   className={`${
-                    index < sortedCompanies.length - 1
+                    index < paginatedCompanies.length - 1
                       ? "border-b border-border"
                       : ""
                   }`}
@@ -260,6 +267,26 @@ export function CompaniesPage() {
                   >
                     <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap font-medium">
                       {company.name}
+                    </div>
+                  </TableCell>
+                  <TableCell className="py-3 px-3">
+                    <div className="text-muted-foreground font-inter text-sm font-normal leading-5">
+                      N/A
+                    </div>
+                  </TableCell>
+                  <TableCell className="py-3 px-3">
+                    <div className="text-muted-foreground font-inter text-sm font-normal leading-5">
+                      N/A
+                    </div>
+                  </TableCell>
+                  <TableCell className="py-3 px-3">
+                    <div className="text-muted-foreground font-inter text-sm font-normal leading-5">
+                      N/A
+                    </div>
+                  </TableCell>
+                  <TableCell className="py-3 px-3">
+                    <div className="text-muted-foreground font-inter text-sm font-normal leading-5">
+                      N/A
                     </div>
                   </TableCell>
                   {canManage && (
@@ -295,53 +322,61 @@ export function CompaniesPage() {
       </div>
 
       {/* Pagination */}
-      <div className="flex justify-center items-center gap-2 py-6 bg-background">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="flex items-center gap-1 h-10 px-4 rounded-md"
-          onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-        >
-          <ChevronLeft className="h-4 w-4" />
-          <span className="font-medium text-sm text-foreground">Previous</span>
-        </Button>
+      {totalPages > 1 && (
+        <div className="flex justify-center items-center gap-2 py-6 bg-background">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="flex items-center gap-1 h-10 px-4 rounded-md"
+            onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+            disabled={currentPage === 1}
+          >
+            <ChevronLeft className="h-4 w-4" />
+            <span className="font-medium text-sm text-foreground">Previous</span>
+          </Button>
 
-        <Button
-          variant="ghost"
-          size="sm"
-          className={`w-10 h-10 rounded-md font-medium text-sm text-foreground ${
-            currentPage === 1 ? "border border-border" : ""
-          }`}
-          onClick={() => setCurrentPage(1)}
-        >
-          1
-        </Button>
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
+            // Show first page, last page, current page, and pages around current
+            if (
+              page === 1 ||
+              page === totalPages ||
+              (page >= currentPage - 1 && page <= currentPage + 1)
+            ) {
+              return (
+                <Button
+                  key={page}
+                  variant="ghost"
+                  size="sm"
+                  className={`w-10 h-10 rounded-md font-medium text-sm text-foreground ${
+                    currentPage === page ? "border border-border" : ""
+                  }`}
+                  onClick={() => setCurrentPage(page)}
+                >
+                  {page}
+                </Button>
+              );
+            } else if (page === currentPage - 2 || page === currentPage + 2) {
+              return (
+                <div key={page} className="w-9 h-9 flex justify-center items-center">
+                  <MoreHorizontal className="h-6 w-6 text-foreground" />
+                </div>
+              );
+            }
+            return null;
+          })}
 
-        <Button
-          variant="ghost"
-          size="sm"
-          className={`w-10 h-10 rounded-md font-medium text-sm text-foreground ${
-            currentPage === 2 ? "border border-border" : ""
-          }`}
-          onClick={() => setCurrentPage(2)}
-        >
-          2
-        </Button>
-
-        <div className="w-9 h-9 flex justify-center items-center">
-          <MoreHorizontal className="h-6 w-6 text-foreground" />
+          <Button
+            variant="ghost"
+            size="sm"
+            className="flex items-center gap-1 h-10 px-4 rounded-md"
+            onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+            disabled={currentPage === totalPages}
+          >
+            <span className="font-medium text-sm text-foreground">Next</span>
+            <ChevronRight className="h-4 w-4" />
+          </Button>
         </div>
-
-        <Button
-          variant="ghost"
-          size="sm"
-          className="flex items-center gap-1 h-10 px-4 rounded-md"
-          onClick={() => setCurrentPage((prev) => prev + 1)}
-        >
-          <span className="font-medium text-sm text-foreground">Next</span>
-          <ChevronRight className="h-4 w-4" />
-        </Button>
-      </div>
+      )}
 
       <CreateCompanyModal
         open={createModalOpen}
