@@ -22,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Hourglass, Trash2, ChevronDown } from "lucide-react";
+import { Hourglass, Trash2, ChevronDown, X } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
@@ -31,11 +31,13 @@ interface ImportCallsModalProps {
   onOpenChange: (open: boolean) => void;
   files?: Array<{
     id: string;
+    fileName: string;
     callDate: string;
     duration: string;
     agent: string;
+    company: string;
     project: string;
-    status: "Ready" | "Queued";
+    status: "Ready" | "Queued" | "Failed";
     fileId?: string; // File ID (callId) from upload
   }>;
   onImportComplete?: () => void; // Callback to close all modals and return to Call Library

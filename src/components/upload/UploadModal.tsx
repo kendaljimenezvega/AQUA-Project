@@ -65,13 +65,17 @@ interface UploadModalProps {
   onUpload?: (files: File[], metadata: MetadataValues) => Promise<void>;
 }
 
+type ImportCallsModalFileStatus = "Ready" | "Queued" | "Failed";
+
 type ImportCallsModalFile = {
   id: string;
+  fileName: string;
   callDate: string;
   duration: string;
   agent: string;
+  company: string;
   project: string;
-  status: "Ready" | "Queued";
+  status: ImportCallsModalFileStatus;
   fileId?: string;
 };
 
@@ -519,21 +523,72 @@ export function UploadModal({
    */
   const transformFilesForImportModal = (
     files: SelectedFile[],
-    metadata: MetadataValues,
-    agentsList: Agent[],
-    projectsList: Project[]
+    options: {
+      applyMetadataToAll: boolean;
+      globalMetadata: MetadataValues;
+      fileMetadata: Record<string, MetadataValues>;
+      agentsList: Agent[];
+      companiesList: Company[];
+      projectsList: Project[];
+    }
   ): ImportCallsModalFile[] => {
+    const {
+      applyMetadataToAll: applyToAll,
+      globalMetadata: defaultMetadata,
+      fileMetadata,
+      agentsList,
+      companiesList,
+      projectsList,
+    } = options;
+
+    const resolveMetadataForFile = (fileId: string): MetadataValues => {
+      if (applyToAll) {
+        return defaultMetadata;
+      }
+      return fileMetadata[fileId] || defaultMetadata;
+    };
+
+    const formatCallDate = (file: File) => {
+      const timestamp = file.lastModified;
+      if (!timestamp) {
+        return "-";
+      }
+      const date = new Date(timestamp);
+      if (Number.isNaN(date.getTime())) {
+        return "-";
+      }
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      const hours = String(date.getHours()).padStart(2, "0");
+      const minutes = String(date.getMinutes()).padStart(2, "0");
+
+      return `${year}-${month}-${day} ${hours}:${minutes}`;
+    };
+
     // Include all uploaded files, not just completed ones
     return files.map((selectedFile) => {
+      const metadataForFile = resolveMetadataForFile(selectedFile.id);
+
       // Find agent by ID
-      const agent = agentsList.find((a) => a.id === metadata.agentId);
+      const agent = agentsList.find((a) => a.id === metadataForFile.agentId);
       const agentName = agent
         ? `${agent.firstname} ${agent.lastname}`
-        : metadata.agentId || "Unknown";
+        : metadataForFile.agentId || "Unknown";
 
       // Find project by ID
-      const project = projectsList.find((p) => p.id === metadata.projectId);
-      const projectName = project?.name || metadata.projectId || "Unknown";
+      const project = projectsList.find(
+        (p) => p.id === metadataForFile.projectId
+      );
+      const projectName =
+        project?.name || metadataForFile.projectId || "Unknown";
+
+      // Find company by ID
+      const company = companiesList.find(
+        (c) => c.id === metadataForFile.companyId
+      );
+      const companyName =
+        company?.name || metadataForFile.companyId || "Unknown";
 
       // Format duration
       const durationStr =
@@ -541,23 +596,21 @@ export function UploadModal({
           ? formatDuration(selectedFile.duration)
           : "-";
 
-      // Format call date (use current date/time)
-      const now = new Date();
-      const callDate = `${now.getFullYear()}-${String(
-        now.getMonth() + 1
-      ).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")} ${String(
-        now.getHours()
-      ).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-
       // Map status
-      const status: "Ready" | "Queued" =
-        selectedFile.status === "done" ? "Ready" : "Queued";
+      let status: ImportCallsModalFileStatus = "Queued";
+      if (selectedFile.status === "done") {
+        status = "Ready";
+      } else if (selectedFile.status === "failed") {
+        status = "Failed";
+      }
 
       return {
         id: selectedFile.id,
-        callDate,
+        fileName: selectedFile.file.name,
+        callDate: formatCallDate(selectedFile.file),
         duration: durationStr,
         agent: agentName,
+        company: companyName,
         project: projectName,
         status,
         fileId: selectedFile.callId,
@@ -745,9 +798,14 @@ export function UploadModal({
 
       const transformedFiles = transformFilesForImportModal(
         filesWithCallIds,
-        metadata,
-        agents,
-        projects
+        {
+          applyMetadataToAll,
+          globalMetadata,
+          fileMetadata,
+          agentsList: agents,
+          companiesList: companies,
+          projectsList: projects,
+        }
       );
       // Check again before setting import files and opening modal
       if (!isModalOpenRef.current) {
