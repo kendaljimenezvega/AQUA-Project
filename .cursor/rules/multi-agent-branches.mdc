@@ -1,0 +1,32 @@
+---
+alwaysApply: false
+---
+
+# Multi-Agent Branch Workflow Rules
+
+When working on multiple branches simultaneously with different Cursor agents:
+
+## File Organization
+- **Keep features isolated**: Each agent should work in `src/features/<feature-name>/`
+- **Avoid shared files**: Don't modify `src/App.tsx`, `package.json`, or shared utilities unless necessary
+- **Use composition**: Create new components instead of modifying shared ones
+
+## Conflict Prevention
+- Check conflicts before major changes: `npm run branch:conflicts`
+- Sync with main daily: `npm run branch:sync`
+- Commit frequently: `./scripts/quick-commit.sh feat "message"`
+
+## Quick Commands
+- `npm run branch:status` - Check all branch statuses
+- `npm run branch:switch <branch>` - Switch to a branch
+- `npm run branch:sync` - Sync current branch with main
+- `npm run branch:conflicts` - Check for file conflicts
+
+## Best Practices
+1. One feature per branch
+2. Work in feature-specific directories
+3. Sync with main once per day
+4. Commit every 2-3 hours
+5. Check conflicts before big changes
+
+See `MULTI_AGENT_WORKFLOW.md` for detailed guide.

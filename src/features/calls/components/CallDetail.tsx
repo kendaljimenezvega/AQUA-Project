@@ -38,6 +38,14 @@ import { useCallStore } from "@/store/useCallStore";
 import { saveQCFeedback, overrideScore } from "@/api/calls";
 import { handleApiError } from "@/api/client";
 import { redactPII } from "@/lib/pii-redaction";
+import { Badge } from "@/components/ui/badge";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { AlertTriangle } from "lucide-react";
 import type { Call, SentimentAnalysis } from "@/types/call";
 
 export function CallDetail() {
@@ -122,6 +130,7 @@ function CallDetailContent({
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
   const isReadOnly = selectedProfile?.id === "csa";
   const isQC = selectedProfile?.id === "qc";
+  const isViewer = selectedProfile?.id === "viewer";
 
   // Local state to update call after QC feedback save
   const [call, setCall] = useState<Call>(initialCall);
@@ -137,6 +146,27 @@ function CallDetailContent({
       setActiveTab("summary");
     }
   }, [isReadOnly, activeTab, setActiveTab]);
+
+  // FR4: Viewer role access check - hide call details for Viewer
+  // Must be after all hooks to avoid conditional hook calls
+  if (isViewer) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Card>
+          <CardContent className="pt-6">
+            <p className="text-muted-foreground text-center">
+              Call details are not available for your role.
+            </p>
+            <div className="mt-4 flex justify-center">
+              <Button asChild>
+                <Link to={ROUTES.CALLS}>Back to Calls</Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   // Calculate scores with null checks - prefer scores from API, fallback to calculation
   const scoreCard = call.scoreCard || { groups: [] };
@@ -217,10 +247,14 @@ function CallDetailContent({
       </div>
 
       {/* Subtitle */}
-      <div className="self-stretch justify-start">
-        <span className="text-primary text-base font-normal font-['Inter'] leading-7">
-          AI Analysis Completed | Reviewed by QC_Maria | {date} |{" "}
-        </span>
+      <div className="self-stretch justify-start flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-2">
+          {/* FR4: Analysis Status Display */}
+          <AnalysisStatusBadge processState={call.processState} />
+          <span className="text-primary text-base font-normal font-['Inter'] leading-7">
+            | Reviewed by QC_Maria | {date} |{" "}
+          </span>
+        </div>
         <span className="text-primary text-base font-normal font-['Inter'] leading-7">
           Powered by AQUA AI Scoring Engine — Results may require human review.
         </span>
@@ -1410,6 +1444,33 @@ function TranscriptTab({
             </div>
           </div>
 
+          {/* FR4: Partial Transcript Banner */}
+          {(() => {
+            // Detect if transcript is partial/incomplete
+            const isPartialTranscript =
+              diarization.length > 0 &&
+              (diarization.some(
+                (turn, idx) =>
+                  turn.turnIndex !== undefined &&
+                  idx > 0 &&
+                  diarization[idx - 1].turnIndex !== undefined &&
+                  turn.turnIndex! - diarization[idx - 1].turnIndex! > 1
+              ) ||
+                (rawText.length > 0 && diarization.length === 0) ||
+                (diarization.length > 0 &&
+                  diarization.some((turn) => !turn.text || turn.text.trim() === "")));
+            return isPartialTranscript ? (
+              <div className="mb-4 p-3 rounded-md bg-amber-50 border border-amber-200 dark:bg-amber-900/20 dark:border-amber-800">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-amber-800 dark:text-amber-200" />
+                  <p className="text-sm text-amber-800 dark:text-amber-200 font-medium">
+                    Transcript incomplete — some segments may be missing
+                  </p>
+                </div>
+              </div>
+            ) : null;
+          })()}
+
           {/* Header with icon and export buttons */}
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-2">
@@ -1452,6 +1513,24 @@ function TranscriptTab({
               aria-labelledby="raw-transcript-tab"
               tabIndex={0}
             >
+              {/* FR4: Partial Transcript Banner for Raw Tab */}
+              {(() => {
+                const isPartialRaw =
+                  rawText.length > 0 &&
+                  (rawText.trim().endsWith("...") ||
+                    rawText.length < 100 ||
+                    (diarization.length > 0 && rawText.length < diarization.length * 50));
+                return isPartialRaw ? (
+                  <div className="mb-4 p-3 rounded-md bg-amber-50 border border-amber-200 dark:bg-amber-900/20 dark:border-amber-800">
+                    <div className="flex items-center gap-2">
+                      <AlertTriangle className="w-4 h-4 text-amber-800 dark:text-amber-200" />
+                      <p className="text-sm text-amber-800 dark:text-amber-200 font-medium">
+                        Transcript incomplete — some segments may be missing
+                      </p>
+                    </div>
+                  </div>
+                ) : null;
+              })()}
               {rawText ? (
                 <div className="p-4 bg-muted rounded-lg">
                   <p className="text-sm whitespace-pre-wrap text-foreground leading-6">
@@ -1524,11 +1603,12 @@ function TranscriptTab({
                             {turn.turnIndex ?? idx}
                           </div>
                         </div>
-                        {/* Speaker Column */}
+                        {/* Speaker Column - FR4: Speaker Fallback */}
                         <div className="w-28 p-3">
-                          <div className="text-sm text-foreground line-clamp-1">
-                            {turn.speaker}
-                          </div>
+                          <SpeakerLabel
+                            speaker={turn.speaker}
+                            turnIndex={turn.turnIndex ?? idx}
+                          />
                         </div>
                         {/* Text Column */}
                         <div className="flex-1 p-3">
@@ -2514,6 +2594,96 @@ function SentimentLegend({ color, label }: { color: string; label: string }) {
       ></div>
       <span className="text-xs text-muted-foreground">{label}</span>
     </div>
+  );
+}
+
+// FR4: Analysis Status Badge Component
+function AnalysisStatusBadge({ processState }: { processState: string }) {
+  // Normalize processState to standard status values
+  const getStatus = (
+    state: string
+  ): "queued" | "processing" | "done" | "failed" => {
+    const normalized = state.toLowerCase();
+    if (normalized.includes("queued")) return "queued";
+    if (
+      normalized.includes("processing") ||
+      normalized.includes("in_progress") ||
+      normalized.includes("in-progress")
+    )
+      return "processing";
+    if (normalized.includes("failed") || normalized.includes("error"))
+      return "failed";
+    return "done"; // Default to done
+  };
+
+  const status = getStatus(processState);
+  const statusLabels: Record<string, string> = {
+    queued: "Queued",
+    processing: "Processing",
+    done: "Completed",
+    failed: "Failed",
+  };
+
+  const statusColors: Record<string, string> = {
+    queued: "bg-yellow-100 text-yellow-800 border-yellow-300 dark:bg-yellow-900/20 dark:text-yellow-400 dark:border-yellow-800",
+    processing: "bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800",
+    done: "bg-green-100 text-green-800 border-green-300 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800",
+    failed: "bg-red-100 text-red-800 border-red-300 dark:bg-red-900/20 dark:text-red-400 dark:border-red-800",
+  };
+
+  return (
+    <Badge
+      variant="outline"
+      className={`${statusColors[status]} font-normal`}
+    >
+      Analysis: {statusLabels[status]}
+    </Badge>
+  );
+}
+
+// FR4: Speaker Label Component with Fallback
+function SpeakerLabel({
+  speaker,
+  turnIndex,
+}: {
+  speaker: string;
+  turnIndex: number;
+}) {
+  // Check if speaker is "Agent" or "Customer" (case-insensitive)
+  const normalizedSpeaker = speaker?.trim() || "";
+  const isAgentOrCustomer =
+    normalizedSpeaker === "Agent" ||
+    normalizedSpeaker === "Customer" ||
+    normalizedSpeaker.toLowerCase() === "agent" ||
+    normalizedSpeaker.toLowerCase() === "customer";
+
+  if (isAgentOrCustomer) {
+    // Return capitalized version for consistency
+    const displayLabel =
+      normalizedSpeaker.charAt(0).toUpperCase() +
+      normalizedSpeaker.slice(1).toLowerCase();
+    return (
+      <div className="text-sm text-foreground line-clamp-1">{displayLabel}</div>
+    );
+  }
+
+  // Fallback to Speaker A/B when labels are unavailable
+  // Use turnIndex to determine speaker (even = A, odd = B)
+  const speakerLabel = turnIndex % 2 === 0 ? "Speaker A" : "Speaker B";
+
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <div className="text-sm text-foreground line-clamp-1 cursor-help">
+            {speakerLabel}
+          </div>
+        </TooltipTrigger>
+        <TooltipContent>
+          <p>Labels unavailable</p>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 

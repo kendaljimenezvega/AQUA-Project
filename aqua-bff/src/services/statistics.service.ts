@@ -60,9 +60,14 @@ class StatisticsService {
     // 5. Calculate aggregations
     const totalCalls = filteredSummaries.length;
 
-    // Scores
+    // Scores - FR5: Use Final score when present, otherwise AI score
+    // CallSummary.scoreCard represents the score to use (may be Final if overridden)
     const scores = filteredSummaries.map(s => s.scoreCard);
     const avgScore = scores.reduce((a, b) => a + b, 0) / scores.length;
+
+    // FR5: Detect score source - for MVP, default to 'ai' since CallSummary only has scoreCard
+    // In a full implementation, we would check Call objects for finalScore overrides
+    const scoreSource: 'ai' | 'final' | 'mixed' = 'ai';
 
     // Flagged calls
     const flaggedCalls = filteredSummaries.filter(s => s.Flagged);
@@ -88,7 +93,7 @@ class StatisticsService {
         totalCalls,
         scores: {
           average: Math.round(avgScore * 10) / 10,
-          source: 'ai', // All scores are AI for now; change when final scores exist
+          source: scoreSource,
           min: Math.min(...scores),
           max: Math.max(...scores),
         },

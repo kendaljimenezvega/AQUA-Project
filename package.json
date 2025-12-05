@@ -17,7 +17,12 @@
     "pretest": "node ./scripts/ensure-bff-deps.cjs",
     "test": "vitest",
     "test:ui": "vitest --ui",
-    "test:coverage": "vitest --coverage"
+    "test:coverage": "vitest --coverage",
+    "branch:status": "./scripts/branch-track.sh status",
+    "branch:update": "./scripts/branch-track.sh update",
+    "branch:conflicts": "./scripts/branch-track.sh conflicts",
+    "branch:sync": "./scripts/branch-sync.sh rebase",
+    "branch:switch": "./scripts/branch-switch.sh"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
