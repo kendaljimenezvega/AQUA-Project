@@ -20,6 +20,8 @@ export const API_ENDPOINTS = {
   // BFF statistics endpoints (port 3002)
   STATISTICS: "/api/v1/statistics",
   STATISTICS_DRILLTHROUGH: "/api/v1/statistics/drillthrough",
+  // BFF profile endpoint (port 3002)
+  PROFILE: "/api/v1/profile",
   // .NET API endpoints (port 8080) - legacy, use UPLOADS for BFF
   INGEST_AUDIO: "/IngestAudio",
   AUDIOS: "/Audios",

@@ -1,6 +1,5 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { MainLayout } from "./components/layout/MainLayout";
 import { CallLibraryLayout } from "./components/layout/CallLibraryLayout";
 import { LoadingSpinner } from "./components/common/LoadingSpinner";
 import { useProfileStore } from "./store/profileStore";
@@ -21,11 +20,6 @@ const CallDetail = lazy(() =>
 const AgentList = lazy(() =>
   import("./features/agents/components/AgentList").then((m) => ({
     default: m.AgentList,
-  }))
-);
-const CompanyList = lazy(() =>
-  import("./features/companies/components/CompanyList").then((m) => ({
-    default: m.CompanyList,
   }))
 );
 const CompaniesPage = lazy(() =>
@@ -63,21 +57,16 @@ const UserList = lazy(() =>
     default: m.UserList,
   }))
 );
+const UserSettingsPage = lazy(() =>
+  import("./features/settings/components/UserSettingsPage").then((m) => ({
+    default: m.UserSettingsPage,
+  }))
+);
 const Intro = lazy(() =>
   import("./features/intro/components/Intro").then((m) => ({
     default: m.Intro,
   }))
 );
-
-function ProtectedLayout() {
-  const selectedProfile = useProfileStore((state) => state.selectedProfile);
-
-  if (!selectedProfile) {
-    return <Navigate to={ROUTES.ROLE_PICKER} replace />;
-  }
-
-  return <MainLayout />;
-}
 
 function ProtectedCallLibraryLayout() {
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
@@ -103,25 +92,31 @@ function App() {
         <Suspense fallback={<RouteLoader />}>
           <Routes>
             <Route path={ROUTES.ROLE_PICKER} element={<Intro />} />
-            <Route element={<ProtectedLayout />}>
-              <Route path="agents" element={<AgentList />} />
-              <Route path="companies" element={<CompanyList />} />
-              <Route path="projects" element={<ProjectList />} />
-              <Route path="users" element={<UserList />} />
-            </Route>
             <Route path="/calls" element={<ProtectedCallLibraryLayout />}>
               <Route index element={<CallLibrary />} />
               <Route path=":id" element={<CallDetail />} />
+            </Route>
+            <Route path="/agents" element={<ProtectedCallLibraryLayout />}>
+              <Route index element={<AgentList />} />
+            </Route>
+            <Route path="/companies" element={<ProtectedCallLibraryLayout />}>
+              <Route index element={<CompaniesPage />} />
+              <Route path=":id" element={<CompanyDetail />} />
+            </Route>
+            <Route path="/projects" element={<ProtectedCallLibraryLayout />}>
+              <Route index element={<ProjectList />} />
+            </Route>
+            <Route path="/users" element={<ProtectedCallLibraryLayout />}>
+              <Route index element={<UserList />} />
+            </Route>
+            <Route path="/profile" element={<ProtectedCallLibraryLayout />}>
+              <Route index element={<UserSettingsPage />} />
             </Route>
             <Route path="/team" element={<ProtectedCallLibraryLayout />}>
               <Route index element={<TeamPage />} />
             </Route>
             <Route path="/team-member" element={<ProtectedCallLibraryLayout />}>
               <Route path=":id" element={<TeamMemberDetail />} />
-            </Route>
-            <Route path="/companies" element={<ProtectedCallLibraryLayout />}>
-              <Route index element={<CompaniesPage />} />
-              <Route path=":id" element={<CompanyDetail />} />
             </Route>
             <Route path="/analytics" element={<ProtectedCallLibraryLayout />}>
               <Route index element={<AnalyticsPage />} />

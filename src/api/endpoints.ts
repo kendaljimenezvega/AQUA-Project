@@ -32,6 +32,8 @@ export const endpoints = {
   statistics: () => getEndpoint(API_ENDPOINTS.STATISTICS),
   statisticsDrillthrough: () =>
     getEndpoint(API_ENDPOINTS.STATISTICS_DRILLTHROUGH),
+  // BFF profile endpoint
+  profile: () => getEndpoint(API_ENDPOINTS.PROFILE),
   // .NET API endpoints (legacy)
   ingestAudio: () => getEndpoint(API_ENDPOINTS.INGEST_AUDIO),
   audios: () => getEndpoint(API_ENDPOINTS.AUDIOS),

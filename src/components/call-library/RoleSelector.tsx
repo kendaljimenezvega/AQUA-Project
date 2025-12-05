@@ -3,9 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { useProfileStore } from "@/store/profileStore";
 import { PROFILES } from "@/features/intro/constants/profiles";
 import { Button } from "@/components/ui/button";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ProfileOption } from "@/features/intro/types";
+import { ROUTES } from "@/constants/routes";
 
 const colorClasses = {
   blue: "bg-blue-500",
@@ -119,6 +120,19 @@ export function RoleSelector() {
                   }
                 )}
               </div>
+              <div className="border-t my-2" />
+              <button
+                onClick={() => {
+                  setIsOpen(false);
+                  navigate(ROUTES.PROFILE);
+                }}
+                className="w-full flex items-center gap-3 px-3 py-2 rounded-md transition-colors text-left hover:bg-accent"
+              >
+                <div className="w-8 h-8 rounded-full flex items-center justify-center bg-muted">
+                  <Settings className="w-4 h-4 text-foreground" />
+                </div>
+                <span className="text-sm">Settings</span>
+              </button>
             </div>
           </div>
         </>
