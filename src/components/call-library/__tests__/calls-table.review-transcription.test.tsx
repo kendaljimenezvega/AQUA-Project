@@ -71,7 +71,7 @@ describe("CallsTable - Review Transcription Action", () => {
   it("should stop event propagation when Review transcription button is clicked", async () => {
     const user = userEvent.setup();
     const handleRowClick = vi.fn();
-    
+
     render(
       <MemoryRouter>
         <CallsTable />

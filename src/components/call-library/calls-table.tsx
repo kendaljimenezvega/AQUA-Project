@@ -55,7 +55,7 @@ export function CallsTable() {
 
   const handlePlayClick = (e: React.MouseEvent, callId: string) => {
     e.stopPropagation();
-    
+
     if (expandedRowId === callId) {
       // Collapse row
       setExpandedRowId(null);
@@ -144,11 +144,12 @@ export function CallsTable() {
 
   return (
     <TooltipProvider>
-      <div className="flex items-start self-stretch overflow-x-auto">
-        <Table>
+      <div className="flex items-start self-stretch overflow-x-auto -mx-4 sm:mx-0">
+        <div className="min-w-full px-4 sm:px-0">
+          <Table className="w-full">
           <TableHeader>
             <TableRow className="hover:bg-transparent border-b border-border">
-              <TableHead className="min-w-[100px] py-2 px-3">
+              <TableHead className="min-w-[80px] sm:min-w-[100px] py-2 px-2 sm:px-3">
                 <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
                   Call ID
                 </div>
@@ -158,7 +159,7 @@ export function CallsTable() {
                 tabIndex={0}
                 aria-label={getAriaLabel("dateTime")}
                 aria-sort={getAriaSort("dateTime")}
-                className="min-w-[150px] py-2 px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="min-w-[120px] sm:min-w-[150px] py-2 px-2 sm:px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 onClick={() => handleSort("dateTime")}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -168,13 +169,9 @@ export function CallsTable() {
                 }}
               >
                 <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                  Date / Time
+                  <span className="hidden sm:inline">Date / Time</span>
+                  <span className="sm:hidden">Date</span>
                   {getSortIcon("dateTime")}
-                </div>
-              </TableHead>
-              <TableHead className="min-w-[100px] py-2 px-3">
-                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                  Duration
                 </div>
               </TableHead>
               <TableHead
@@ -182,7 +179,7 @@ export function CallsTable() {
                 tabIndex={0}
                 aria-label={getAriaLabel("agent")}
                 aria-sort={getAriaSort("agent")}
-                className="min-w-[200px] py-2 px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="min-w-[120px] sm:min-w-[200px] py-2 px-2 sm:px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 hidden lg:table-cell"
                 onClick={() => handleSort("agent")}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -201,7 +198,7 @@ export function CallsTable() {
                 tabIndex={0}
                 aria-label={getAriaLabel("company")}
                 aria-sort={getAriaSort("company")}
-                className="min-w-[300px] py-2 px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="min-w-[150px] sm:min-w-[300px] py-2 px-2 sm:px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 hidden xl:table-cell"
                 onClick={() => handleSort("company")}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -222,7 +219,7 @@ export function CallsTable() {
                 tabIndex={0}
                 aria-label={getAriaLabel("score")}
                 aria-sort={getAriaSort("score")}
-                className="min-w-[100px] py-2 px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="min-w-[80px] sm:min-w-[100px] py-2 px-2 sm:px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 hidden md:table-cell"
                 onClick={() => handleSort("score")}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -241,7 +238,7 @@ export function CallsTable() {
                 tabIndex={0}
                 aria-label={getAriaLabel("flag")}
                 aria-sort={getAriaSort("flag")}
-                className="min-w-[120px] py-2 px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="min-w-[100px] sm:min-w-[120px] py-2 px-2 sm:px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 onClick={() => handleSort("flag")}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -255,7 +252,7 @@ export function CallsTable() {
                   {getSortIcon("flag")}
                 </div>
               </TableHead>
-              <TableHead className="min-w-[120px] py-2 px-3">
+              <TableHead className="min-w-[100px] sm:min-w-[120px] py-2 px-2 sm:px-3 hidden sm:table-cell">
                 <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
                   Sentiment
                 </div>
@@ -265,7 +262,7 @@ export function CallsTable() {
                 tabIndex={0}
                 aria-label="Sort by final score"
                 aria-sort={getAriaSort("score")}
-                className="min-w-[140px] py-2 px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="min-w-[100px] sm:min-w-[140px] py-2 px-2 sm:px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 onClick={() => handleSort("score")}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -275,11 +272,12 @@ export function CallsTable() {
                 }}
               >
                 <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                  Final Score
+                  <span className="hidden sm:inline">Final Score</span>
+                  <span className="sm:hidden">Score</span>
                   {getSortIcon("score")}
                 </div>
               </TableHead>
-              <TableHead className="min-w-[90px] py-2 px-3">
+              <TableHead className="min-w-[80px] sm:min-w-[90px] py-2 px-2 sm:px-3">
                 <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
                   Actions
                 </div>
@@ -290,7 +288,7 @@ export function CallsTable() {
             {callsData.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={10}
+                  colSpan={9}
                   className="py-8 text-center text-muted-foreground"
                 >
                   No calls found
@@ -316,44 +314,39 @@ export function CallsTable() {
                       }
                     }}
                   >
-                  <TableCell className="py-2 px-3">
+                  <TableCell className="py-2 px-2 sm:px-3">
                     <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
                       {call.callId}
                     </div>
                   </TableCell>
-                  <TableCell className="py-2 px-3">
+                  <TableCell className="py-2 px-2 sm:px-3">
                     <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
                       {call.dateTime}
                     </div>
                   </TableCell>
-                  <TableCell className="py-2 px-3">
-                    <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                      {formatDuration(call.duration)}
-                    </div>
-                  </TableCell>
-                  <TableCell className="py-2 px-3">
+                  <TableCell className="py-2 px-2 sm:px-3 hidden lg:table-cell">
                     <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
                       {call.agent}
                     </div>
                   </TableCell>
-                  <TableCell className="py-2 px-3">
+                  <TableCell className="py-2 px-2 sm:px-3 hidden xl:table-cell">
                     <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
                       {call.companyProject}
                     </div>
                   </TableCell>
-                  <TableCell className="py-2 px-3">
+                  <TableCell className="py-2 px-2 sm:px-3 hidden md:table-cell">
                     <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
                       {call.aiScore ?? "-"}
                     </div>
                   </TableCell>
-                  <TableCell className="py-2 px-3">
+                  <TableCell className="py-2 px-2 sm:px-3">
                     <FlagBadge flag={call.flag} />
                   </TableCell>
-                  <TableCell className="py-2 px-3">
+                  <TableCell className="py-2 px-2 sm:px-3 hidden sm:table-cell">
                     <SentimentBadge sentiment={call.sentiment} />
                   </TableCell>
                   <TableCell
-                    className="py-2 px-3"
+                    className="py-2 px-2 sm:px-3"
                     onClick={(e) => {
                       if (!call.isOverridden) {
                         e.stopPropagation();
@@ -364,7 +357,7 @@ export function CallsTable() {
                     <FinalScoreCell call={call} />
                   </TableCell>
                   <TableCell
-                    className="py-2 px-3"
+                    className="py-2 px-2 sm:px-3"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <div className="flex justify-center items-center gap-2">
@@ -432,7 +425,7 @@ export function CallsTable() {
                       className="bg-muted/30"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <TableCell colSpan={10} className="py-4 px-3">
+                      <TableCell colSpan={9} className="py-4 px-2 sm:px-3">
                         <div className="w-full">
                           <AudioPlayer
                             audioUrl={null}
@@ -449,6 +442,7 @@ export function CallsTable() {
             )}
           </TableBody>
         </Table>
+        </div>
       </div>
     </TooltipProvider>
   );

@@ -45,7 +45,7 @@ export function CallDetail() {
   const [searchParams] = useSearchParams();
   const { call, loading, error, refetch } = useCallDetail(id || "");
   const { invalidateCache } = useCallStore();
-  
+
   // Initialize activeTab from query param if present, otherwise default to "summary"
   const tabParam = searchParams.get("tab");
   const initialTab: "summary" | "transcript" | "overrides" =
@@ -54,7 +54,7 @@ export function CallDetail() {
       : tabParam === "overrides"
       ? "overrides"
       : "summary";
-  
+
   const [activeTab, setActiveTab] = useState<
     "summary" | "transcript" | "overrides"
   >(initialTab);

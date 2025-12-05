@@ -94,7 +94,7 @@ describe("CallsTable - Row Expansion with Audio Player", () => {
     );
 
     const playButton = screen.getByLabelText("Play audio", { exact: false });
-    
+
     // Expand
     await user.click(playButton);
     expect(screen.getByTestId("audio-player-call-1")).toBeInTheDocument();
@@ -113,7 +113,7 @@ describe("CallsTable - Row Expansion with Audio Player", () => {
     );
 
     const playButtons = screen.getAllByLabelText("Play audio", { exact: false });
-    
+
     // Expand first row
     await user.click(playButtons[0]);
     expect(screen.getByTestId("audio-player-call-1")).toBeInTheDocument();
@@ -158,7 +158,7 @@ describe("CallsTable - Row Expansion with Audio Player", () => {
     // Play then pause
     const audioPlayButton = screen.getByTestId("play-call-1");
     await user.click(audioPlayButton);
-    
+
     const audioPauseButton = screen.getByTestId("pause-call-1");
     await user.click(audioPauseButton);
 
