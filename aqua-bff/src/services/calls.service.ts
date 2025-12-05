@@ -3,9 +3,9 @@
  * Aggregates call data from multiple sources (JSON Server, .NET API)
  */
 
-import { jsonServerClient } from '../clients/json-server.client';
-import { mockApiClient } from '../clients/mock-api.client';
-import type { Call, CallSummary } from '../types/api.types';
+import { jsonServerClient } from "../clients/json-server.client";
+import { mockApiClient } from "../clients/mock-api.client";
+import type { Call, CallSummary } from "../types/api.types";
 import type {
   CallDetailsResponse,
   CompanyReference,
@@ -15,31 +15,40 @@ import type {
   CallFlag,
   Transcripts,
   CallSentiment,
-} from '../types/calls.types';
-import { logger } from '../utils/logger';
-import { WriteNotSupportedError, NotFoundError, ValidationError } from '../utils/errors';
+} from "../types/calls.types";
+import { logger } from "../utils/logger";
+import {
+  WriteNotSupportedError,
+  NotFoundError,
+  ValidationError,
+} from "../utils/errors";
 
 /**
  * Map processState to status
  */
-function mapProcessStateToStatus(processState: string): 'queued' | 'processing' | 'done' | 'failed' {
+function mapProcessStateToStatus(
+  processState: string
+): "queued" | "processing" | "done" | "failed" {
   const state = processState.toLowerCase();
-  if (state.includes('queued') || state.includes('pending')) {
-    return 'queued';
+  if (state.includes("queued") || state.includes("pending")) {
+    return "queued";
   }
-  if (state.includes('processing') || state.includes('in_progress')) {
-    return 'processing';
+  if (state.includes("processing") || state.includes("in_progress")) {
+    return "processing";
   }
-  if (state.includes('failed') || state.includes('error')) {
-    return 'failed';
+  if (state.includes("failed") || state.includes("error")) {
+    return "failed";
   }
-  return 'done';
+  return "done";
 }
 
 /**
  * Extract scores from scoreCard
  */
-function extractScores(call: Call | null, callSummary: CallSummary | null): CallScores {
+function extractScores(
+  call: Call | null,
+  callSummary: CallSummary | null
+): CallScores {
   if (!call) {
     return {
       aiScore: 0,
@@ -68,7 +77,8 @@ function extractScores(call: Call | null, callSummary: CallSummary | null): Call
     });
   }
 
-  const aiScore = totalWeight > 0 ? Math.round((totalScore / totalWeight) * 100) : 0;
+  const aiScore =
+    totalWeight > 0 ? Math.round((totalScore / totalWeight) * 100) : 0;
   const finalScore = callSummary?.scoreCard || null;
 
   return {
@@ -82,16 +92,24 @@ function extractScores(call: Call | null, callSummary: CallSummary | null): Call
 /**
  * Extract flags from call data
  */
-function extractFlags(call: Call | null, callSummary: CallSummary | null): CallFlag[] {
+function extractFlags(
+  call: Call | null,
+  callSummary: CallSummary | null
+): CallFlag[] {
   const flags: CallFlag[] = [];
 
   // Extract from anomaly
   if (call?.anomaly) {
-    const severity = call.anomaly.flag === 'Red' ? 'high' : call.anomaly.flag === 'Yellow' ? 'medium' : 'low';
+    const severity =
+      call.anomaly.flag === "Red"
+        ? "high"
+        : call.anomaly.flag === "Yellow"
+        ? "medium"
+        : "low";
     flags.push({
-      code: 'ANOMALY',
+      code: "ANOMALY",
       severity,
-      description: call.anomaly.justification?.join('; ') || 'Anomaly detected',
+      description: call.anomaly.justification?.join("; ") || "Anomaly detected",
     });
   }
 
@@ -100,7 +118,7 @@ function extractFlags(call: Call | null, callSummary: CallSummary | null): CallF
     callSummary.Issues.forEach((issue, index) => {
       flags.push({
         code: `ISSUE_${index + 1}`,
-        severity: callSummary.Flagged ? 'high' : 'medium',
+        severity: callSummary.Flagged ? "high" : "medium",
         description: issue,
       });
     });
@@ -110,10 +128,10 @@ function extractFlags(call: Call | null, callSummary: CallSummary | null): CallF
   if (call?.scoreCard?.groups) {
     call.scoreCard.groups.forEach((group) => {
       group.questions.forEach((question) => {
-        if (question.result === 'Fail') {
+        if (question.result === "Fail") {
           flags.push({
             code: `SCORECARD_FAIL_${question.id}`,
-            severity: 'medium',
+            severity: "medium",
             description: `${question.text}: ${question.justification}`,
           });
         }
@@ -131,21 +149,22 @@ function extractTranscripts(call: Call | null): Transcripts {
   if (!call?.transcription) {
     return {
       diarized: [],
-      raw: '',
+      raw: "",
     };
   }
 
-  const diarized = call.transcription.diarization?.map((item) => ({
-    speaker: item.speaker,
-    text: item.text,
-    turnIndex: item.turnIndex,
-    sentiment: item.sentiment,
-    // Note: timestamp not available in current schema, can be derived from turnIndex if needed
-  })) || [];
+  const diarized =
+    call.transcription.diarization?.map((item) => ({
+      speaker: item.speaker,
+      text: item.text,
+      turnIndex: item.turnIndex,
+      sentiment: item.sentiment,
+      // Note: timestamp not available in current schema, can be derived from turnIndex if needed
+    })) || [];
 
   return {
     diarized,
-    raw: call.transcription.transcriptionText || '',
+    raw: call.transcription.transcriptionText || "",
   };
 }
 
@@ -161,7 +180,9 @@ function extractSentiment(call: Call | null): CallSentiment {
   }
 
   const sentimentData = call.sentimentAnalisys;
-  const overall = sentimentData.sentiment?.reduce((sum, s) => sum + s.averageScore, 0) / (sentimentData.sentiment?.length || 1) || 0;
+  const overall =
+    sentimentData.sentiment?.reduce((sum, s) => sum + s.averageScore, 0) /
+      (sentimentData.sentiment?.length || 1) || 0;
 
   // Build timeline from sentiment evidences
   const timeline: { timestamp: number; score: number }[] = [];
@@ -186,7 +207,9 @@ function extractSentiment(call: Call | null): CallSentiment {
 /**
  * Get company reference by ID
  */
-async function getCompanyReference(companyId: number | string | undefined): Promise<CompanyReference | null> {
+async function getCompanyReference(
+  companyId: number | string | undefined
+): Promise<CompanyReference | null> {
   if (!companyId) {
     return null;
   }
@@ -196,7 +219,7 @@ async function getCompanyReference(companyId: number | string | undefined): Prom
     const company = companies.find((c) => c.id === String(companyId));
     return company ? { id: company.id, name: company.name } : null;
   } catch (error) {
-    logger.warn({ err: error, companyId }, 'Failed to fetch company reference');
+    logger.warn({ err: error, companyId }, "Failed to fetch company reference");
     return null;
   }
 }
@@ -204,7 +227,9 @@ async function getCompanyReference(companyId: number | string | undefined): Prom
 /**
  * Get project reference by ID
  */
-async function getProjectReference(projectId: number | string | undefined): Promise<ProjectReference | null> {
+async function getProjectReference(
+  projectId: number | string | undefined
+): Promise<ProjectReference | null> {
   if (!projectId) {
     return null;
   }
@@ -214,7 +239,7 @@ async function getProjectReference(projectId: number | string | undefined): Prom
     const project = projects.find((p) => p.id === String(projectId));
     return project ? { id: project.id, name: project.name } : null;
   } catch (error) {
-    logger.warn({ err: error, projectId }, 'Failed to fetch project reference');
+    logger.warn({ err: error, projectId }, "Failed to fetch project reference");
     return null;
   }
 }
@@ -222,7 +247,9 @@ async function getProjectReference(projectId: number | string | undefined): Prom
 /**
  * Get agent reference by name
  */
-async function getAgentReference(agentName: string | undefined): Promise<AgentReference | null> {
+async function getAgentReference(
+  agentName: string | undefined
+): Promise<AgentReference | null> {
   if (!agentName) {
     return null;
   }
@@ -232,7 +259,11 @@ async function getAgentReference(agentName: string | undefined): Promise<AgentRe
     // Try to find agent by matching firstname + lastname or just name
     const agent = agents.find((a) => {
       const fullName = `${a.firstname} ${a.lastname}`.trim();
-      return fullName === agentName || a.firstname === agentName || a.lastname === agentName;
+      return (
+        fullName === agentName ||
+        a.firstname === agentName ||
+        a.lastname === agentName
+      );
     });
 
     if (agent) {
@@ -244,7 +275,7 @@ async function getAgentReference(agentName: string | undefined): Promise<AgentRe
     }
     return null;
   } catch (error) {
-    logger.warn({ err: error, agentName }, 'Failed to fetch agent reference');
+    logger.warn({ err: error, agentName }, "Failed to fetch agent reference");
     return null;
   }
 }
@@ -259,8 +290,10 @@ function calculateDuration(call: Call | null): number {
     return 0;
   }
 
-  const durationDetail = call.baseCallDetails.find((detail) =>
-    detail.name.toLowerCase().includes('duration') || detail.name.toLowerCase().includes('length')
+  const durationDetail = call.baseCallDetails.find(
+    (detail) =>
+      detail.name.toLowerCase().includes("duration") ||
+      detail.name.toLowerCase().includes("length")
   );
 
   if (durationDetail?.value) {
@@ -275,17 +308,22 @@ function calculateDuration(call: Call | null): number {
  * Get call details by callId
  * Aggregates data from multiple sources
  */
-export async function getCallDetails(callId: string): Promise<CallDetailsResponse> {
+export async function getCallDetails(
+  callId: string
+): Promise<CallDetailsResponse> {
   let call: Call | null = null;
   let callSummary: CallSummary | null = null;
-  let audioUrl = '';
+  let audioUrl = "";
 
   // Fetch call data from JSON Server
   try {
     const calls = await jsonServerClient.getCalls({ callId });
     call = calls.length > 0 ? calls[0] : null;
   } catch (error) {
-    logger.warn({ err: error, callId }, 'Failed to fetch call from JSON Server');
+    logger.warn(
+      { err: error, callId },
+      "Failed to fetch call from JSON Server"
+    );
   }
 
   // Fetch call summary from JSON Server
@@ -293,7 +331,10 @@ export async function getCallDetails(callId: string): Promise<CallDetailsRespons
     const summaries = await jsonServerClient.getCallSummary({ callId });
     callSummary = summaries.length > 0 ? summaries[0] : null;
   } catch (error) {
-    logger.warn({ err: error, callId }, 'Failed to fetch call summary from JSON Server');
+    logger.warn(
+      { err: error, callId },
+      "Failed to fetch call summary from JSON Server"
+    );
   }
 
   // Fetch audio from .NET API
@@ -301,9 +342,12 @@ export async function getCallDetails(callId: string): Promise<CallDetailsRespons
   if (transactionId) {
     try {
       const audio = await mockApiClient.getAudioByTransactionId(transactionId);
-      audioUrl = audio?.audio || '';
+      audioUrl = audio?.audio || "";
     } catch (error) {
-      logger.warn({ err: error, transactionId }, 'Failed to fetch audio from .NET API');
+      logger.warn(
+        { err: error, transactionId },
+        "Failed to fetch audio from .NET API"
+      );
     }
   }
 
@@ -322,15 +366,17 @@ export async function getCallDetails(callId: string): Promise<CallDetailsRespons
   // Build response
   const response: CallDetailsResponse = {
     id: call?.id || callSummary?.id || callId,
-    transactionId: call?.transactionId || callSummary?.transactionId || '',
+    transactionId: call?.transactionId || callSummary?.transactionId || "",
     callId: call?.callId || callSummary?.callId || callId,
-    status: mapProcessStateToStatus(call?.processState || 'done'),
-    dateTime: call?.processDate || callSummary?.processDate || new Date().toISOString(),
+    status: mapProcessStateToStatus(call?.processState || "done"),
+    dateTime:
+      call?.processDate || callSummary?.processDate || new Date().toISOString(),
     duration: calculateDuration(call),
     company,
     project,
     agent,
-    summary: callSummary?.Issues?.join('; ') || call?.sentimentAnalisys?.summary || '',
+    summary:
+      callSummary?.Issues?.join("; ") || call?.sentimentAnalisys?.summary || "",
     scores: extractScores(call, callSummary),
     flags: extractFlags(call, callSummary),
     transcripts: extractTranscripts(call),
@@ -377,7 +423,7 @@ export async function saveQCFeedback(
     const calls = await jsonServerClient.getCalls({ callId });
     call = calls.length > 0 ? calls[0] : null;
   } catch (error) {
-    logger.warn({ err: error, callId }, 'Failed to fetch call for QC feedback');
+    logger.warn({ err: error, callId }, "Failed to fetch call for QC feedback");
   }
 
   // Also check CallSummary if call not found
@@ -391,7 +437,7 @@ export async function saveQCFeedback(
       if (error instanceof NotFoundError) {
         throw error;
       }
-      logger.warn({ err: error, callId }, 'Failed to verify call exists');
+      logger.warn({ err: error, callId }, "Failed to verify call exists");
     }
   }
 
@@ -400,7 +446,7 @@ export async function saveQCFeedback(
   try {
     const qcFeedback = {
       summary,
-      lastUpdatedBy: userId || 'unknown',
+      lastUpdatedBy: userId || "unknown",
       lastUpdatedAt: new Date().toISOString(),
     };
 
@@ -413,28 +459,38 @@ export async function saveQCFeedback(
     } else {
       // If call doesn't exist in Calls, we can't save feedback
       // JSON Server doesn't support creating new resources via PATCH
-      throw new WriteNotSupportedError('QC feedback saving is not available - call record not found');
+      throw new WriteNotSupportedError(
+        "QC feedback saving is not available - call record not found"
+      );
     }
 
     return {
       callId,
       summary,
       savedAt: new Date().toISOString(),
-      savedBy: userId || 'unknown',
+      savedBy: userId || "unknown",
     };
   } catch (error: unknown) {
     // If PATCH not supported or resource not found, throw specific error
     if (error instanceof Error) {
-      if (error.message === 'PATCH_NOT_SUPPORTED' || error.message.includes('404')) {
-        throw new WriteNotSupportedError('QC feedback endpoint not available');
+      if (
+        error.message === "PATCH_NOT_SUPPORTED" ||
+        error.message.includes("404")
+      ) {
+        throw new WriteNotSupportedError("QC feedback endpoint not available");
       }
-      if (error instanceof WriteNotSupportedError || error instanceof NotFoundError) {
+      if (
+        error instanceof WriteNotSupportedError ||
+        error instanceof NotFoundError
+      ) {
         throw error;
       }
     }
 
-    logger.error({ err: error, callId }, 'Failed to save QC feedback');
-    throw new WriteNotSupportedError('QC feedback saving is not available in this environment');
+    logger.error({ err: error, callId }, "Failed to save QC feedback");
+    throw new WriteNotSupportedError(
+      "QC feedback saving is not available in this environment"
+    );
   }
 }
 
@@ -490,7 +546,10 @@ export async function overrideScore(
     const calls = await jsonServerClient.getCalls({ callId });
     call = calls.length > 0 ? calls[0] : null;
   } catch (error) {
-    logger.warn({ err: error, callId }, 'Failed to fetch call for score override');
+    logger.warn(
+      { err: error, callId },
+      "Failed to fetch call for score override"
+    );
   }
 
   // Also check CallSummary
@@ -498,7 +557,10 @@ export async function overrideScore(
     const summaries = await jsonServerClient.getCallSummary({ callId });
     callSummary = summaries && summaries.length > 0 ? summaries[0] : null;
   } catch (error) {
-    logger.warn({ err: error, callId }, 'Failed to fetch call summary for score override');
+    logger.warn(
+      { err: error, callId },
+      "Failed to fetch call summary for score override"
+    );
   }
 
   if (!call && !callSummary) {
@@ -507,11 +569,11 @@ export async function overrideScore(
 
   // 2. Validate score range
   if (finalScore < 0 || finalScore > 100) {
-    throw new ValidationError('Score must be between 0 and 100');
+    throw new ValidationError("Score must be between 0 and 100");
   }
 
   // 3. Calculate AI score
-  const aiScore = call ? calculateAiScore(call) : (callSummary?.scoreCard || 0);
+  const aiScore = call ? calculateAiScore(call) : callSummary?.scoreCard || 0;
 
   // 4. Try to save score override
   try {
@@ -519,7 +581,7 @@ export async function overrideScore(
       originalAiScore: aiScore,
       finalScore,
       reason: reason || null,
-      overriddenBy: userId || 'unknown',
+      overriddenBy: userId || "unknown",
       overriddenAt: new Date().toISOString(),
     };
 
@@ -532,7 +594,9 @@ export async function overrideScore(
     } else {
       // If call doesn't exist in Calls, we can't save score override
       // JSON Server doesn't support creating new resources via PATCH
-      throw new WriteNotSupportedError('Score override is not available - call record not found in Calls');
+      throw new WriteNotSupportedError(
+        "Score override is not available - call record not found in Calls"
+      );
     }
 
     return {
@@ -541,21 +605,33 @@ export async function overrideScore(
       finalScore,
       isOverridden: true,
       overriddenAt: new Date().toISOString(),
-      overriddenBy: userId || 'unknown',
+      overriddenBy: userId || "unknown",
     };
   } catch (error: unknown) {
     // If PATCH not supported or resource not found, throw specific error
     if (error instanceof Error) {
-      if (error.message === 'PATCH_NOT_SUPPORTED' || error.message.includes('404') || error.message.includes('405')) {
-        throw new WriteNotSupportedError('Score override endpoint not available');
+      if (
+        error.message === "PATCH_NOT_SUPPORTED" ||
+        error.message.includes("404") ||
+        error.message.includes("405")
+      ) {
+        throw new WriteNotSupportedError(
+          "Score override endpoint not available"
+        );
       }
-      if (error instanceof WriteNotSupportedError || error instanceof NotFoundError || error instanceof ValidationError) {
+      if (
+        error instanceof WriteNotSupportedError ||
+        error instanceof NotFoundError ||
+        error instanceof ValidationError
+      ) {
         throw error;
       }
     }
 
-    logger.error({ err: error, callId }, 'Failed to override score');
-    throw new WriteNotSupportedError('Score override is not available in this environment');
+    logger.error({ err: error, callId }, "Failed to override score");
+    throw new WriteNotSupportedError(
+      "Score override is not available in this environment"
+    );
   }
 }
 
@@ -574,7 +650,7 @@ export interface CallListItem {
   aiScore: number;
   finalScore: number | null;
   flags: CallFlag[];
-  status: 'queued' | 'processing' | 'done' | 'failed';
+  status: "queued" | "processing" | "done" | "failed";
 }
 
 /**
@@ -600,17 +676,17 @@ export async function getCallsList(filters: {
   agentId?: string;
   dateFrom?: string;
   dateTo?: string;
-  flagged?: ('high' | 'medium' | 'low')[];
+  flagged?: ("high" | "medium" | "low")[];
   page?: number;
   pageSize?: number;
-  sortBy?: 'dateTime' | 'score' | 'flag' | 'company' | 'project' | 'agent';
-  sortOrder?: 'asc' | 'desc';
+  sortBy?: "dateTime" | "score" | "flag" | "company" | "project" | "agent";
+  sortOrder?: "asc" | "desc";
 }): Promise<CallsListResponse> {
   const page = filters.page || 1;
   const pageSize = filters.pageSize || 20;
 
   // Build API filters for JSON Server
-  const apiFilters: import('../types/api.types').CallFilters = {};
+  const apiFilters: import("../types/api.types").CallFilters = {};
 
   if (filters.companyId) {
     apiFilters.companyId = filters.companyId;
@@ -652,7 +728,9 @@ export async function getCallsList(filters: {
 
     // Filter by flagged level if specified (supports multi-select)
     if (filters.flagged && filters.flagged.length > 0) {
-      const hasMatchingFlag = flags.some((f) => filters.flagged!.includes(f.severity));
+      const hasMatchingFlag = flags.some((f) =>
+        filters.flagged!.includes(f.severity)
+      );
       if (!hasMatchingFlag) continue;
     }
 
@@ -661,7 +739,10 @@ export async function getCallsList(filters: {
       try {
         const agent = await jsonServerClient.getAgentById(filters.agentId);
         const agentFullName = `${agent.firstname} ${agent.lastname}`.trim();
-        if (call.agentName !== agentFullName && call.agentName !== agent.firstname) {
+        if (
+          call.agentName !== agentFullName &&
+          call.agentName !== agent.firstname
+        ) {
           continue;
         }
       } catch {
@@ -705,13 +786,16 @@ export async function getCallsList(filters: {
       // Fetch all missing calls in parallel using Promise.all
       const callPromises = missingCallIds.map((callId) =>
         jsonServerClient.getCalls({ callId }).catch((error) => {
-          logger.warn({ err: error, callId }, 'Failed to fetch call for flag extraction');
+          logger.warn(
+            { err: error, callId },
+            "Failed to fetch call for flag extraction"
+          );
           return []; // Return empty array on error
         })
       );
-      
+
       const callResultsArray = await Promise.all(callPromises);
-      
+
       // Build map of callId -> Call for quick lookup
       callResultsArray.forEach((callResults) => {
         if (callResults.length > 0) {
@@ -720,7 +804,7 @@ export async function getCallsList(filters: {
         }
       });
     } catch (error) {
-      logger.warn({ err: error }, 'Failed to batch fetch missing calls');
+      logger.warn({ err: error }, "Failed to batch fetch missing calls");
     }
   }
 
@@ -737,7 +821,9 @@ export async function getCallsList(filters: {
 
     // Filter by flagged level if specified (supports multi-select)
     if (filters.flagged && filters.flagged.length > 0) {
-      const hasMatchingFlag = flags.some((f) => filters.flagged!.includes(f.severity));
+      const hasMatchingFlag = flags.some((f) =>
+        filters.flagged!.includes(f.severity)
+      );
       if (!hasMatchingFlag) continue;
     }
 
@@ -746,7 +832,11 @@ export async function getCallsList(filters: {
       try {
         const agent = await jsonServerClient.getAgentById(filters.agentId);
         const agentFullName = `${agent.firstname} ${agent.lastname}`.trim();
-        if (summary.agentName !== agentFullName && summary.agentName !== agent.firstname && summary.agentName !== agent.lastname) {
+        if (
+          summary.agentName !== agentFullName &&
+          summary.agentName !== agent.firstname &&
+          summary.agentName !== agent.lastname
+        ) {
           continue;
         }
       } catch {
@@ -772,67 +862,79 @@ export async function getCallsList(filters: {
       aiScore: summary.scoreCard || 0,
       finalScore: summary.scoreCard || null,
       flags,
-      status: 'done', // Summary implies processing is done
+      status: "done", // Summary implies processing is done
     });
   }
 
   // Dynamic sorting based on sortBy and sortOrder
-  const sortBy = filters.sortBy || 'dateTime';
-  const sortOrder = filters.sortOrder || 'desc';
+  const sortBy = filters.sortBy || "dateTime";
+  const sortOrder = filters.sortOrder || "desc";
 
   items.sort((a, b) => {
     let comparison = 0;
 
     switch (sortBy) {
-      case 'dateTime':
-        comparison = new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime();
+      case "dateTime":
+        comparison =
+          new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime();
         break;
-      case 'score': {
+      case "score": {
         // Use finalScore ?? aiScore for comparison
         const scoreA = a.finalScore ?? a.aiScore;
         const scoreB = b.finalScore ?? b.aiScore;
         comparison = scoreA - scoreB;
         break;
       }
-      case 'flag': {
+      case "flag": {
         // Sort by flag severity: high > medium > low > none
         const getFlagSeverity = (item: CallListItem): number => {
           if (item.flags.length === 0) return 0;
           const highestFlag = item.flags.reduce((highest, flag) => {
-            const severity = flag.severity === 'high' ? 3 : flag.severity === 'medium' ? 2 : 1;
-            const currentHighest = highest.severity === 'high' ? 3 : highest.severity === 'medium' ? 2 : 1;
+            const severity =
+              flag.severity === "high" ? 3 : flag.severity === "medium" ? 2 : 1;
+            const currentHighest =
+              highest.severity === "high"
+                ? 3
+                : highest.severity === "medium"
+                ? 2
+                : 1;
             return severity > currentHighest ? flag : highest;
           });
-          return highestFlag.severity === 'high' ? 3 : highestFlag.severity === 'medium' ? 2 : 1;
+          return highestFlag.severity === "high"
+            ? 3
+            : highestFlag.severity === "medium"
+            ? 2
+            : 1;
         };
         comparison = getFlagSeverity(a) - getFlagSeverity(b);
         break;
       }
-      case 'company': {
-        const companyA = a.company?.name || '';
-        const companyB = b.company?.name || '';
+      case "company": {
+        const companyA = a.company?.name || "";
+        const companyB = b.company?.name || "";
         comparison = companyA.localeCompare(companyB);
         break;
       }
-      case 'project': {
-        const projectA = a.project?.name || '';
-        const projectB = b.project?.name || '';
+      case "project": {
+        const projectA = a.project?.name || "";
+        const projectB = b.project?.name || "";
         comparison = projectA.localeCompare(projectB);
         break;
       }
-      case 'agent': {
-        const agentA = a.agent?.name || '';
-        const agentB = b.agent?.name || '';
+      case "agent": {
+        const agentA = a.agent?.name || "";
+        const agentB = b.agent?.name || "";
         comparison = agentA.localeCompare(agentB);
         break;
       }
       default:
         // Default to dateTime
-        comparison = new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime();
+        comparison =
+          new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime();
     }
 
     // Apply sort order
-    return sortOrder === 'asc' ? comparison : -comparison;
+    return sortOrder === "asc" ? comparison : -comparison;
   });
 
   // Apply pagination
@@ -852,4 +954,3 @@ export async function getCallsList(filters: {
     },
   };
 }
-
