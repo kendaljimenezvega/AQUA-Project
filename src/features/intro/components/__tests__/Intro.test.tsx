@@ -111,26 +111,25 @@ describe("Intro - FR1 Role Picker", () => {
 
   it("should navigate to profile's default route when clicked", async () => {
     const user = userEvent.setup();
-    render(
-      <BrowserRouter>
-        <Intro />
-      </BrowserRouter>
-    );
+    const renderIntro = () =>
+      render(
+        <BrowserRouter>
+          <Intro />
+        </BrowserRouter>
+      );
 
     // Test QC (should route to /calls)
+    const qcRender = renderIntro();
     const qcButton = screen.getByRole("button", { name: /quality control/i });
     await user.click(qcButton);
 
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith("/calls");
     });
+    qcRender.unmount();
 
     vi.clearAllMocks();
-    render(
-      <BrowserRouter>
-        <Intro />
-      </BrowserRouter>
-    );
+    const supervisorRender = renderIntro();
 
     // Test Supervisor (should route to /analytics)
     const supervisorButton = screen.getByRole("button", { name: /supervisor/i });
@@ -139,13 +138,10 @@ describe("Intro - FR1 Role Picker", () => {
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith("/analytics");
     });
+    supervisorRender.unmount();
 
     vi.clearAllMocks();
-    render(
-      <BrowserRouter>
-        <Intro />
-      </BrowserRouter>
-    );
+    const tenantRender = renderIntro();
 
     // Test Tenant Admin (should route to /agents)
     const tenantAdminButton = screen.getByRole("button", {
@@ -156,6 +152,7 @@ describe("Intro - FR1 Role Picker", () => {
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith("/agents");
     });
+    tenantRender.unmount();
   });
 
   it("should navigate to correct route for each role", async () => {

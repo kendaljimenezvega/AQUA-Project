@@ -115,6 +115,9 @@ export function UploadModal({
   const selectedFilesRef = useRef<SelectedFile[]>([]);
   // Processing queue to ensure sequential processing and prevent race conditions
   const processingQueueRef = useRef<Promise<void>>(Promise.resolve());
+  // Cancellation flag to prevent stale callbacks from executing after modal closes
+  // Initialize to current open state to handle case where modal opens on mount
+  const isModalOpenRef = useRef<boolean>(open);
 
   // Metadata state
   const [applyMetadataToAll, setApplyMetadataToAll] = useState(true);
@@ -147,16 +150,26 @@ export function UploadModal({
             getCompanies().catch(() => []),
             getProjects().catch(() => []),
           ]);
+          // Check if modal is still open before updating state
+          if (!isModalOpenRef.current) {
+            return;
+          }
           setAgents(Array.isArray(agentsData) ? agentsData : []);
           setCompanies(Array.isArray(companiesData) ? companiesData : []);
           setProjects(Array.isArray(projectsData) ? projectsData : []);
         } catch (error) {
           console.error("Failed to load metadata:", error);
         } finally {
-          setLoadingMetadata(false);
+          // Only update loading state if modal is still open
+          if (isModalOpenRef.current) {
+            setLoadingMetadata(false);
+          }
         }
       };
       loadMetadata();
+    } else {
+      // Reset loading state when modal closes
+      setLoadingMetadata(false);
     }
   }, [open]);
 
@@ -165,12 +178,18 @@ export function UploadModal({
     selectedFilesRef.current = selectedFiles;
   }, [selectedFiles]);
 
-  // Reset state when modal closes
+  // Track modal open state and reset when modal closes
   React.useEffect(() => {
+    isModalOpenRef.current = open;
+
     if (!open) {
+      // Set cancellation flag immediately to prevent any pending callbacks from executing
+      isModalOpenRef.current = false;
       setSelectedFiles([]);
       selectedFilesRef.current = [];
-      processingQueueRef.current = Promise.resolve(); // Reset processing queue
+      // Reset processing queue - but note: existing callbacks will still execute,
+      // they'll just be cancelled by the isModalOpenRef check
+      processingQueueRef.current = Promise.resolve();
       setUploading(false);
       setUploadError(null);
       setIsDragging(false);
@@ -224,6 +243,8 @@ export function UploadModal({
       if (validation.valid) {
         try {
           duration = await getAudioDuration(file);
+          // Note: We can't cancel getAudioDuration mid-execution, but we check
+          // isModalOpenRef before using the result in the calling code
         } catch (error) {
           console.error("Failed to get duration:", error);
         }
@@ -296,9 +317,17 @@ export function UploadModal({
       // Each batch waits for previous batches to complete before processing
       processingQueueRef.current = processingQueueRef.current
         .then(async () => {
+          // Check if modal is still open before processing
+          if (!isModalOpenRef.current) {
+            return;
+          }
           // Get latest state synchronously before processing
           const currentFiles = selectedFilesRef.current;
           const newFiles = await processFiles(filesArray, currentFiles);
+          // Check again after async operation (modal might have closed during processing)
+          if (!isModalOpenRef.current) {
+            return;
+          }
           // Calculate updated value synchronously
           const updated = [...currentFiles, ...newFiles];
           // Update ref synchronously BEFORE state update to ensure next batch sees correct value
@@ -311,6 +340,10 @@ export function UploadModal({
           setUploadError(null);
         })
         .catch((error) => {
+          // Check if modal is still open before handling error
+          if (!isModalOpenRef.current) {
+            return;
+          }
           // Handle errors gracefully to prevent queue from breaking
           console.error("Error processing dropped files:", error);
           setUploadError(
@@ -336,9 +369,17 @@ export function UploadModal({
       // Each batch waits for previous batches to complete before processing
       processingQueueRef.current = processingQueueRef.current
         .then(async () => {
+          // Check if modal is still open before processing
+          if (!isModalOpenRef.current) {
+            return;
+          }
           // Get latest state synchronously before processing
           const currentFiles = selectedFilesRef.current;
           const newFiles = await processFiles(filesArray, currentFiles);
+          // Check again after async operation (modal might have closed during processing)
+          if (!isModalOpenRef.current) {
+            return;
+          }
           // Calculate updated value synchronously
           const updated = [...currentFiles, ...newFiles];
           // Update ref synchronously BEFORE state update to ensure next batch sees correct value
@@ -351,6 +392,10 @@ export function UploadModal({
           setUploadError(null);
         })
         .catch((error) => {
+          // Check if modal is still open before handling error
+          if (!isModalOpenRef.current) {
+            return;
+          }
           // Handle errors gracefully to prevent queue from breaking
           console.error("Error processing selected files:", error);
           setUploadError(
@@ -541,6 +586,10 @@ export function UploadModal({
         },
         {
           onProgress: (fileIndex, progress) => {
+            // Check if modal is still open before updating progress
+            if (!isModalOpenRef.current) {
+              return;
+            }
             if (fileIndex < validFiles.length) {
               const fileId = validFiles[fileIndex].id;
               setSelectedFiles((prev) =>
@@ -549,6 +598,10 @@ export function UploadModal({
             }
           },
           onFileStart: (fileIndex) => {
+            // Check if modal is still open before updating status
+            if (!isModalOpenRef.current) {
+              return;
+            }
             if (fileIndex < validFiles.length) {
               const fileId = validFiles[fileIndex].id;
               setSelectedFiles((prev) =>
@@ -561,6 +614,10 @@ export function UploadModal({
             }
           },
           onFileComplete: (fileIndex, callId) => {
+            // Check if modal is still open before updating status
+            if (!isModalOpenRef.current) {
+              return;
+            }
             if (fileIndex < validFiles.length) {
               const fileId = validFiles[fileIndex].id;
               setSelectedFiles((prev) =>
@@ -578,6 +635,10 @@ export function UploadModal({
             }
           },
           onFileError: (fileIndex, _error) => {
+            // Check if modal is still open before updating status
+            if (!isModalOpenRef.current) {
+              return;
+            }
             if (fileIndex < validFiles.length) {
               const fileId = validFiles[fileIndex].id;
               setSelectedFiles((prev) =>
@@ -590,8 +651,17 @@ export function UploadModal({
         }
       );
 
+      // Check if modal is still open before processing response
+      if (!isModalOpenRef.current) {
+        return;
+      }
+
       // Also update callIds from response results (in case callbacks didn't fire)
       response.results.forEach((result) => {
+        // Check flag again in case modal closed during iteration
+        if (!isModalOpenRef.current) {
+          return;
+        }
         const fileId = fileNameToFileIdMap.get(result.fileName);
         if (fileId) {
           setSelectedFiles((prev) =>
@@ -609,9 +679,19 @@ export function UploadModal({
         }
       });
 
+      // Check again before calling onUpload callback
+      if (!isModalOpenRef.current) {
+        return;
+      }
+
       // Call onUpload callback if provided (for backward compatibility)
       if (onUpload) {
         await onUpload(files, metadata);
+      }
+
+      // Final check before opening import modal
+      if (!isModalOpenRef.current) {
+        return;
       }
 
       // Transform files for ImportCallsModal using response data
@@ -634,11 +714,19 @@ export function UploadModal({
         agents,
         projects
       );
+      // Check again before setting import files and opening modal
+      if (!isModalOpenRef.current) {
+        return;
+      }
       setImportFiles(transformedFiles);
 
       // Open Import Calls Modal after successful upload
       setIsImportModalOpen(true);
     } catch (error) {
+      // Check if modal is still open before handling error
+      if (!isModalOpenRef.current) {
+        return;
+      }
       setUploadError(
         error instanceof Error
           ? error.message
@@ -652,7 +740,10 @@ export function UploadModal({
         )
       );
     } finally {
-      setUploading(false);
+      // Only update uploading state if modal is still open
+      if (isModalOpenRef.current) {
+        setUploading(false);
+      }
     }
   };
 

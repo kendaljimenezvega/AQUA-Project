@@ -7,6 +7,7 @@ import request from 'supertest';
 import { createApp } from '../../app';
 import * as callsService from '../../services/calls.service';
 import type { ScoreOverrideResult } from '../../services/calls.service';
+import { NotFoundError, ValidationError, WriteNotSupportedError } from '../../utils/errors';
 
 // Mock the calls service
 vi.mock('../../services/calls.service', async () => {
@@ -175,7 +176,6 @@ describe('Calls Score Override Routes', () => {
     });
 
     it('should return 404 when call is not found', async () => {
-      const { NotFoundError } = require('../../utils/errors');
       mockCallsService.overrideScore.mockRejectedValue(
         new NotFoundError('Call not found: call-123')
       );
@@ -193,7 +193,6 @@ describe('Calls Score Override Routes', () => {
     });
 
     it('should return 400 for validation error from service', async () => {
-      const { ValidationError } = require('../../utils/errors');
       mockCallsService.overrideScore.mockRejectedValue(
         new ValidationError('Score must be between 0 and 100')
       );
@@ -211,7 +210,6 @@ describe('Calls Score Override Routes', () => {
     });
 
     it('should return 501 when write is not supported', async () => {
-      const { WriteNotSupportedError } = require('../../utils/errors');
       mockCallsService.overrideScore.mockRejectedValue(
         new WriteNotSupportedError('Score override is not available in this environment')
       );

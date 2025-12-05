@@ -112,6 +112,7 @@ export function CallLibrary() {
   return (
     <div
       ref={scrollContainerRef}
+      data-testid="calls-library"
       className="flex flex-col items-start space-y-6 bg-background min-h-screen"
     >
       {/* Header Section */}
@@ -163,6 +164,7 @@ export function CallLibrary() {
 
       {error && (
         <div
+          data-testid="calls-library-error"
           role="alert"
           aria-live="assertive"
           aria-atomic="true"
@@ -184,6 +186,7 @@ export function CallLibrary() {
 
       {loading ? (
         <div
+          data-testid="calls-library-loading"
           aria-live="polite"
           aria-busy="true"
           aria-label="Loading calls"
@@ -193,14 +196,16 @@ export function CallLibrary() {
         </div>
       ) : calls.length === 0 && !error ? (
         // Explicit empty state when no calls match filters
-        <EmptyState
-          title="No calls found"
-          description={
-            meta?.count === 0
-              ? "No call recordings match the current filters. Try adjusting your search criteria, date range, or filter selections."
-              : "No call recordings available at this time."
-          }
-        />
+        <div data-testid="calls-library-empty">
+          <EmptyState
+            title="No calls found"
+            description={
+              meta?.count === 0
+                ? "No call recordings match the current filters. Try adjusting your search criteria, date range, or filter selections."
+                : "No call recordings available at this time."
+            }
+          />
+        </div>
       ) : (
         <>
           <div className="self-stretch text-muted-foreground font-inter text-sm font-normal leading-5">
