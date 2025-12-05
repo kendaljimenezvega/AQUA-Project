@@ -73,7 +73,7 @@ export function TeamPage() {
               <SelectContent>
                 <SelectItem value="all">All Companies</SelectItem>
                 {companies.map((company) => (
-                  <SelectItem key={company.id} value={company.id}>
+                  <SelectItem key={company.id} value={company.name}>
                     {company.name}
                   </SelectItem>
                 ))}
@@ -92,7 +92,7 @@ export function TeamPage() {
               <SelectContent>
                 <SelectItem value="all">All Projects</SelectItem>
                 {projects.map((project) => (
-                  <SelectItem key={project.id} value={project.id}>
+                  <SelectItem key={project.id} value={project.name}>
                     {project.name}
                   </SelectItem>
                 ))}
