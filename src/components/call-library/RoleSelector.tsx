@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useProfileStore } from "@/store/profileStore";
 import { PROFILES } from "@/features/intro/constants/profiles";
-import { ROUTES } from "@/constants/routes";
 import { Button } from "@/components/ui/button";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -29,10 +28,6 @@ export function RoleSelector() {
     setIsOpen(false);
     // Navigate to the new role's default entry point as per PRD FR1
     navigate(profile.defaultRoute);
-  };
-
-  const handleChangeRole = () => {
-    navigate(ROUTES.ROLE_PICKER);
   };
 
   if (!selectedProfile) {
@@ -121,16 +116,6 @@ export function RoleSelector() {
                     );
                   }
                 )}
-              </div>
-              <div className="mt-2 pt-2 border-t">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleChangeRole}
-                  className="w-full justify-start"
-                >
-                  Change Role...
-                </Button>
               </div>
             </div>
           </div>

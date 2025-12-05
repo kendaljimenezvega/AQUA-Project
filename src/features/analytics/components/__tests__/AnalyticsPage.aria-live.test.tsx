@@ -1,9 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { AnalyticsPage } from "../AnalyticsPage";
 import { useStatistics } from "../../hooks/useStatistics";
 
 vi.mock("../../hooks/useStatistics");
+
+// Mock profile store to allow access (supervisor role)
+vi.mock("@/store/profileStore", () => ({
+  useProfileStore: () => ({
+    selectedProfile: { id: "supervisor", label: "Supervisor" },
+  }),
+}));
 vi.mock("@/components/analytics/analytics-header", () => ({
   AnalyticsHeader: () => (
     <div data-testid="analytics-header">Analytics Header</div>
@@ -46,7 +54,11 @@ describe("AnalyticsPage ARIA Live Regions", () => {
       refetch: vi.fn(),
     });
 
-    render(<AnalyticsPage />);
+    render(
+      <MemoryRouter>
+        <AnalyticsPage />
+      </MemoryRouter>
+    );
 
     const loadingContainer = screen.getByLabelText("Loading statistics");
     expect(loadingContainer).toBeInTheDocument();
@@ -62,7 +74,11 @@ describe("AnalyticsPage ARIA Live Regions", () => {
       refetch: vi.fn(),
     });
 
-    render(<AnalyticsPage />);
+    render(
+      <MemoryRouter>
+        <AnalyticsPage />
+      </MemoryRouter>
+    );
 
     const alert = screen.getByRole("alert");
     expect(alert).toBeInTheDocument();

@@ -1,5 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { RoleSelector } from "@/components/call-library/RoleSelector";
 
 export function CallLibraryHeader() {
   const location = useLocation();
@@ -46,9 +47,7 @@ export function CallLibraryHeader() {
       </div>
       <div className="flex items-center gap-4">
         <ThemeToggle />
-        <div className="w-10 h-10 rounded-full bg-[#2563eb] flex items-center justify-center text-white text-sm font-semibold">
-          QC
-        </div>
+        <RoleSelector />
       </div>
     </header>
   );

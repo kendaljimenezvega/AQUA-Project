@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { AnalyticsPage } from "../AnalyticsPage";
 import { useStatistics } from "../../hooks/useStatistics";
 import type { StatisticsResponse } from "@/types/statistics";
@@ -7,6 +8,13 @@ import type { StatisticsResponse } from "@/types/statistics";
 // Mock the hook
 vi.mock("../../hooks/useStatistics", () => ({
   useStatistics: vi.fn(),
+}));
+
+// Mock profile store to allow access (supervisor role)
+vi.mock("@/store/profileStore", () => ({
+  useProfileStore: () => ({
+    selectedProfile: { id: "supervisor", label: "Supervisor" },
+  }),
 }));
 
 // Mock child components
@@ -97,7 +105,11 @@ describe("AnalyticsPage", () => {
       refetch: vi.fn(),
     });
 
-    render(<AnalyticsPage />);
+    render(
+      <MemoryRouter>
+        <AnalyticsPage />
+      </MemoryRouter>
+    );
 
     // Header should always be visible (prevents data loss)
     expect(screen.getByTestId("analytics-header")).toBeInTheDocument();
@@ -114,7 +126,11 @@ describe("AnalyticsPage", () => {
       refetch: mockRefetch,
     });
 
-    render(<AnalyticsPage />);
+    render(
+      <MemoryRouter>
+        <AnalyticsPage />
+      </MemoryRouter>
+    );
 
     expect(
       screen.getByText("No data available for the requested filter set")
@@ -131,7 +147,11 @@ describe("AnalyticsPage", () => {
       refetch: mockRefetch,
     });
 
-    render(<AnalyticsPage />);
+    render(
+      <MemoryRouter>
+        <AnalyticsPage />
+      </MemoryRouter>
+    );
 
     // Error message should be displayed (no retry button in current implementation)
     expect(
@@ -154,7 +174,11 @@ describe("AnalyticsPage", () => {
       refetch: vi.fn(),
     });
 
-    render(<AnalyticsPage />);
+    render(
+      <MemoryRouter>
+        <AnalyticsPage />
+      </MemoryRouter>
+    );
 
     expect(screen.getByText(/no statistics available/i)).toBeInTheDocument();
     expect(
@@ -171,7 +195,11 @@ describe("AnalyticsPage", () => {
       refetch: vi.fn(),
     });
 
-    render(<AnalyticsPage />);
+    render(
+      <MemoryRouter>
+        <AnalyticsPage />
+      </MemoryRouter>
+    );
 
     expect(screen.getByText(/no statistics available/i)).toBeInTheDocument();
   });
@@ -184,7 +212,11 @@ describe("AnalyticsPage", () => {
       refetch: vi.fn(),
     });
 
-    render(<AnalyticsPage />);
+    render(
+      <MemoryRouter>
+        <AnalyticsPage />
+      </MemoryRouter>
+    );
 
     expect(screen.getByTestId("analytics-header")).toBeInTheDocument();
     expect(screen.getByTestId("summary-kpis")).toBeInTheDocument();
@@ -204,7 +236,11 @@ describe("AnalyticsPage", () => {
       refetch: mockRefetch,
     });
 
-    render(<AnalyticsPage />);
+    render(
+      <MemoryRouter>
+        <AnalyticsPage />
+      </MemoryRouter>
+    );
 
     // Header should still be visible (filters preserved)
     expect(screen.getByTestId("analytics-header")).toBeInTheDocument();

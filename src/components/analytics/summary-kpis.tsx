@@ -64,7 +64,7 @@ export function SummaryKPIs({
               onClick={() => {
                 // FR5: Viewer cannot drill through to call details
                 if (isViewer) return;
-                
+
                 // Determine score range based on average
                 const avgScore = statistics?.data.scores.average || 0;
                 let scoreRange:
@@ -78,8 +78,12 @@ export function SummaryKPIs({
                 else if (avgScore >= 65) scoreRange = "needsImprovement";
                 else scoreRange = "poor";
 
+                // FR5: Pass score source context in drill-through
                 const callFilters = statisticsFiltersToCallFilters(filters);
-                const url = buildCallsLibraryUrl(callFilters, { scoreRange });
+                const url = buildCallsLibraryUrl(callFilters, {
+                  scoreRange,
+                  scoreSource: statistics?.data.scores.source,
+                });
                 navigate(url);
               }}
               clickable={!!statistics && !isViewer}
