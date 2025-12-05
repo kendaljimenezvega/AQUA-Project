@@ -132,7 +132,23 @@ function CallDetailContent({
   const isQC = selectedProfile?.id === "qc";
   const isViewer = selectedProfile?.id === "viewer";
 
+  // Local state to update call after QC feedback save
+  const [call, setCall] = useState<Call>(initialCall);
+
+  // Update call when initialCall changes (e.g., after refetch)
+  useEffect(() => {
+    setCall(initialCall);
+  }, [initialCall]);
+
+  // Redirect CSA users away from overrides tab if selected
+  useEffect(() => {
+    if (isReadOnly && activeTab === "overrides") {
+      setActiveTab("summary");
+    }
+  }, [isReadOnly, activeTab, setActiveTab]);
+
   // FR4: Viewer role access check - hide call details for Viewer
+  // Must be after all hooks to avoid conditional hook calls
   if (isViewer) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
@@ -151,21 +167,6 @@ function CallDetailContent({
       </div>
     );
   }
-
-  // Local state to update call after QC feedback save
-  const [call, setCall] = useState<Call>(initialCall);
-
-  // Update call when initialCall changes (e.g., after refetch)
-  useEffect(() => {
-    setCall(initialCall);
-  }, [initialCall]);
-
-  // Redirect CSA users away from overrides tab if selected
-  useEffect(() => {
-    if (isReadOnly && activeTab === "overrides") {
-      setActiveTab("summary");
-    }
-  }, [isReadOnly, activeTab, setActiveTab]);
 
   // Calculate scores with null checks - prefer scores from API, fallback to calculation
   const scoreCard = call.scoreCard || { groups: [] };
@@ -2648,20 +2649,26 @@ function SpeakerLabel({
   speaker: string;
   turnIndex: number;
 }) {
-  // Check if speaker is "Agent" or "Customer"
+  // Check if speaker is "Agent" or "Customer" (case-insensitive)
+  const normalizedSpeaker = speaker?.trim() || "";
   const isAgentOrCustomer =
-    speaker === "Agent" ||
-    speaker === "Customer" ||
-    speaker?.toLowerCase() === "agent" ||
-    speaker?.toLowerCase() === "customer";
+    normalizedSpeaker === "Agent" ||
+    normalizedSpeaker === "Customer" ||
+    normalizedSpeaker.toLowerCase() === "agent" ||
+    normalizedSpeaker.toLowerCase() === "customer";
 
   if (isAgentOrCustomer) {
+    // Return capitalized version for consistency
+    const displayLabel =
+      normalizedSpeaker.charAt(0).toUpperCase() +
+      normalizedSpeaker.slice(1).toLowerCase();
     return (
-      <div className="text-sm text-foreground line-clamp-1">{speaker}</div>
+      <div className="text-sm text-foreground line-clamp-1">{displayLabel}</div>
     );
   }
 
-  // Fallback to Speaker A/B
+  // Fallback to Speaker A/B when labels are unavailable
+  // Use turnIndex to determine speaker (even = A, odd = B)
   const speakerLabel = turnIndex % 2 === 0 ? "Speaker A" : "Speaker B";
 
   return (
