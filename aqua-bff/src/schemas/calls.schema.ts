@@ -60,7 +60,7 @@ export const callsListQuerySchema = z.object({
       }
     )
     .optional(),
-  flagged: z.enum(["high", "medium", "low"]).optional(),
+  flagged: z.array(z.enum(["high", "medium", "low"])).optional(),
   page: z.coerce.number().min(1).default(1).optional(),
   pageSize: z.coerce.number().min(1).max(100).default(20).optional(),
   sortBy: z

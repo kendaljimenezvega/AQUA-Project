@@ -285,9 +285,16 @@ export function CallsTable() {
               <TableRow>
                 <TableCell
                   colSpan={9}
-                  className="py-8 text-center text-muted-foreground"
+                  className="py-12 text-center"
                 >
-                  No calls found
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="text-muted-foreground text-base font-medium">
+                      No calls match the selected filters
+                    </div>
+                    <div className="text-muted-foreground text-sm">
+                      Try adjusting your filter criteria
+                    </div>
+                  </div>
                 </TableCell>
               </TableRow>
             ) : (
@@ -429,7 +436,7 @@ export function CallsTable() {
                             audioUrl={null}
                             callId={call.callId}
                             onPlay={() => handleAudioPlay(call.callId)}
-                            onPause={() => handleAudioPause(call.callId)}
+                            onPause={() => handleAudioPause()}
                           />
                         </div>
                       </TableCell>

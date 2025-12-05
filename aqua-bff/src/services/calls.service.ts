@@ -600,7 +600,7 @@ export async function getCallsList(filters: {
   agentId?: string;
   dateFrom?: string;
   dateTo?: string;
-  flagged?: 'high' | 'medium' | 'low';
+  flagged?: ('high' | 'medium' | 'low')[];
   page?: number;
   pageSize?: number;
   sortBy?: 'dateTime' | 'score' | 'flag' | 'company' | 'project' | 'agent';
@@ -650,10 +650,10 @@ export async function getCallsList(filters: {
     const scores = extractScores(call, summary);
     const flags = extractFlags(call, summary);
 
-    // Filter by flagged level if specified
-    if (filters.flagged) {
-      const hasFlag = flags.some((f) => f.severity === filters.flagged);
-      if (!hasFlag) continue;
+    // Filter by flagged level if specified (supports multi-select)
+    if (filters.flagged && filters.flagged.length > 0) {
+      const hasMatchingFlag = flags.some((f) => filters.flagged!.includes(f.severity));
+      if (!hasMatchingFlag) continue;
     }
 
     // Filter by agentId if specified (need to match agent name)
@@ -697,12 +697,22 @@ export async function getCallsList(filters: {
     if (processedCallIds.has(summary.callId)) continue;
     processedCallIds.add(summary.callId);
 
-    const flags = extractFlags(null, summary);
+    // Fetch the corresponding Call object to get accurate flag data from anomaly.flag
+    // This ensures we use Red/Yellow/Green flag values instead of just the boolean Flagged field
+    let callForFlags: Call | null = null;
+    try {
+      const callResults = await jsonServerClient.getCalls({ callId: summary.callId });
+      callForFlags = callResults.length > 0 ? callResults[0] : null;
+    } catch (error) {
+      logger.warn({ err: error, callId: summary.callId }, 'Failed to fetch call for flag extraction');
+    }
 
-    // Filter by flagged level if specified
-    if (filters.flagged) {
-      const hasFlag = flags.some((f) => f.severity === filters.flagged);
-      if (!hasFlag) continue;
+    const flags = extractFlags(callForFlags, summary);
+
+    // Filter by flagged level if specified (supports multi-select)
+    if (filters.flagged && filters.flagged.length > 0) {
+      const hasMatchingFlag = flags.some((f) => filters.flagged!.includes(f.severity));
+      if (!hasMatchingFlag) continue;
     }
 
     // Filter by agentId if specified

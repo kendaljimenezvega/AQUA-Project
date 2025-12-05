@@ -22,9 +22,9 @@ interface CallState {
   setSelectedCall: (call: Call | null) => void;
   setFilters: (filters: CallFilters) => void;
   setMeta: (meta: PaginationMeta | null) => void;
-  updateFilter: (
-    key: keyof CallFilters,
-    value: string | number | undefined
+  updateFilter: <K extends keyof CallFilters>(
+    key: K,
+    value: CallFilters[K]
   ) => void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;

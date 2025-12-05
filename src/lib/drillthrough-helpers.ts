@@ -51,7 +51,7 @@ export function statisticsFiltersToCallFilters(
 
   // Add additional drill-through filters
   if (additionalFilters?.flagLevel) {
-    callFilters.flagged = additionalFilters.flagLevel;
+    callFilters.flagged = [additionalFilters.flagLevel];
   }
 
   // Note: issueType and scoreRange are not directly supported in CallFilters
@@ -78,7 +78,9 @@ export function buildCallsLibraryUrl(
   if (filters.agentId) params.set("agentId", filters.agentId);
   if (filters.date_from) params.set("dateFrom", filters.date_from);
   if (filters.date_to) params.set("dateTo", filters.date_to);
-  if (filters.flagged) params.set("flagged", filters.flagged);
+  if (filters.flagged && filters.flagged.length > 0) {
+    params.set("flagged", filters.flagged[0]); // Use first flagged value
+  }
   if (filters.page) params.set("page", String(filters.page));
   if (filters.page_size) params.set("pageSize", String(filters.page_size));
   if (filters.sortBy) params.set("sortBy", filters.sortBy);
@@ -134,7 +136,7 @@ export function parseCallsLibraryUrlParams(
 
   const flagged = searchParams.get("flagged");
   if (flagged && ["high", "medium", "low"].includes(flagged)) {
-    filters.flagged = flagged as "high" | "medium" | "low";
+    filters.flagged = [flagged as "high" | "medium" | "low"];
   }
 
   const page = searchParams.get("page");

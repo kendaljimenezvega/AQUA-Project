@@ -2,12 +2,21 @@
  * API helper functions
  */
 
-export function buildQueryString(params: Record<string, string | number | boolean | null | undefined>): string {
+export function buildQueryString(params: Record<string, string | number | boolean | string[] | null | undefined>): string {
   const searchParams = new URLSearchParams()
 
   Object.entries(params).forEach(([key, value]) => {
     if (value !== null && value !== undefined && value !== '') {
-      searchParams.append(key, String(value))
+      // Handle arrays by appending each value separately
+      if (Array.isArray(value)) {
+        value.forEach((item) => {
+          if (item !== null && item !== undefined && item !== '') {
+            searchParams.append(key, String(item))
+          }
+        })
+      } else {
+        searchParams.append(key, String(value))
+      }
     }
   })
 

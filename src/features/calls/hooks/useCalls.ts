@@ -27,7 +27,7 @@ export function useCalls() {
     setError(null);
     try {
       // Build query params matching BFF expectations (camelCase)
-      const params: Record<string, string | number> = {};
+      const params: Record<string, string | number | string[]> = {};
 
       if (filters.companyId) params.companyId = filters.companyId;
       if (filters.projectId) params.projectId = filters.projectId;
@@ -35,7 +35,10 @@ export function useCalls() {
       // Map snake_case to camelCase for BFF
       if (filters.date_from) params.dateFrom = filters.date_from;
       if (filters.date_to) params.dateTo = filters.date_to;
-      if (filters.flagged) params.flagged = filters.flagged;
+      // Send flagged as array for multi-select support
+      if (filters.flagged && filters.flagged.length > 0) {
+        params.flagged = filters.flagged;
+      }
       if (filters.page) params.page = filters.page;
       // Map page_size to pageSize for BFF
       if (filters.page_size) params.pageSize = filters.page_size;
@@ -79,7 +82,20 @@ export function useCalls() {
       setMeta(metaData);
     } catch (err) {
       const apiError = handleApiError(err);
-      setError(apiError.message);
+
+      // Provide friendlier error messages
+      let errorMessage = apiError.message;
+      if (errorMessage.includes('Invalid request data') || errorMessage.includes('validation')) {
+        errorMessage = 'There was a problem with the filter settings. Please try adjusting your filters.';
+      } else if (errorMessage.includes('Network') || errorMessage.includes('timeout')) {
+        errorMessage = 'Unable to connect to the server. Please check your internet connection and try again.';
+      } else if (errorMessage.includes('404')) {
+        errorMessage = 'The calls list endpoint is not available. Please contact support.';
+      } else if (!errorMessage || errorMessage === 'An unexpected error occurred') {
+        errorMessage = 'Unable to load calls. Please try again or contact support if the problem persists.';
+      }
+
+      setError(errorMessage);
       setCalls([]); // Set empty array on error
       setMeta({
         count: 0,

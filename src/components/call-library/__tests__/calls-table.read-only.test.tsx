@@ -3,13 +3,18 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { CallsTable } from "../calls-table";
 import { useCallStore } from "@/store/useCallStore";
-import { useProfileStore } from "@/store/profileStore";
 import type { ProfileOption } from "@/features/intro/types";
 import type { CallRecord } from "@/lib/call-mappers";
 
 // Mock dependencies
 vi.mock("@/store/useCallStore");
-vi.mock("@/store/profileStore");
+
+const mockSelectedProfile = vi.fn();
+vi.mock("@/store/profileStore", () => ({
+  useProfileStore: (selector: (state: { selectedProfile: ProfileOption | null }) => ProfileOption | null) => {
+    return selector({ selectedProfile: mockSelectedProfile() });
+  },
+}));
 vi.mock("@/components/audio/AudioPlayer", () => ({
   AudioPlayer: () => <div data-testid="audio-player">Audio Player</div>,
 }));
@@ -36,6 +41,7 @@ const mockCall: CallRecord = {
 describe("CallsTable - Read-Only Mode (FR3)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockSelectedProfile.mockReturnValue(null);
     (useCallStore as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       calls: [mockCall],
       filters: {},
@@ -52,9 +58,7 @@ describe("CallsTable - Read-Only Mode (FR3)", () => {
       defaultRoute: "/analytics",
     };
 
-    (useProfileStore as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
-      selectedProfile: viewerProfile,
-    });
+    mockSelectedProfile.mockReturnValue(viewerProfile);
 
     render(
       <MemoryRouter>
@@ -75,9 +79,7 @@ describe("CallsTable - Read-Only Mode (FR3)", () => {
       defaultRoute: "/analytics",
     };
 
-    (useProfileStore as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
-      selectedProfile: viewerProfile,
-    });
+    mockSelectedProfile.mockReturnValue(viewerProfile);
 
     render(
       <MemoryRouter>
@@ -98,9 +100,7 @@ describe("CallsTable - Read-Only Mode (FR3)", () => {
       defaultRoute: "/calls",
     };
 
-    (useProfileStore as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
-      selectedProfile: qcProfile,
-    });
+    mockSelectedProfile.mockReturnValue(qcProfile);
 
     render(
       <MemoryRouter>

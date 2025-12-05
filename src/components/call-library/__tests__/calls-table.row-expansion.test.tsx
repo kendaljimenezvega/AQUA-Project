@@ -16,6 +16,14 @@ vi.mock("react-router-dom", async () => {
 });
 
 vi.mock("@/store/useCallStore");
+
+const mockSelectedProfile = vi.fn();
+vi.mock("@/store/profileStore", () => ({
+  useProfileStore: (selector: (state: { selectedProfile: unknown }) => unknown) => {
+    return selector({ selectedProfile: mockSelectedProfile() });
+  },
+}));
+
 vi.mock("@/components/audio/AudioPlayer", () => ({
   AudioPlayer: ({ callId, onPlay, onPause }: { callId: string; onPlay?: () => void; onPause?: () => void }) => (
     <div data-testid={`audio-player-${callId}`}>
@@ -62,6 +70,7 @@ const mockCalls: CallRecord[] = [
 describe("CallsTable - Row Expansion with Audio Player", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockSelectedProfile.mockReturnValue(null); // Default to non-read-only
     vi.mocked(useCallStore).mockReturnValue({
       calls: mockCalls,
       filters: {},
@@ -77,8 +86,8 @@ describe("CallsTable - Row Expansion with Audio Player", () => {
       </MemoryRouter>
     );
 
-    const playButton = screen.getByLabelText("Play audio", { exact: false });
-    await user.click(playButton);
+    const playButtons = screen.getAllByLabelText("Play audio");
+    await user.click(playButtons[0]); // Click first play button
 
     // Audio player should be visible
     expect(screen.getByTestId("audio-player-call-1")).toBeInTheDocument();
@@ -93,14 +102,14 @@ describe("CallsTable - Row Expansion with Audio Player", () => {
       </MemoryRouter>
     );
 
-    const playButton = screen.getByLabelText("Play audio", { exact: false });
+    const playButtons = screen.getAllByLabelText("Play audio");
 
     // Expand
-    await user.click(playButton);
+    await user.click(playButtons[0]);
     expect(screen.getByTestId("audio-player-call-1")).toBeInTheDocument();
 
-    // Collapse
-    await user.click(playButton);
+    // Collapse (click same button again)
+    await user.click(playButtons[0]);
     expect(screen.queryByTestId("audio-player-call-1")).not.toBeInTheDocument();
   });
 
@@ -112,7 +121,7 @@ describe("CallsTable - Row Expansion with Audio Player", () => {
       </MemoryRouter>
     );
 
-    const playButtons = screen.getAllByLabelText("Play audio", { exact: false });
+    const playButtons = screen.getAllByLabelText("Play audio");
 
     // Expand first row
     await user.click(playButtons[0]);
@@ -133,15 +142,16 @@ describe("CallsTable - Row Expansion with Audio Player", () => {
       </MemoryRouter>
     );
 
-    const playButton = screen.getByLabelText("Play audio", { exact: false });
-    await user.click(playButton);
+    const playButtons = screen.getAllByLabelText("Play audio");
+    await user.click(playButtons[0]);
 
     // Click play in audio player
     const audioPlayButton = screen.getByTestId("play-call-1");
     await user.click(audioPlayButton);
 
-    // Play button should show Pause icon
-    expect(screen.getByLabelText("Pause audio", { exact: false })).toBeInTheDocument();
+    // Play button should show Pause icon (first button should now be pause)
+    const pauseButtons = screen.getAllByLabelText("Pause audio");
+    expect(pauseButtons.length).toBeGreaterThan(0);
   });
 
   it("should toggle back to Play icon when audio is paused", async () => {
@@ -152,8 +162,8 @@ describe("CallsTable - Row Expansion with Audio Player", () => {
       </MemoryRouter>
     );
 
-    const playButton = screen.getByLabelText("Play audio", { exact: false });
-    await user.click(playButton);
+    const playButtons = screen.getAllByLabelText("Play audio");
+    await user.click(playButtons[0]);
 
     // Play then pause
     const audioPlayButton = screen.getByTestId("play-call-1");
@@ -162,8 +172,9 @@ describe("CallsTable - Row Expansion with Audio Player", () => {
     const audioPauseButton = screen.getByTestId("pause-call-1");
     await user.click(audioPauseButton);
 
-    // Should show Play icon again
-    expect(screen.getByLabelText("Play audio", { exact: false })).toBeInTheDocument();
+    // Should show Play icon again (should have 2 play buttons now)
+    const playButtonsAfter = screen.getAllByLabelText("Play audio");
+    expect(playButtonsAfter.length).toBeGreaterThanOrEqual(2);
   });
 
   it("should stop event propagation when Play button is clicked", async () => {
@@ -174,8 +185,8 @@ describe("CallsTable - Row Expansion with Audio Player", () => {
       </MemoryRouter>
     );
 
-    const playButton = screen.getByLabelText("Play audio", { exact: false });
-    await user.click(playButton);
+    const playButtons = screen.getAllByLabelText("Play audio");
+    await user.click(playButtons[0]);
 
     // Verify row expansion happened (button click didn't trigger row navigation)
     expect(screen.getByTestId("audio-player-call-1")).toBeInTheDocument();

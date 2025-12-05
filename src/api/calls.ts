@@ -21,7 +21,9 @@ export async function getCalls(filters?: CallFilters): Promise<CallListItem[]> {
   if (filters?.agentId) params.agentId = filters.agentId;
   if (filters?.date_from) params.dateFrom = filters.date_from;
   if (filters?.date_to) params.dateTo = filters.date_to;
-  if (filters?.flagged) params.flagged = filters.flagged;
+  if (filters?.flagged && filters.flagged.length > 0) {
+    params.flagged = filters.flagged[0]; // API expects single value, use first
+  }
   if (filters?.page) params.page = filters.page;
   if (filters?.page_size) params.pageSize = filters.page_size;
   if (filters?.sortBy) params.sortBy = filters.sortBy;

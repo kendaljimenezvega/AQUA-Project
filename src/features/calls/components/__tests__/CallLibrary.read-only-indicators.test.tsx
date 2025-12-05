@@ -2,13 +2,20 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { CallLibrary } from "../CallLibrary";
-import { useProfileStore } from "@/store/profileStore";
 import { useCallStore } from "@/store/useCallStore";
 import type { ProfileOption } from "@/features/intro/types";
 
 // Mock dependencies
-vi.mock("@/store/profileStore");
-vi.mock("@/store/useCallStore");
+const mockSelectedProfile = vi.fn();
+vi.mock("@/store/profileStore", () => ({
+  useProfileStore: (selector: (state: { selectedProfile: ProfileOption | null }) => ProfileOption | null) => {
+    return selector({ selectedProfile: mockSelectedProfile() });
+  },
+}));
+
+vi.mock("@/store/useCallStore", () => ({
+  useCallStore: vi.fn(),
+}));
 vi.mock("@/features/calls/hooks/useCalls", () => ({
   useCalls: () => ({
     calls: [],
@@ -37,9 +44,12 @@ vi.mock("@/components/upload/ImportCallsModal", () => ({
 describe("CallLibrary - Read-Only Indicators (FR3)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockSelectedProfile.mockReturnValue(null);
     (useCallStore as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       qcChangeTimestamp: null,
       setFilters: vi.fn(),
+      filters: {},
+      updateFilter: vi.fn(),
     });
   });
 
@@ -52,9 +62,7 @@ describe("CallLibrary - Read-Only Indicators (FR3)", () => {
       defaultRoute: "/analytics",
     };
 
-    (useProfileStore as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
-      selectedProfile: viewerProfile,
-    });
+    mockSelectedProfile.mockReturnValue(viewerProfile);
 
     render(
       <MemoryRouter>
@@ -64,6 +72,7 @@ describe("CallLibrary - Read-Only Indicators (FR3)", () => {
 
     const readOnlyBadge = screen.getByText("Read Only");
     expect(readOnlyBadge).toBeInTheDocument();
+    expect(readOnlyBadge).toHaveClass("bg-muted", "text-muted-foreground");
   });
 
   it("should show read-only badge for Tenant Admin role", () => {
@@ -75,9 +84,7 @@ describe("CallLibrary - Read-Only Indicators (FR3)", () => {
       defaultRoute: "/agents",
     };
 
-    (useProfileStore as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
-      selectedProfile: tenantAdminProfile,
-    });
+    mockSelectedProfile.mockReturnValue(tenantAdminProfile);
 
     render(
       <MemoryRouter>
@@ -87,6 +94,7 @@ describe("CallLibrary - Read-Only Indicators (FR3)", () => {
 
     const readOnlyBadge = screen.getByText("Read Only");
     expect(readOnlyBadge).toBeInTheDocument();
+    expect(readOnlyBadge).toHaveClass("bg-muted", "text-muted-foreground");
   });
 
   it("should not show read-only badge for QC role", () => {
@@ -98,9 +106,7 @@ describe("CallLibrary - Read-Only Indicators (FR3)", () => {
       defaultRoute: "/calls",
     };
 
-    (useProfileStore as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
-      selectedProfile: qcProfile,
-    });
+    mockSelectedProfile.mockReturnValue(qcProfile);
 
     render(
       <MemoryRouter>
@@ -121,9 +127,7 @@ describe("CallLibrary - Read-Only Indicators (FR3)", () => {
       defaultRoute: "/analytics",
     };
 
-    (useProfileStore as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
-      selectedProfile: supervisorProfile,
-    });
+    mockSelectedProfile.mockReturnValue(supervisorProfile);
 
     render(
       <MemoryRouter>
