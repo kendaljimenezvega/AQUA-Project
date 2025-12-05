@@ -115,6 +115,15 @@ export function UploadModal({
   const selectedFilesRef = useRef<SelectedFile[]>([]);
   // Processing queue to ensure sequential processing and prevent race conditions
   const processingQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const updateSelectedFilesState = (
+    updater: (prev: SelectedFile[]) => SelectedFile[]
+  ) => {
+    setSelectedFiles((prev) => {
+      const updated = updater(prev);
+      selectedFilesRef.current = updated;
+      return updated;
+    });
+  };
 
   // Metadata state
   const [applyMetadataToAll, setApplyMetadataToAll] = useState(true);
@@ -380,11 +389,7 @@ export function UploadModal({
   };
 
   const handleRemoveFile = (id: string) => {
-    setSelectedFiles((prev) => {
-      const updated = prev.filter((f) => f.id !== id);
-      selectedFilesRef.current = updated;
-      return updated;
-    });
+    updateSelectedFilesState((prev) => prev.filter((f) => f.id !== id));
     const newFileMetadata = { ...fileMetadata };
     delete newFileMetadata[id];
     setFileMetadata(newFileMetadata);
@@ -412,8 +417,8 @@ export function UploadModal({
       }
     }
 
-    setSelectedFiles((prev) => {
-      const updated = prev.map((f) =>
+    updateSelectedFilesState((prev) =>
+      prev.map((f) =>
         f.id === id
           ? {
               ...f,
@@ -424,10 +429,8 @@ export function UploadModal({
               validation,
             }
           : f
-      );
-      selectedFilesRef.current = updated;
-      return updated;
-    });
+      )
+    );
   };
 
   const handleCancel = () => {
