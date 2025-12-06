@@ -135,6 +135,12 @@ export interface CallFilters {
   page_size?: number;
   sortBy?: "dateTime" | "score" | "flag" | "company" | "project" | "agent";
   sortOrder?: "asc" | "desc";
+  includeCallCreationDate?: boolean;
+  includeAIAnalysisDate?: boolean;
+  includeManualReviewDate?: boolean;
+  scoreMin?: number;
+  scoreMax?: number;
+  scoreType?: "final" | "ai";
 }
 
 // BFF Types
