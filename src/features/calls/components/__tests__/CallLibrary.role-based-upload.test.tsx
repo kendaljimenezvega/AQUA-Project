@@ -62,6 +62,14 @@ describe("CallLibrary - Role-Based Upload Access (FR2a)", () => {
 
     vi.mocked(useCallStore).mockReturnValue({
       qcChangeTimestamp: null,
+      filters: {
+        date_from: "",
+        date_to: "",
+        includeCallCreationDate: true,
+        includeAIAnalysisDate: false,
+        includeManualReviewDate: false,
+      },
+      setFilters: vi.fn(),
     } as never);
   });
 

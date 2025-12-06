@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { StatsCards } from "@/components/call-library/stats-cards";
 import { FiltersBar } from "@/components/call-library/filters-bar";
@@ -13,6 +13,7 @@ import { useCallStore } from "@/store/useCallStore";
 import { useProfileStore } from "@/store/profileStore";
 import { ingestAudio } from "@/api/audio";
 import { parseCallsLibraryUrlParams } from "@/lib/drillthrough-helpers";
+import type { CallRecord } from "@/lib/call-mappers";
 import {
   safeSessionStorageSet,
   safeSessionStorageGet,
@@ -23,9 +24,73 @@ export function CallLibrary() {
   const [searchParams] = useSearchParams();
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const { calls, loading, error, meta, refetch } = useCalls();
-  const { qcChangeTimestamp, setFilters } = useCallStore();
+  const { qcChangeTimestamp, setFilters, filters } = useCallStore();
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  // UI-based filtering for date type toggles (client-side only)
+  const filteredCalls = useMemo(() => {
+    // Only apply UI filtering when custom date range is active
+    if (!filters.date_from || !filters.date_to || filters.date_from === "" || filters.date_to === "") {
+      return undefined; // Return undefined to use original calls
+    }
+
+    const includeCallCreation = filters.includeCallCreationDate ?? true;
+    const includeAIAnalysis = filters.includeAIAnalysisDate ?? false;
+    const includeManualReview = filters.includeManualReviewDate ?? false;
+
+    // If no toggles are enabled, return all calls (no filtering)
+    if (!includeCallCreation && !includeAIAnalysis && !includeManualReview) {
+      return calls;
+    }
+
+    const dateFrom = new Date(filters.date_from);
+    const dateTo = new Date(filters.date_to);
+    dateTo.setHours(23, 59, 59, 999); // Include the entire end date
+
+    return calls.filter((call) => {
+      // Get the call date - use dateTime from CallRecord (mapped from CallListItem.dateTime)
+      // Note: CallRecord.dateTime represents the call creation date
+      const callRecord = call as unknown as CallRecord;
+      const callDate = new Date(callRecord.dateTime || "");
+
+      if (isNaN(callDate.getTime())) {
+        return false; // Skip calls with invalid dates
+      }
+
+      const isInRange = callDate >= dateFrom && callDate <= dateTo;
+
+      // Filter based on enabled toggles
+      // Since CallListItem only has dateTime (call creation date), we use it for:
+      // - Call creation date: uses dateTime directly
+      // - AI analysis date: uses dateTime as placeholder (API doesn't have separate field yet)
+      // - Manual review date: uses dateTime as placeholder (API doesn't have separate field yet)
+      // TODO: When API supports separate date fields for AI analysis and manual review,
+      // update this logic to use those fields instead
+      if (includeCallCreation && isInRange) {
+        return true;
+      }
+
+      // Placeholder: When API has aiAnalysisDate field, use: call.aiAnalysisDate
+      if (includeAIAnalysis && isInRange) {
+        return true;
+      }
+
+      // Placeholder: When API has manualReviewDate field, use: call.manualReviewDate
+      if (includeManualReview && isInRange) {
+        return true;
+      }
+
+      return false;
+    });
+  }, [
+    calls,
+    filters.date_from,
+    filters.date_to,
+    filters.includeCallCreationDate,
+    filters.includeAIAnalysisDate,
+    filters.includeManualReviewDate,
+  ]);
 
   // FR2a: Role-based access control for upload
   // Visible to: QC and Supervisor (CSS)
@@ -235,30 +300,55 @@ export function CallLibrary() {
         >
           <LoadingSpinner size="lg" />
         </div>
-      ) : calls.length === 0 && !error ? (
-        // Explicit empty state when no calls match filters
-        <div data-testid="calls-library-empty">
+      ) : error ? (
+        // Error state
+        <div data-testid="calls-library-error">
           <EmptyState
-            title="No calls found"
-            description={
-              meta?.count === 0
-                ? "No call recordings match the current filters. Try adjusting your search criteria, date range, or filter selections."
-                : "No call recordings available at this time."
-            }
+            title="Error loading calls"
+            description={error}
           />
         </div>
-      ) : (
+      ) : (() => {
+        // Check if there are active filters
+        const hasActiveFilters =
+          filters.date_from ||
+          filters.date_to ||
+          filters.agentId ||
+          filters.companyId ||
+          filters.projectId ||
+          (filters.flagged && filters.flagged.length > 0) ||
+          filters.transactionId ||
+          filters.fileExtension;
+
+        // If filters are active, always show table (table will show "No calls match" message if empty)
+        // If no filters and no calls, show empty state
+        const displayCalls = filteredCalls ?? calls;
+        return hasActiveFilters || displayCalls.length > 0;
+      })() ? (
+        // Show table when filters are active or when there are calls
         <>
           <div className="text-muted-foreground font-inter text-sm font-normal leading-5">
-            Showing {meta?.count ?? calls.length}{" "}
-            {meta?.count === 1 ||
-            (meta?.count === undefined && calls.length === 1)
+            Showing {filteredCalls ? filteredCalls.length : (meta?.count ?? calls.length)}{" "}
+            {filteredCalls
+              ? filteredCalls.length === 1
+                ? "record"
+                : "records"
+              : meta?.count === 1 ||
+                (meta?.count === undefined && calls.length === 1)
               ? "record"
               : "records"}
           </div>
-          <CallsTable />
+          <CallsTable calls={filteredCalls as import("@/types").Call[] | undefined} />
           <Pagination />
         </>
+      ) : (
+        // Only show empty state when there are no calls AND no filters are active
+        <div data-testid="calls-library-empty">
+          <EmptyState
+            title="No calls found"
+            description="No call recordings available at this time."
+          />
+        </div>
       )}
     </div>
   );

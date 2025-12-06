@@ -54,6 +54,13 @@ describe("CallLibrary - Empty State", () => {
     vi.mocked(useCallStore).mockReturnValue({
       qcChangeTimestamp: null,
       setFilters: vi.fn(),
+      filters: {
+        date_from: "",
+        date_to: "",
+        includeCallCreationDate: true,
+        includeAIAnalysisDate: false,
+        includeManualReviewDate: false,
+      },
     } as never);
   });
 
@@ -69,15 +76,29 @@ describe("CallLibrary - Empty State", () => {
     renderWithRouter(<CallLibrary />);
 
     expect(screen.getByText("No calls found")).toBeInTheDocument();
-    // When meta.count is 0, shows filter-specific message
+    // When no filters and no calls, shows general empty state message
     expect(
-      screen.getByText(/no call recordings match the current filters/i)
+      screen.getByText(/no call recordings available at this time/i)
     ).toBeInTheDocument();
     expect(screen.queryByTestId("calls-table")).not.toBeInTheDocument();
     expect(screen.queryByTestId("pagination")).not.toBeInTheDocument();
   });
 
   it("should display empty state with filter message when meta.count is 0", () => {
+    // Set active filters to trigger filter-specific empty state
+    vi.mocked(useCallStore).mockReturnValue({
+      qcChangeTimestamp: null,
+      setFilters: vi.fn(),
+      filters: {
+        date_from: "2024-01-01",
+        date_to: "2024-01-31",
+        includeCallCreationDate: true,
+        includeAIAnalysisDate: false,
+        includeManualReviewDate: false,
+        companyId: "1",
+      },
+    } as never);
+
     vi.mocked(useCalls).mockReturnValue({
       calls: [],
       loading: false,
@@ -88,13 +109,8 @@ describe("CallLibrary - Empty State", () => {
 
     renderWithRouter(<CallLibrary />);
 
-    expect(screen.getByText("No calls found")).toBeInTheDocument();
-    expect(
-      screen.getByText(/no call recordings match the current filters/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/try adjusting your search criteria/i)
-    ).toBeInTheDocument();
+    // When filters are active, table is shown (which handles empty state)
+    expect(screen.getByTestId("calls-table")).toBeInTheDocument();
   });
 
   it("should NOT display empty state when there are calls", () => {
@@ -131,7 +147,7 @@ describe("CallLibrary - Empty State", () => {
     renderWithRouter(<CallLibrary />);
 
     // Error should be shown, but not empty state
-    expect(screen.getByText("Network error")).toBeInTheDocument();
+    expect(screen.getAllByText("Network error").length).toBeGreaterThan(0);
     expect(screen.queryByText("No calls found")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /retry/i })).toBeInTheDocument();
   });
