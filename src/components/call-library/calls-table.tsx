@@ -53,15 +53,21 @@ const DEFAULT_COLUMN_ORDER: ColumnId[] = [
   "actions",
 ];
 
-export function CallsTable({ filteredCalls }: { filteredCalls?: CallRecord[] }) {
+export function CallsTable({
+  filteredCalls,
+}: {
+  filteredCalls?: CallRecord[];
+}) {
   const navigate = useNavigate();
   const { calls, filters, updateFilter } = useCallStore();
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
   const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
   const [playingRowId, setPlayingRowId] = useState<string | null>(null);
-  const [columnOrder, setColumnOrder] = useState<ColumnId[]>(DEFAULT_COLUMN_ORDER);
+  const [columnOrder, setColumnOrder] =
+    useState<ColumnId[]>(DEFAULT_COLUMN_ORDER);
   const [draggedColumnId, setDraggedColumnId] = useState<ColumnId | null>(null);
-  const [draggedOverColumnId, setDraggedOverColumnId] = useState<ColumnId | null>(null);
+  const [draggedOverColumnId, setDraggedOverColumnId] =
+    useState<ColumnId | null>(null);
 
   // FR3: Read-only mode for Viewer/Tenant Admin
   const isReadOnly =
@@ -443,7 +449,10 @@ export function CallsTable({ filteredCalls }: { filteredCalls?: CallRecord[] }) 
         );
       case "agent":
         return (
-          <TableCell key={columnId} className="py-2 px-2 sm:px-3 hidden lg:table-cell">
+          <TableCell
+            key={columnId}
+            className="py-2 px-2 sm:px-3 hidden lg:table-cell"
+          >
             <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
               {call.agent}
             </div>
@@ -451,7 +460,10 @@ export function CallsTable({ filteredCalls }: { filteredCalls?: CallRecord[] }) 
         );
       case "company":
         return (
-          <TableCell key={columnId} className="py-2 px-2 sm:px-3 hidden xl:table-cell">
+          <TableCell
+            key={columnId}
+            className="py-2 px-2 sm:px-3 hidden xl:table-cell"
+          >
             <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
               {call.companyProject}
             </div>
@@ -459,7 +471,10 @@ export function CallsTable({ filteredCalls }: { filteredCalls?: CallRecord[] }) 
         );
       case "aiScore":
         return (
-          <TableCell key={columnId} className="py-2 px-2 sm:px-3 hidden md:table-cell">
+          <TableCell
+            key={columnId}
+            className="py-2 px-2 sm:px-3 hidden md:table-cell"
+          >
             <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
               {call.aiScore ?? "-"}
             </div>
@@ -473,7 +488,10 @@ export function CallsTable({ filteredCalls }: { filteredCalls?: CallRecord[] }) 
         );
       case "sentiment":
         return (
-          <TableCell key={columnId} className="py-2 px-2 sm:px-3 hidden sm:table-cell">
+          <TableCell
+            key={columnId}
+            className="py-2 px-2 sm:px-3 hidden sm:table-cell"
+          >
             <SentimentBadge sentiment={call.sentiment} />
           </TableCell>
         );
@@ -564,77 +582,89 @@ export function CallsTable({ filteredCalls }: { filteredCalls?: CallRecord[] }) 
 
   return (
     <TooltipProvider>
-      <div className="flex items-start self-stretch overflow-x-auto -mx-4 sm:mx-0">
+      <div
+        className="flex items-start self-stretch overflow-x-auto -mx-4 sm:mx-0"
+        data-testid="calls-table"
+      >
         <div className="min-w-full px-4 sm:px-0">
           <Table className="w-full">
-          <TableHeader>
-            <TableRow className="hover:bg-transparent border-b border-border">
-              {columnOrder.map((columnId) => renderColumnHeader(columnId))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {callsData.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={columnOrder.length}
-                  className="py-12 text-center"
-                >
-                  <div className="flex flex-col items-center gap-2">
-                    <div className="text-muted-foreground text-base font-medium">
-                      No calls match the selected filters
-                    </div>
-                    <div className="text-muted-foreground text-sm">
-                      Try adjusting your filter criteria
-                    </div>
-                  </div>
-                </TableCell>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent border-b border-border">
+                {columnOrder.map((columnId) => renderColumnHeader(columnId))}
               </TableRow>
-            ) : (
-              callsData.map((call, idx) => (
-                <Fragment key={call.id}>
-                  <TableRow
-                    key={call.id}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`View details for call ${call.callId || call.id}`}
-                    data-call-row
-                    className={`hover:bg-transparent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                      idx < callsData.length - 1 ? "border-b border-border" : ""
-                    }`}
-                    onClick={() => handleRowClick(call.callId)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        handleRowClick(call.callId);
-                      }
-                    }}
+            </TableHeader>
+            <TableBody>
+              {callsData.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={columnOrder.length}
+                    className="py-12 text-center"
                   >
-                    {columnOrder.map((columnId) => renderColumnCell(columnId, call))}
-                  </TableRow>
-                  {/* Expandable Row with Audio Player */}
-                  {expandedRowId === call.callId && (
+                    <div className="flex flex-col items-center gap-2">
+                      <div className="text-muted-foreground text-base font-medium">
+                        No calls match the selected filters
+                      </div>
+                      <div className="text-muted-foreground text-sm">
+                        Try adjusting your filter criteria
+                      </div>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                callsData.map((call, idx) => (
+                  <Fragment key={call.id}>
                     <TableRow
-                      key={`${call.id}-expanded`}
-                      className="bg-muted/30"
-                      onClick={(e) => e.stopPropagation()}
+                      key={call.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`View details for call ${
+                        call.callId || call.id
+                      }`}
+                      data-call-row
+                      className={`hover:bg-transparent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                        idx < callsData.length - 1
+                          ? "border-b border-border"
+                          : ""
+                      }`}
+                      onClick={() => handleRowClick(call.callId)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleRowClick(call.callId);
+                        }
+                      }}
                     >
-                      <TableCell colSpan={columnOrder.length} className="py-4 px-2 sm:px-3">
-                        <div className="w-full">
-                          <AudioPlayer
-                            audioUrl={null}
-                            callId={call.callId}
-                            onPlay={() => handleAudioPlay(call.callId)}
-                            onPause={() => handleAudioPause()}
-                          />
-                        </div>
-                      </TableCell>
+                      {columnOrder.map((columnId) =>
+                        renderColumnCell(columnId, call)
+                      )}
                     </TableRow>
-                  )}
-                </Fragment>
-              ))
-            )}
-          </TableBody>
-        </Table>
+                    {/* Expandable Row with Audio Player */}
+                    {expandedRowId === call.callId && (
+                      <TableRow
+                        key={`${call.id}-expanded`}
+                        className="bg-muted/30"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <TableCell
+                          colSpan={columnOrder.length}
+                          className="py-4 px-2 sm:px-3"
+                        >
+                          <div className="w-full">
+                            <AudioPlayer
+                              audioUrl={null}
+                              callId={call.callId}
+                              onPlay={() => handleAudioPlay(call.callId)}
+                              onPause={() => handleAudioPause()}
+                            />
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </Fragment>
+                ))
+              )}
+            </TableBody>
+          </Table>
         </div>
       </div>
     </TooltipProvider>
