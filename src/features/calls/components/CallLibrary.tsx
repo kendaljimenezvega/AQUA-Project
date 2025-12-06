@@ -338,7 +338,7 @@ export function CallLibrary() {
               ? "record"
               : "records"}
           </div>
-          <CallsTable calls={filteredCalls as import("@/types").Call[] | undefined} />
+          <CallsTable />
           <Pagination />
         </>
       ) : (
