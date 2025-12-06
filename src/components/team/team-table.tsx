@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ChevronLeft,
@@ -27,6 +27,7 @@ interface TeamTableProps {
   selectedCompany?: string;
   selectedProject?: string;
   selectedScore?: string;
+  refetchTrigger?: number;
 }
 
 export function TeamTable({
@@ -34,11 +35,19 @@ export function TeamTable({
   selectedCompany = "all",
   selectedProject = "all",
   selectedScore = "",
+  refetchTrigger,
 }: TeamTableProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
   const navigate = useNavigate();
-  const { agents, loading, error } = useAgents();
+  const { agents, loading, error, refetch } = useAgents();
+
+  // Refetch when trigger changes
+  useEffect(() => {
+    if (refetchTrigger !== undefined && refetchTrigger > 0) {
+      refetch();
+    }
+  }, [refetchTrigger, refetch]);
 
   // Filter agents based on search and filters
   const filteredAgents = useMemo(() => {
@@ -57,16 +66,25 @@ export function TeamTable({
       }
 
       // Project filter
-      if (selectedProject !== "all" && !agent.project.includes(selectedProject)) {
+      if (
+        selectedProject !== "all" &&
+        !agent.project.includes(selectedProject)
+      ) {
         return false;
       }
 
       // Score filter
       if (selectedScore && agent.score !== undefined) {
-        if (selectedScore === "high" && (agent.score < 90 || agent.score > 100)) {
+        if (
+          selectedScore === "high" &&
+          (agent.score < 90 || agent.score > 100)
+        ) {
           return false;
         }
-        if (selectedScore === "medium" && (agent.score < 70 || agent.score >= 90)) {
+        if (
+          selectedScore === "medium" &&
+          (agent.score < 70 || agent.score >= 90)
+        ) {
           return false;
         }
         if (selectedScore === "low" && agent.score >= 70) {
@@ -170,7 +188,9 @@ export function TeamTable({
                     key={agent.id}
                     onClick={() => handleRowClick(agent.id)}
                     className={`hover:bg-muted/50 cursor-pointer ${
-                      index < paginatedAgents.length - 1 ? "border-b border-border" : ""
+                      index < paginatedAgents.length - 1
+                        ? "border-b border-border"
+                        : ""
                     }`}
                   >
                     <TableCell className="py-3 px-3">
@@ -185,12 +205,17 @@ export function TeamTable({
                     </TableCell>
                     <TableCell className="py-3 px-3">
                       <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                        {companiesCount} {companiesCount === 1 ? "Company" : "Companies"} / {projectsCount} {projectsCount === 1 ? "Project" : "Projects"}
+                        {companiesCount}{" "}
+                        {companiesCount === 1 ? "Company" : "Companies"} /{" "}
+                        {projectsCount}{" "}
+                        {projectsCount === 1 ? "Project" : "Projects"}
                       </div>
                     </TableCell>
                     <TableCell className="py-3 px-3">
                       <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 line-clamp-1">
-                        {timezoneLabel ? `${timezone} — ${timezoneLabel}` : timezone}
+                        {timezoneLabel
+                          ? `${timezone} — ${timezoneLabel}`
+                          : timezone}
                       </div>
                     </TableCell>
                     <TableCell className="py-3 px-3">
@@ -277,7 +302,9 @@ export function TeamTable({
             variant="ghost"
             size="sm"
             className="flex items-center gap-1 h-10 px-4 rounded-md"
-            onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+            onClick={() =>
+              setCurrentPage(Math.min(totalPages, currentPage + 1))
+            }
             disabled={currentPage >= totalPages}
           >
             <span className="text-foreground text-sm font-medium leading-5">

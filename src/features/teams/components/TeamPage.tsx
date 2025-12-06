@@ -15,7 +15,6 @@ import { useCompanies } from "@/features/companies/hooks/useCompanies";
 import { useProjects } from "@/features/projects/hooks/useProjects";
 import { canManageEntities } from "@/lib/access-control";
 
-
 export function TeamPage() {
   const { companies } = useCompanies();
   const { projects } = useProjects();
@@ -24,6 +23,7 @@ export function TeamPage() {
   const [selectedProject, setSelectedProject] = useState("all");
   const [selectedScore, setSelectedScore] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
+  const [refetchTrigger, setRefetchTrigger] = useState(0);
   const canManage = canManageEntities();
 
   return (
@@ -129,6 +129,7 @@ export function TeamPage() {
         selectedCompany={selectedCompany}
         selectedProject={selectedProject}
         selectedScore={selectedScore}
+        refetchTrigger={refetchTrigger}
       />
 
       {/* Create Agent Modal */}
@@ -136,8 +137,10 @@ export function TeamPage() {
         <CreateAgentModal
           open={modalOpen}
           onOpenChange={setModalOpen}
-          onSuccess={() => {
+          onSuccess={async () => {
             setModalOpen(false);
+            // Trigger refetch by incrementing the trigger
+            setRefetchTrigger((prev) => prev + 1);
           }}
         />
       )}
