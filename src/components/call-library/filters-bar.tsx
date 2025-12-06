@@ -71,30 +71,12 @@ function convertDateFilterToRange(value: string): {
       const todayStr = today.toISOString().split("T")[0];
       return { from: monthAgoStr, to: todayStr };
     }
-    case "thismonth": {
-      const firstDayOfMonth = new Date(
-        today.getFullYear(),
-        today.getMonth(),
-        1
-      );
-      const firstDayStr = firstDayOfMonth.toISOString().split("T")[0];
+    case "lastyear": {
+      const yearAgo = new Date(today);
+      yearAgo.setFullYear(yearAgo.getFullYear() - 1);
+      const yearAgoStr = yearAgo.toISOString().split("T")[0];
       const todayStr = today.toISOString().split("T")[0];
-      return { from: firstDayStr, to: todayStr };
-    }
-    case "lastmonth": {
-      const firstDayOfLastMonth = new Date(
-        today.getFullYear(),
-        today.getMonth() - 1,
-        1
-      );
-      const lastDayOfLastMonth = new Date(
-        today.getFullYear(),
-        today.getMonth(),
-        0
-      );
-      const firstDayStr = firstDayOfLastMonth.toISOString().split("T")[0];
-      const lastDayStr = lastDayOfLastMonth.toISOString().split("T")[0];
-      return { from: firstDayStr, to: lastDayStr };
+      return { from: yearAgoStr, to: todayStr };
     }
     case "custom":
       // Custom range - not yet functional
@@ -128,8 +110,7 @@ const DATE_FILTER_DISPLAY_MAP: Record<string, string> = {
   yesterday: "Yesterday",
   last7days: "Last 7 days",
   last30days: "Last 30 days",
-  thismonth: "This month",
-  lastmonth: "Last month",
+  lastyear: "Last year",
   custom: "Custom Range...",
   all: "All Time",
 };
@@ -435,29 +416,9 @@ export function FiltersBar() {
       monthAgo.setDate(monthAgo.getDate() - 30);
       const monthAgoStr = monthAgo.toISOString().split("T")[0];
 
-      const firstDayOfMonth = new Date(
-        today.getFullYear(),
-        today.getMonth(),
-        1
-      );
-      const firstDayStr = firstDayOfMonth.toISOString().split("T")[0];
-
-      const firstDayOfLastMonth = new Date(
-        today.getFullYear(),
-        today.getMonth() - 1,
-        1
-      );
-      const lastDayOfLastMonth = new Date(
-        today.getFullYear(),
-        today.getMonth(),
-        0
-      );
-      const firstDayLastMonthStr = firstDayOfLastMonth
-        .toISOString()
-        .split("T")[0];
-      const lastDayLastMonthStr = lastDayOfLastMonth
-        .toISOString()
-        .split("T")[0];
+      const yearAgo = new Date(today);
+      yearAgo.setFullYear(yearAgo.getFullYear() - 1);
+      const yearAgoStr = yearAgo.toISOString().split("T")[0];
 
       // Check which preset matches
       if (filters.date_from === todayStr && filters.date_to === todayStr) {
@@ -478,15 +439,10 @@ export function FiltersBar() {
       ) {
         setDateFilter("last30days");
       } else if (
-        filters.date_from === firstDayStr &&
+        filters.date_from === yearAgoStr &&
         filters.date_to === todayStr
       ) {
-        setDateFilter("thismonth");
-      } else if (
-        filters.date_from === firstDayLastMonthStr &&
-        filters.date_to === lastDayLastMonthStr
-      ) {
-        setDateFilter("lastmonth");
+        setDateFilter("lastyear");
       } else {
         // If no preset matches, keep current selection or default to "all"
         // Don't reset if user just made a selection
@@ -811,16 +767,10 @@ export function FiltersBar() {
               Last 30 days
             </SelectItem>
             <SelectItem
-              value="thismonth"
+              value="lastyear"
               className="pl-9 pr-2 py-1.5 bg-white dark:bg-popover hover:bg-primary/10 focus:bg-primary/10 data-[highlighted]:bg-primary/10 rounded-none [&>span:last-child]:text-primary [&>span:last-child]:text-sm [&>span:last-child]:font-medium [&>span:last-child]:font-['Inter'] [&>span:last-child]:leading-5"
             >
-              This month
-            </SelectItem>
-            <SelectItem
-              value="lastmonth"
-              className="pl-9 pr-2 py-1.5 bg-white dark:bg-popover hover:bg-primary/10 focus:bg-primary/10 data-[highlighted]:bg-primary/10 rounded-none [&>span:last-child]:text-primary [&>span:last-child]:text-sm [&>span:last-child]:font-medium [&>span:last-child]:font-['Inter'] [&>span:last-child]:leading-5"
-            >
-              Last month
+              Last year
             </SelectItem>
             <SelectSeparator className="h-0 outline outline-1 outline-offset-[-0.50px] outline-slate-100 dark:outline-slate-700 my-0 bg-white dark:bg-popover" />
             <SelectItem
