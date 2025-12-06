@@ -169,7 +169,17 @@ describe("useStatistics", () => {
     const initialFilters = { dateFrom: "2024-01-01" };
     const updatedFilters = { dateFrom: "2024-02-01" };
 
-    vi.mocked(getStatistics).mockResolvedValue(mockStatisticsResponse);
+    const mockedGetStatistics = vi.mocked(getStatistics);
+    let resolveSecondCall!: (value: StatisticsResponse) => void;
+
+    mockedGetStatistics
+      .mockResolvedValueOnce(mockStatisticsResponse)
+      .mockImplementationOnce(
+        () =>
+          new Promise<StatisticsResponse>((resolve) => {
+            resolveSecondCall = resolve;
+          })
+      );
 
     const { result, rerender } = renderHook(
       ({ filters }) => useStatistics(filters),
@@ -188,10 +198,18 @@ describe("useStatistics", () => {
     rerender({ filters: updatedFilters });
 
     await waitFor(() => {
+      expect(result.current.loading).toBe(true);
+      expect(result.current.statistics).toBe(null);
+    });
+
+    resolveSecondCall(mockStatisticsResponse);
+
+    await waitFor(() => {
       expect(result.current.loading).toBe(false);
     });
 
     expect(getStatistics).toHaveBeenCalledWith(updatedFilters);
+    expect(result.current.statistics).toEqual(mockStatisticsResponse);
   });
 });
 

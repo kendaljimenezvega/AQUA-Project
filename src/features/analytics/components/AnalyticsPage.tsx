@@ -95,6 +95,7 @@ export function AnalyticsPage() {
         filters={filters}
         onFiltersChange={setFilters}
         statistics={statistics}
+        statisticsLoading={loading}
       />
 
       {/* Loading state */}

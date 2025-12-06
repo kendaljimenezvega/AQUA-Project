@@ -26,12 +26,14 @@ interface AnalyticsHeaderProps {
   filters: StatisticsFilters;
   onFiltersChange: (filters: StatisticsFilters) => void;
   statistics?: StatisticsResponse | null;
+  statisticsLoading?: boolean;
 }
 
 export function AnalyticsHeader({
   filters,
   onFiltersChange,
   statistics,
+  statisticsLoading = false,
 }: AnalyticsHeaderProps) {
   const [dateOpen, setDateOpen] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
@@ -156,21 +158,30 @@ export function AnalyticsHeader({
       : "Select date, no date selected";
 
   // Handle export actions
-  const handleExportCSV = () => {
-    if (statistics) {
-      exportAsCSV(statistics, filters);
+  useEffect(() => {
+    if (statisticsLoading) {
       setExportMenuOpen(false);
     }
+  }, [statisticsLoading]);
+
+  const handleExportCSV = () => {
+    if (statisticsLoading || !statistics) {
+      return;
+    }
+    exportAsCSV(statistics, filters);
+    setExportMenuOpen(false);
   };
 
   const handleExportJSON = () => {
-    if (statistics) {
-      exportAsJSON(statistics, filters);
-      setExportMenuOpen(false);
+    if (statisticsLoading || !statistics) {
+      return;
     }
+    exportAsJSON(statistics, filters);
+    setExportMenuOpen(false);
   };
 
-  const canExport = statistics && statistics.data.totalCalls > 0;
+  const canExport =
+    Boolean(statistics && statistics.data.totalCalls > 0) && !statisticsLoading;
 
   return (
     <div className="space-y-4">
