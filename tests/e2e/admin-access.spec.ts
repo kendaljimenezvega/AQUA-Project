@@ -28,16 +28,16 @@ test.describe("Admin Access Control (FR7)", () => {
     // Navigate to Users page
     await page.click('nav a[href="/users"]');
     await page.waitForURL("**/users");
-    
+
     // Wait for the page container to appear (lazy-loaded component)
     await page.waitForSelector('[data-testid="users-page"]', { timeout: 15000 });
-    
+
     // Wait for loading spinner to disappear
     await page.waitForFunction(
       () => !document.querySelector('[aria-label="Loading"]'),
       { timeout: 15000 }
     );
-    
+
     // Wait for network to be idle
     await page.waitForLoadState("networkidle");
 
@@ -52,16 +52,16 @@ test.describe("Admin Access Control (FR7)", () => {
     // Navigate to Roles page
     await page.click('nav a[href="/roles"]');
     await page.waitForURL("**/roles");
-    
+
     // Wait for the page container to appear (lazy-loaded component)
     await page.waitForSelector('[data-testid="roles-page"]', { timeout: 15000 });
-    
+
     // Wait for loading spinner to disappear
     await page.waitForFunction(
       () => !document.querySelector('[aria-label="Loading"]'),
       { timeout: 15000 }
     );
-    
+
     // Wait for network to be idle
     await page.waitForLoadState("networkidle");
 
@@ -133,16 +133,16 @@ test.describe("Admin Access Control (FR7)", () => {
     // Navigate to Users page
     await page.click('nav a[href="/users"]');
     await page.waitForURL("**/users");
-    
+
     // Wait for the page container to appear (lazy-loaded component)
     await page.waitForSelector('[data-testid="users-page"]', { timeout: 15000 });
-    
+
     // Wait for loading spinner to disappear
     await page.waitForFunction(
       () => !document.querySelector('[aria-label="Loading"]'),
       { timeout: 15000 }
     );
-    
+
     // Wait for network to be idle
     await page.waitForLoadState("networkidle");
 
@@ -185,16 +185,16 @@ test.describe("Admin Access Control (FR7)", () => {
     // Navigate to Roles page
     await page.click('nav a[href="/roles"]');
     await page.waitForURL("**/roles");
-    
+
     // Wait for the page container to appear (lazy-loaded component)
     await page.waitForSelector('[data-testid="roles-page"]', { timeout: 15000 });
-    
+
     // Wait for loading spinner to disappear
     await page.waitForFunction(
       () => !document.querySelector('[aria-label="Loading"]'),
       { timeout: 15000 }
     );
-    
+
     // Wait for network to be idle
     await page.waitForLoadState("networkidle");
 
