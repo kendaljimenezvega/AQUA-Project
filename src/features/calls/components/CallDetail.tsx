@@ -35,6 +35,8 @@ import {
   Paperclip,
   Link as LinkIcon,
   Plus,
+  MessageSquare,
+  History,
 } from "lucide-react";
 import { AudioPlayer } from "@/components/audio/AudioPlayer";
 import { useProfileStore } from "@/store/profileStore";
@@ -569,7 +571,7 @@ function CallDetailContent({
           className="mt-6 pt-4 border-t text-xs text-muted-foreground"
           data-testid="call-detail-request-id"
         >
-          <span className="font-medium">Request ID:</span>{' '}
+          <span className="font-medium">Request ID:</span>{" "}
           <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
             {requestId}
           </code>
@@ -595,23 +597,25 @@ function SummaryTab({
   const hasSummary = sentimentSummary.length > 0;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 w-full">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 w-full">
       {/* Left Column */}
-      <div className="flex flex-col gap-5 w-full">
+      <div className="flex flex-col gap-4 sm:gap-5 w-full min-w-0">
         {/* AI Summary Card */}
-        <div className="p-6 rounded-lg border border-primary/30 bg-card">
-          <div className="flex items-center gap-2 mb-4">
-            <Cpu className="w-6 h-6 text-primary" />
-            <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px]">
+        <div className="p-4 sm:p-6 rounded-lg border border-primary/30 bg-card">
+          <div className="flex items-center gap-2 mb-3 sm:mb-4">
+            <Cpu className="w-5 h-5 sm:w-6 sm:h-6 text-primary flex-shrink-0" />
+            <h2 className="text-lg sm:text-xl font-semibold text-primary leading-6 sm:leading-7 tracking-[-0.1px]">
               AI Summary
             </h2>
           </div>
-          <div className="text-base text-primary leading-7">
+          <div className="text-sm sm:text-base text-primary leading-6 sm:leading-7">
             {hasSummary ? (
               <>
-                <p className="mb-4">{redactPII(sentimentSummary)}</p>
-                <p className="mb-1">Immediate Summarization:</p>
-                <ul className="space-y-0.5">
+                <p className="mb-3 sm:mb-4 break-words">
+                  {redactPII(sentimentSummary)}
+                </p>
+                <p className="mb-1 font-medium">Immediate Summarization:</p>
+                <ul className="space-y-0.5 text-sm sm:text-base">
                   <li>• Topic: {call.audioName || "N/A"}</li>
                   <li>• Resolution: ✅ Completed</li>
                   <li>• Tone: Positive and reassuring</li>
@@ -635,7 +639,7 @@ function SummaryTab({
       </div>
 
       {/* Right Column */}
-      <div className="flex flex-col gap-5 w-full">
+      <div className="flex flex-col gap-4 sm:gap-5 w-full min-w-0">
         {/* Customer Sentiment Overview Card */}
         <CustomerSentimentOverview call={call} sentimentData={sentimentData} />
 
@@ -660,7 +664,12 @@ function QCFeedbackEditor({
   isReadOnly: boolean;
   onFeedbackSaved: (updatedCall: Call) => void;
 }) {
-  const { saveFeedback, loading: saving, error: saveError, isEndpointAvailable } = useQCFeedback();
+  const {
+    saveFeedback,
+    loading: saving,
+    error: saveError,
+    isEndpointAvailable,
+  } = useQCFeedback();
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
   const [isEditing, setIsEditing] = useState(false);
   const [summary, setSummary] = useState(call.qcFeedback?.summary || "");
@@ -668,11 +677,17 @@ function QCFeedbackEditor({
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [pendingSummary, setPendingSummary] = useState("");
+  const [hasAttemptedSave, setHasAttemptedSave] = useState(false);
   const successMessageTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // New state for tags, attachments, and links
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [attachedFiles, setAttachedFiles] = useState<Array<{ id: string; name: string; type: 'file' | 'link' }>>([]);
+  // Initialize tags from saved feedback if available (stored in component state for now)
+  const [selectedTags, setSelectedTags] = useState<string[]>(
+    (call.qcFeedback as { tags?: string[] })?.tags || []
+  );
+  const [attachedFiles, setAttachedFiles] = useState<
+    Array<{ id: string; name: string; type: "file" | "link" }>
+  >([]);
   const [linkUrl, setLinkUrl] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -680,14 +695,18 @@ function QCFeedbackEditor({
   const hasExistingFeedback = !!(call.qcFeedback && call.qcFeedback.summary);
   const canEdit = isQC && !isReadOnly;
 
+  // Get saved tags from feedback (stored in component state, will be persisted when saving)
+  const savedTags =
+    (call.qcFeedback as { tags?: string[] })?.tags || selectedTags;
+
   const availableTags = [
-    'Coaching',
-    'Empathy',
-    'Compliance',
-    'Tone',
-    'Resolution',
-    'Listening skills',
-    'Product knowledge',
+    "Coaching",
+    "Empathy",
+    "Compliance",
+    "Tone",
+    "Resolution",
+    "Listening skills",
+    "Product knowledge",
   ];
 
   // Cleanup timeout on unmount or when successMessage changes
@@ -720,8 +739,13 @@ function QCFeedbackEditor({
 
   const handleEdit = () => {
     setSummary(call.qcFeedback?.summary || "");
+    // Restore saved tags when editing
+    const savedTags = (call.qcFeedback as { tags?: string[] })?.tags || [];
+    setSelectedTags(savedTags);
     setIsEditing(true);
     setError(null);
+    setSuccessMessage(null);
+    setHasAttemptedSave(false);
   };
 
   const handleClear = () => {
@@ -730,6 +754,10 @@ function QCFeedbackEditor({
     setAttachedFiles([]);
     setLinkUrl("");
     setError(null);
+    setSuccessMessage(null);
+    setHasAttemptedSave(false);
+    // Clear any existing feedback state to hide metadata
+    setIsEditing(true); // Keep in edit mode but with cleared data
   };
 
   const handleTagToggle = (tag: string) => {
@@ -748,7 +776,7 @@ function QCFeedbackEditor({
     const newFiles = Array.from(files).map((file) => ({
       id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
       name: file.name,
-      type: 'file' as const,
+      type: "file" as const,
     }));
     setAttachedFiles((prev) => [...prev, ...newFiles]);
   };
@@ -783,7 +811,7 @@ function QCFeedbackEditor({
         {
           id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
           name: linkUrl.trim(),
-          type: 'link',
+          type: "link",
         },
       ]);
       setLinkUrl("");
@@ -800,6 +828,9 @@ function QCFeedbackEditor({
       setError("Summary must be 2000 characters or less");
       return;
     }
+    // Clear any previous errors before showing confirmation
+    setError(null);
+    setSuccessMessage(null);
     setPendingSummary(trimmedSummary);
     setShowConfirmDialog(true);
   };
@@ -812,42 +843,88 @@ function QCFeedbackEditor({
   const formatTimestamp = (date: string | Date | undefined): string => {
     if (!date) {
       const now = new Date();
-      return formatDate(now.toISOString()).replace(',', ' –').replace(' AM', '').replace(' PM', '').trim();
+      return formatDate(now.toISOString())
+        .replace(",", " –")
+        .replace(" AM", "")
+        .replace(" PM", "")
+        .trim();
     }
-    return formatDate(date).replace(',', ' –').replace(' AM', '').replace(' PM', '').trim();
+    return formatDate(date)
+      .replace(",", " –")
+      .replace(" AM", "")
+      .replace(" PM", "")
+      .trim();
   };
 
   const handleConfirmSave = async () => {
     setShowConfirmDialog(false);
     setError(null);
+    setSuccessMessage(null);
+    setHasAttemptedSave(true);
 
     try {
-      const result = await saveFeedback(
-        call.callId || call.id,
-        pendingSummary
-      );
+      const result = await saveFeedback(call.callId || call.id, pendingSummary);
 
-      // Update call with new feedback
+      // Update call with new feedback and tags
       const updatedCall: Call = {
         ...call,
         qcFeedback: {
           summary: result.summary,
           lastUpdatedBy: result.savedBy,
           lastUpdatedAt: result.savedAt,
-        },
+          tags: selectedTags, // Store tags in qcFeedback
+        } as Call["qcFeedback"] & { tags?: string[] },
       };
 
       onFeedbackSaved(updatedCall);
       setIsEditing(false);
       setSuccessMessage("QC feedback saved successfully");
+      // Clear error state on success
+      setError(null);
+      setHasAttemptedSave(false);
     } catch (err) {
-      // Error is already handled by hook and set in saveError
-      // Check if endpoint became unavailable
+      // Check if endpoint became unavailable - hide editor silently
       if (!isEndpointAvailable) {
-        return; // Hide the editor
+        // Don't show error, just hide the editor
+        setIsEditing(false);
+        return;
       }
 
-      setError(saveError || "Failed to save QC feedback");
+      // Extract error message from the caught error
+      let errorMessage = "Failed to save QC feedback";
+      let errorCode: string | undefined;
+
+      if (err instanceof Error) {
+        errorMessage = err.message || errorMessage;
+        // Check if error has code property (from handleApiError)
+        errorCode = (err as { code?: string }).code;
+      } else if (typeof err === "object" && err !== null) {
+        if ("message" in err) {
+          errorMessage = String(err.message) || errorMessage;
+        }
+        if ("code" in err) {
+          errorCode = String(err.code);
+        }
+      }
+
+      // Check if this is a WriteNotSupportedError - don't show error, just hide editor
+      if (
+        errorCode === "WRITE_NOT_SUPPORTED" ||
+        errorMessage.includes("not available") ||
+        errorMessage.includes("not supported") ||
+        errorMessage.includes("QC feedback saving is not available")
+      ) {
+        setIsEditing(false);
+        return;
+      }
+
+      // Only set error if we have a meaningful message that's not about availability
+      if (errorMessage && errorMessage !== "Failed to save QC feedback") {
+        setError(errorMessage);
+      } else {
+        // Fallback to hook's error state if available
+        setError(saveError || errorMessage);
+      }
     }
   };
 
@@ -868,6 +945,21 @@ function QCFeedbackEditor({
         <div className="text-base text-primary leading-7 whitespace-pre-wrap">
           {call.qcFeedback?.summary || ""}
         </div>
+
+        {/* Display saved tags */}
+        {savedTags.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {savedTags.map((tag) => (
+              <span
+                key={tag}
+                className="px-2 py-1 bg-blue-500 text-white text-xs font-medium rounded-xl"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
+
         {call.qcFeedback?.lastUpdatedBy && (
           <div className="mt-4 text-sm text-muted-foreground">
             Last updated by {call.qcFeedback.lastUpdatedBy}
@@ -906,7 +998,7 @@ function QCFeedbackEditor({
           </h2>
         </div>
 
-        {error && (
+        {error && error.trim() && hasAttemptedSave && (
           <div
             role="alert"
             aria-live="assertive"
@@ -930,11 +1022,14 @@ function QCFeedbackEditor({
           </div>
         )}
 
-        <div className="w-full flex flex-col justify-start items-start gap-1.5" aria-busy={saving}>
+        <div
+          className="w-full flex flex-col justify-start items-start gap-1.5"
+          aria-busy={saving}
+        >
           <div className="w-full flex flex-col justify-start items-start gap-2">
             <label
               htmlFor="qc-feedback-textarea"
-              className="text-sm font-medium text-black leading-4"
+              className="text-sm font-medium text-foreground leading-4"
             >
               Write your feedback for this call
             </label>
@@ -946,7 +1041,7 @@ function QCFeedbackEditor({
                 setError(null);
               }}
               placeholder="Describe the agent's strengths, areas for improvement, or coaching notes…"
-              className="w-full h-20 px-3 py-2 bg-white rounded-md outline outline-1 outline-offset-[-1px] outline-slate-300 resize-none"
+              className="w-full h-20 px-3 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-border resize-none"
               maxLength={2000}
               disabled={saving}
             />
@@ -968,11 +1063,15 @@ function QCFeedbackEditor({
                   onClick={() => handleTagToggle(tag)}
                   className={`px-2 py-1 rounded-xl flex justify-center items-center gap-1 transition-colors ${
                     isSelected
-                      ? "bg-blue-500 text-white"
+                      ? "bg-primary text-primary-foreground"
                       : "rounded-xl outline outline-1 outline-offset-[-1px] outline-primary/30 text-primary hover:bg-primary/5"
                   }`}
                 >
-                  <span className={`text-xs font-medium leading-3 ${isSelected ? 'text-white' : 'text-primary'}`}>
+                  <span
+                    className={`text-xs font-medium leading-3 ${
+                      isSelected ? "text-primary-foreground" : "text-primary"
+                    }`}
+                  >
                     {tag}
                   </span>
                 </button>
@@ -996,7 +1095,9 @@ function QCFeedbackEditor({
         {/* Attachments Section */}
         <div className="w-full flex flex-col justify-start items-start gap-2">
           <div className="flex items-center gap-2">
-            <div className="text-sm font-bold text-primary leading-5">Attachments</div>
+            <div className="text-sm font-bold text-primary leading-5">
+              Attachments
+            </div>
           </div>
 
           {/* File Upload Area */}
@@ -1009,11 +1110,13 @@ function QCFeedbackEditor({
             onDrop={handleDrop}
             onClick={() => fileInputRef.current?.click()}
           >
-            <div className="w-12 h-12 p-2 bg-white rounded-md outline outline-1 outline-offset-[-1px] outline-slate-200 flex justify-center items-center">
+            <div className="w-12 h-12 p-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-border flex justify-center items-center">
               <Upload className="w-8 h-8 text-primary" />
             </div>
             <div className="text-center">
-              <p className="text-sm font-bold text-primary leading-5">Upload Files</p>
+              <p className="text-sm font-bold text-primary leading-5">
+                Upload Files
+              </p>
               <p className="text-sm font-normal text-primary leading-5">
                 Drag and Drop or click to upload
               </p>
@@ -1033,7 +1136,9 @@ function QCFeedbackEditor({
           {/* Add Link Input */}
           <div className="w-full flex flex-col justify-start items-start gap-1">
             <div className="flex items-center gap-2">
-              <div className="text-sm font-medium text-primary leading-5">Add Link</div>
+              <div className="text-sm font-medium text-primary leading-5">
+                Add Link
+              </div>
             </div>
             <div className="w-full h-10 px-3 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-primary/40 flex justify-start items-center gap-2.5">
               <Input
@@ -1041,7 +1146,7 @@ function QCFeedbackEditor({
                 value={linkUrl}
                 onChange={(e) => setLinkUrl(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
+                  if (e.key === "Enter") {
                     e.preventDefault();
                     handleAddLink();
                   }
@@ -1061,7 +1166,7 @@ function QCFeedbackEditor({
                   key={file.id}
                   className="w-full inline-flex justify-start items-center gap-2"
                 >
-                  {file.type === 'file' ? (
+                  {file.type === "file" ? (
                     <Paperclip className="w-6 h-6 text-primary" />
                   ) : (
                     <LinkIcon className="w-6 h-6 text-primary" />
@@ -1083,18 +1188,32 @@ function QCFeedbackEditor({
           )}
         </div>
 
-        {/* Metadata */}
-        <div className="w-full">
-          <span className="text-base font-bold text-primary leading-7">Added by:</span>
-          <span className="text-base font-normal text-primary leading-7">
-            {" "}{selectedProfile?.label || "TL_Jorge"}
-          </span>
-          <br />
-          <span className="text-base font-bold text-primary leading-7">Timestamp:</span>
-          <span className="text-base font-normal text-primary leading-7">
-            {" "}{formatTimestamp(call.qcFeedback?.lastUpdatedAt ?? undefined)}
-          </span>
-        </div>
+        {/* Metadata - Only show if feedback exists and current summary matches saved (not cleared) */}
+        {hasExistingFeedback &&
+          call.qcFeedback &&
+          call.qcFeedback.summary &&
+          summary.trim() !== "" &&
+          summary.trim() === call.qcFeedback.summary.trim() && (
+            <div className="w-full">
+              <span className="text-base font-bold text-primary leading-7">
+                Added by:
+              </span>
+              <span className="text-base font-normal text-primary leading-7">
+                {" "}
+                {call.qcFeedback.lastUpdatedBy ||
+                  selectedProfile?.label ||
+                  "TL_Jorge"}
+              </span>
+              <br />
+              <span className="text-base font-bold text-primary leading-7">
+                Timestamp:
+              </span>
+              <span className="text-base font-normal text-primary leading-7">
+                {" "}
+                {formatTimestamp(call.qcFeedback.lastUpdatedAt ?? undefined)}
+              </span>
+            </div>
+          )}
 
         {/* Action Buttons */}
         <div className="w-full inline-flex justify-end items-center gap-2">
@@ -1103,9 +1222,11 @@ function QCFeedbackEditor({
             variant="outline"
             onClick={handleClear}
             disabled={saving}
-            className="px-4 py-2 bg-white rounded-md outline outline-1 outline-offset-[-1px] outline-slate-200"
+            className="px-4 py-2 bg-card rounded-md outline outline-1 outline-offset-[-1px] outline-border"
           >
-            <span className="text-sm font-medium text-slate-900 leading-6">Clear</span>
+            <span className="text-sm font-medium text-foreground leading-6">
+              Clear
+            </span>
           </Button>
           <Button
             type="button"
@@ -1122,15 +1243,17 @@ function QCFeedbackEditor({
             type="button"
             onClick={handleSaveClick}
             disabled={saving || !summary.trim()}
-            className="px-4 py-2 bg-slate-900 rounded-md"
+            className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90"
           >
             {saving ? (
               <>
                 <LoadingSpinner size="sm" className="mr-2" />
-                <span className="text-sm font-medium text-white leading-6">Saving...</span>
+                <span className="text-sm font-medium leading-6">Saving...</span>
               </>
             ) : (
-              <span className="text-sm font-medium text-white leading-6">Save Feedback</span>
+              <span className="text-sm font-medium leading-6">
+                Save Feedback
+              </span>
             )}
           </Button>
         </div>
@@ -1195,14 +1318,16 @@ function AIScoringBreakdown({
 
   if (groups.length === 0) {
     return (
-      <div className="p-6 rounded-lg border border-primary/30 bg-card">
-        <div className="flex items-center gap-2 mb-4">
-          <Cpu className="w-6 h-6 text-primary" />
-          <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px]">
+      <div className="p-4 sm:p-6 rounded-lg border border-primary/30 bg-card">
+        <div className="flex items-center gap-2 mb-3 sm:mb-4">
+          <Cpu className="w-5 h-5 sm:w-6 sm:h-6 text-primary flex-shrink-0" />
+          <h2 className="text-lg sm:text-xl font-semibold text-primary leading-6 sm:leading-7 tracking-[-0.1px]">
             AI Scoring Breakdown
           </h2>
         </div>
-        <p className="text-muted-foreground">Score data not available</p>
+        <p className="text-sm sm:text-base text-muted-foreground">
+          Score data not available
+        </p>
       </div>
     );
   }
@@ -1228,71 +1353,89 @@ function AIScoringBreakdown({
   });
 
   return (
-    <div className="p-6 rounded-lg border border-primary/30 bg-card">
-      <div className="flex items-center gap-2 mb-4">
-        <Cpu className="w-6 h-6 text-primary" />
-        <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px]">
+    <div className="p-4 sm:p-6 rounded-lg border border-primary/30 bg-card">
+      <div className="flex items-center gap-2 mb-3 sm:mb-4">
+        <Cpu className="w-5 h-5 sm:w-6 sm:h-6 text-primary flex-shrink-0" />
+        <h2 className="text-lg sm:text-xl font-semibold text-primary leading-6 sm:leading-7 tracking-[-0.1px]">
           AI Scoring Breakdown
         </h2>
       </div>
 
-      {/* Table */}
-      <div className="grid grid-cols-4 gap-0 mb-4">
-        {/* Headers */}
-        <div className="p-3 border-b border-border">
-          <p className="text-sm font-bold text-muted-foreground">Group</p>
-        </div>
-        <div className="p-3 border-b border-border">
-          <p className="text-sm font-bold text-muted-foreground">AI</p>
-        </div>
-        <div className="p-3 border-b border-border">
-          <p className="text-sm font-bold text-muted-foreground">Weight</p>
-        </div>
-        <div className="p-3 border-b border-border">
-          <p className="text-sm font-bold text-muted-foreground">Final (%)</p>
-        </div>
-
-        {/* Rows */}
-        {groupScores.map((group, idx) => {
-          const isGood = group.finalScore >= 80;
-          const isWarning = group.finalScore >= 65 && group.finalScore < 80;
-          const barColor = isGood
-            ? "bg-emerald-500"
-            : isWarning
-            ? "bg-amber-400"
-            : "bg-red-500";
-
-          return (
-            <div key={idx} className="contents">
-              <div className="p-3 border-b border-border">
-                <p className="text-sm text-primary">{group.name}</p>
-              </div>
-              <div className="p-3 border-b border-border">
-                <p className="text-sm text-foreground">{group.aiScore}</p>
-              </div>
-              <div className="p-3 border-b border-border">
-                <p className="text-sm text-foreground">{group.weight}%</p>
-              </div>
-              <div className="p-3 border-b border-border">
-                <div className="flex items-center gap-3">
-                  <div className="flex-1 h-4 rounded-full bg-muted relative overflow-hidden">
-                    <div
-                      className={`absolute left-0 top-0 h-full rounded-l-full ${barColor}`}
-                      style={{ width: `${group.finalScore}%` }}
-                    ></div>
-                  </div>
-                  <span className="text-sm font-medium text-muted-foreground">
-                    {group.finalScore}
-                  </span>
-                </div>
-              </div>
+      {/* Table - Responsive: scroll horizontally on mobile, full table on larger screens */}
+      <div className="overflow-x-auto -mx-4 sm:mx-0 mb-4">
+        <div className="inline-block min-w-full px-4 sm:px-0">
+          <div className="grid grid-cols-4 gap-0 min-w-[600px] sm:min-w-0">
+            {/* Headers */}
+            <div className="p-2 sm:p-3 border-b border-border">
+              <p className="text-xs sm:text-sm font-bold text-muted-foreground">
+                Group
+              </p>
             </div>
-          );
-        })}
+            <div className="p-2 sm:p-3 border-b border-border">
+              <p className="text-xs sm:text-sm font-bold text-muted-foreground">
+                AI
+              </p>
+            </div>
+            <div className="p-2 sm:p-3 border-b border-border">
+              <p className="text-xs sm:text-sm font-bold text-muted-foreground">
+                Weight
+              </p>
+            </div>
+            <div className="p-2 sm:p-3 border-b border-border">
+              <p className="text-xs sm:text-sm font-bold text-muted-foreground">
+                Final (%)
+              </p>
+            </div>
+
+            {/* Rows */}
+            {groupScores.map((group, idx) => {
+              const isGood = group.finalScore >= 80;
+              const isWarning = group.finalScore >= 65 && group.finalScore < 80;
+              const barColor = isGood
+                ? "bg-emerald-500"
+                : isWarning
+                ? "bg-amber-400"
+                : "bg-red-500";
+
+              return (
+                <div key={idx} className="contents">
+                  <div className="p-2 sm:p-3 border-b border-border">
+                    <p className="text-xs sm:text-sm text-primary break-words">
+                      {group.name}
+                    </p>
+                  </div>
+                  <div className="p-2 sm:p-3 border-b border-border">
+                    <p className="text-xs sm:text-sm text-foreground">
+                      {group.aiScore}
+                    </p>
+                  </div>
+                  <div className="p-2 sm:p-3 border-b border-border">
+                    <p className="text-xs sm:text-sm text-foreground">
+                      {group.weight}%
+                    </p>
+                  </div>
+                  <div className="p-2 sm:p-3 border-b border-border">
+                    <div className="flex items-center gap-2 sm:gap-3">
+                      <div className="flex-1 h-3 sm:h-4 rounded-full bg-muted relative overflow-hidden min-w-[60px]">
+                        <div
+                          className={`absolute left-0 top-0 h-full rounded-l-full ${barColor}`}
+                          style={{ width: `${group.finalScore}%` }}
+                        ></div>
+                      </div>
+                      <span className="text-xs sm:text-sm font-medium text-muted-foreground whitespace-nowrap">
+                        {group.finalScore}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
-      <div className="text-base text-primary leading-7">
-        <p>
+      <div className="text-sm sm:text-base text-primary leading-6 sm:leading-7 space-y-1">
+        <p className="break-words">
           Overall AI Score: {aiScore} Final Score: {finalScore} ✅
         </p>
         <p>AI Confidence Average: {confidence.toFixed(2)}</p>
@@ -1311,14 +1454,16 @@ function CustomerSentimentOverview({
 }) {
   if (!sentimentData || sentimentData.length === 0) {
     return (
-      <div className="p-6 rounded-lg border border-primary/30 bg-card">
-        <div className="flex items-center gap-2 mb-4">
-          <Smile className="w-6 h-6 text-primary" />
-          <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px]">
+      <div className="p-4 sm:p-6 rounded-lg border border-primary/30 bg-card">
+        <div className="flex items-center gap-2 mb-3 sm:mb-4">
+          <Smile className="w-5 h-5 sm:w-6 sm:h-6 text-primary flex-shrink-0" />
+          <h2 className="text-lg sm:text-xl font-semibold text-primary leading-6 sm:leading-7 tracking-[-0.1px]">
             Customer Sentiment Overview
           </h2>
         </div>
-        <p className="text-muted-foreground">Sentiment data not available</p>
+        <p className="text-sm sm:text-base text-muted-foreground">
+          Sentiment data not available
+        </p>
       </div>
     );
   }
@@ -1342,16 +1487,16 @@ function CustomerSentimentOverview({
   ];
 
   return (
-    <div className="p-6 rounded-lg border border-primary/30 bg-card">
-      <div className="flex items-center gap-2 mb-4">
-        <Smile className="w-6 h-6 text-primary" />
-        <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px]">
+    <div className="p-4 sm:p-6 rounded-lg border border-primary/30 bg-card">
+      <div className="flex items-center gap-2 mb-3 sm:mb-4">
+        <Smile className="w-5 h-5 sm:w-6 sm:h-6 text-primary flex-shrink-0" />
+        <h2 className="text-lg sm:text-xl font-semibold text-primary leading-6 sm:leading-7 tracking-[-0.1px]">
           Customer Sentiment Overview
         </h2>
       </div>
 
       {/* Sentiment Scale */}
-      <div className="relative h-[52px] mb-6">
+      <div className="relative h-[52px] mb-4 sm:mb-6 overflow-x-auto">
         <svg
           className="absolute left-5 top-3 w-[calc(100%-40px)] h-px"
           viewBox="0 0 639 1"
@@ -1378,7 +1523,7 @@ function CustomerSentimentOverview({
       </div>
 
       {/* Sentiment Bar Chart */}
-      <div className="flex h-5 rounded-full overflow-hidden mb-6">
+      <div className="flex h-4 sm:h-5 rounded-full overflow-hidden mb-4 sm:mb-6">
         {sentimentDistribution.map((item, idx) => (
           <div
             key={idx}
@@ -1389,7 +1534,7 @@ function CustomerSentimentOverview({
       </div>
 
       {/* Legend */}
-      <div className="flex flex-wrap gap-x-6 gap-y-3 px-1 mb-6">
+      <div className="flex flex-wrap gap-x-4 sm:gap-x-6 gap-y-2 sm:gap-y-3 px-1 mb-4 sm:mb-6">
         {sentimentDistribution.map((item, idx) => (
           <SentimentLegend
             key={idx}
@@ -1404,11 +1549,11 @@ function CustomerSentimentOverview({
       </div>
 
       {/* Summary */}
-      <div className="text-base text-primary leading-7">
+      <div className="text-sm sm:text-base text-primary leading-6 sm:leading-7 space-y-1">
         <p>
           <span className="font-bold">Overall:</span> Positive
         </p>
-        <p>
+        <p className="break-words">
           <span className="font-bold">Trend:</span> Neutral → Positive
           (Recovered)
         </p>
@@ -1459,24 +1604,26 @@ function DetectedAnomalies({ call }: { call: Call }) {
 
   if (flagItems.length === 0) {
     return (
-      <div className="p-6 rounded-lg border border-primary/30 bg-card">
-        <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px] mb-4">
+      <div className="p-4 sm:p-6 rounded-lg border border-primary/30 bg-card">
+        <h2 className="text-lg sm:text-xl font-semibold text-primary leading-6 sm:leading-7 tracking-[-0.1px] mb-3 sm:mb-4">
           Detected Anomalies
         </h2>
-        <p className="text-muted-foreground">No flags detected</p>
+        <p className="text-sm sm:text-base text-muted-foreground">
+          No flags detected
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="p-6 rounded-lg border border-primary/30 bg-card">
-      <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px] mb-4">
+    <div className="p-4 sm:p-6 rounded-lg border border-primary/30 bg-card">
+      <h2 className="text-lg sm:text-xl font-semibold text-primary leading-6 sm:leading-7 tracking-[-0.1px] mb-3 sm:mb-4">
         Detected Anomalies
       </h2>
       <div className="flex flex-col gap-2">
         {flagItems.map((item, idx) => (
           <div key={idx} className="flex items-center gap-2 flex-wrap">
-            <span className="text-base text-primary">
+            <span className="text-sm sm:text-base text-primary break-words">
               <span className="font-semibold">{item.code}</span> -{" "}
               {item.description}
             </span>
@@ -1492,17 +1639,17 @@ function DetectedAnomalies({ call }: { call: Call }) {
 
 function RelatedContext({ call: _call }: { call: Call }) {
   return (
-    <div className="p-6 rounded-lg border border-primary/30 bg-card">
-      <div className="flex justify-between items-center mb-4 flex-wrap gap-3">
-        <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px]">
+    <div className="p-4 sm:p-6 rounded-lg border border-primary/30 bg-card">
+      <div className="flex justify-between items-center mb-3 sm:mb-4 flex-wrap gap-3">
+        <h2 className="text-lg sm:text-xl font-semibold text-primary leading-6 sm:leading-7 tracking-[-0.1px]">
           Related Context
         </h2>
-        <Button variant="outline" className="text-sm">
+        <Button variant="outline" className="text-xs sm:text-sm">
           View Agent Scorecard
         </Button>
       </div>
-      <div className="text-base text-primary leading-7 mb-4">
-        <p>
+      <div className="text-sm sm:text-base text-primary leading-6 sm:leading-7 mb-3 sm:mb-4 space-y-1">
+        <p className="break-words">
           •{" "}
           <span className="font-bold">
             Agent's average final score this week:
@@ -1512,13 +1659,13 @@ function RelatedContext({ call: _call }: { call: Call }) {
         <p>
           • <span className="font-bold">Team average:</span> 81.5
         </p>
-        <p>
+        <p className="break-words">
           • <span className="font-bold">Category at risk:</span> Resolution (-6%
           vs avg)
         </p>
         <p>• 3 similar calls flagged this week.</p>
       </div>
-      <div className="flex items-center gap-4 p-3 rounded-lg bg-primary/10 flex-wrap">
+      <div className="flex items-center gap-3 sm:gap-4 p-2 sm:p-3 rounded-lg bg-primary/10 flex-wrap">
         <p className="text-base text-primary">
           <span className="font-bold">Agent Trend (last 7 days):</span> 78 → 84
           → 85
@@ -1693,7 +1840,8 @@ function TranscriptTab({
             const hasEmptySegments =
               hasDiarization &&
               diarization.some((turn) => !turn.text || turn.text.trim() === "");
-            const isPartialTranscript = hasTurnGaps || hasRawOnly || hasEmptySegments;
+            const isPartialTranscript =
+              hasTurnGaps || hasRawOnly || hasEmptySegments;
             return isPartialTranscript ? (
               <div className="mb-4 p-3 rounded-md bg-amber-50 border border-amber-200 dark:bg-amber-900/20 dark:border-amber-800">
                 <div className="flex items-center gap-2">
@@ -1754,7 +1902,8 @@ function TranscriptTab({
                   rawText.length > 0 &&
                   (rawText.trim().endsWith("...") ||
                     rawText.length < 100 ||
-                    (diarization.length > 0 && rawText.length < diarization.length * 50));
+                    (diarization.length > 0 &&
+                      rawText.length < diarization.length * 50));
                 return isPartialRaw ? (
                   <div className="mb-4 p-3 rounded-md bg-amber-50 border border-amber-200 dark:bg-amber-900/20 dark:border-amber-800">
                     <div className="flex items-center gap-2">
@@ -2248,7 +2397,12 @@ function ScoreOverrideEditor({
   const scoreCard = call.scoreCard || { groups: [] };
   const groups = scoreCard.groups || [];
 
-  const { overrideScore, loading: saving, error: saveError, isEndpointAvailable } = useScoreOverride();
+  const {
+    overrideScore,
+    loading: saving,
+    error: saveError,
+    isEndpointAvailable,
+  } = useScoreOverride();
   const [selectedGroup, setSelectedGroup] = useState<string>("");
   const [overrideType, setOverrideType] = useState<string>("");
   const [newScore, setNewScore] = useState<string>("");
@@ -2326,7 +2480,7 @@ function ScoreOverrideEditor({
     try {
       const result = await overrideScore({
         call,
-        overrideType: overrideType as 'increase' | 'decrease' | 'set',
+        overrideType: overrideType as "increase" | "decrease" | "set",
         selectedGroupId: selectedGroup,
         newScore: Number(newScore),
         reason: reason.trim() || undefined,
@@ -2478,12 +2632,12 @@ function ScoreOverrideEditor({
             >
               <SelectTrigger className="self-stretch h-10 px-3 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-primary/40 flex items-center [&>span:first-child]:flex-1 [&>span:first-child]:min-w-0 [&>span:first-child]:text-left [&>span:first-child]:truncate">
                 <SelectValue
-                  placeholder={groups.length === 0 ? "No groups available" : "Select..."}
+                  placeholder={
+                    groups.length === 0 ? "No groups available" : "Select..."
+                  }
                 />
               </SelectTrigger>
-              <SelectContent
-                className="min-w-[var(--radix-select-trigger-width)] max-w-[300px] [&_[data-radix-select-viewport]]:!min-w-[300px] [&_[data-radix-select-item]]:!items-start [&_[data-radix-select-item]]:!py-2 [&_[data-radix-select-item-text]]:!whitespace-normal [&_[data-radix-select-item-text]]:!break-words [&_[data-radix-select-item-text]]:!block [&_[data-radix-select-item-text]]:!w-full"
-              >
+              <SelectContent className="min-w-[var(--radix-select-trigger-width)] max-w-[300px] [&_[data-radix-select-viewport]]:!min-w-[300px] [&_[data-radix-select-item]]:!items-start [&_[data-radix-select-item]]:!py-2 [&_[data-radix-select-item-text]]:!whitespace-normal [&_[data-radix-select-item-text]]:!break-words [&_[data-radix-select-item-text]]:!block [&_[data-radix-select-item-text]]:!w-full">
                 {groups.length === 0 ? (
                   <SelectItem value="" disabled>
                     No groups available
@@ -2678,6 +2832,512 @@ function ScoreOverrideEditor({
   );
 }
 
+function AIHumanScoringTable({
+  call,
+  groups,
+  aiScore,
+  finalScore,
+  confidence,
+  scoreDiff,
+}: {
+  call: Call;
+  groups: Call["scoreCard"]["groups"];
+  aiScore: number;
+  finalScore: number;
+  confidence: number;
+  scoreDiff: number;
+}) {
+  // Format date helper
+  const formatDateShort = (date: string | Date): string => {
+    const d = typeof date === "string" ? new Date(date) : date;
+    const day = String(d.getDate()).padStart(2, "0");
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const year = d.getFullYear();
+    return `${day}-${month}-${year}`;
+  };
+
+  // Calculate scores for each group
+  type GroupScore = {
+    groupName: string;
+    aiScore: number;
+    finalScore: number;
+    maxScore: number;
+    adjustedBy: "AI" | string;
+    date: string;
+    change: number;
+    reviewerType?: "QC" | "TL" | "SA";
+  };
+
+  const groupScores: GroupScore[] = groups.map((group) => {
+    const aiGroupScore = group.questions.reduce((sum, q) => sum + q.score, 0);
+    const maxScore = group.questions.reduce((sum, q) => sum + q.maxPoint, 0);
+
+    // For now, we'll use AI score as final score unless there's override data
+    // In a real implementation, this would come from override history
+    const finalGroupScore = aiGroupScore;
+
+    return {
+      groupName: group.groupName,
+      aiScore: aiGroupScore,
+      finalScore: finalGroupScore,
+      maxScore,
+      adjustedBy: "AI" as const,
+      date: formatDateShort(call.processDate),
+      change: 0,
+    };
+  });
+
+  // Mock override data - in real implementation, this would come from API
+  const overrideData: Record<
+    string,
+    {
+      adjustedBy: string;
+      change: number;
+      date: string;
+      reviewerType: "QC" | "TL" | "SA";
+    }
+  > = {
+    "Paraphrasing & Assurance": {
+      adjustedBy: "QC_Maria",
+      change: 2,
+      date: formatDateShort(call.processDate),
+      reviewerType: "QC",
+    },
+    "Solving the issue": {
+      adjustedBy: "QC_Maria",
+      change: -5,
+      date: formatDateShort(call.processDate),
+      reviewerType: "QC",
+    },
+    Closing: {
+      adjustedBy: "TL_Jorge",
+      change: 10,
+      date: formatDateShort(call.processDate),
+      reviewerType: "TL",
+    },
+    "Interaction health": {
+      adjustedBy: "TL_Jorge",
+      change: 6,
+      date: formatDateShort(call.processDate),
+      reviewerType: "TL",
+    },
+  };
+
+  // Apply override data to group scores
+  const scoresWithOverrides = groupScores.map((score) => {
+    const override = overrideData[score.groupName];
+    if (override) {
+      return {
+        ...score,
+        finalScore: score.aiScore + override.change,
+        adjustedBy: override.adjustedBy,
+        date: override.date,
+        change: override.change,
+        reviewerType: override.reviewerType,
+      };
+    }
+    return score;
+  });
+
+  const getReviewerColor = (reviewerType?: "QC" | "TL" | "SA") => {
+    if (reviewerType === "QC") return "🟦";
+    if (reviewerType === "TL") return "🟨";
+    if (reviewerType === "SA") return "🟩";
+    return "";
+  };
+
+  return (
+    <div className="self-stretch p-6 rounded-lg outline outline-1 outline-offset-[-1px] outline-primary/30 flex flex-col justify-start items-start gap-4">
+      <div className="inline-flex justify-start items-center gap-2">
+        <div className="size-6 relative overflow-hidden flex items-center justify-center">
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            className="text-primary"
+          >
+            <path
+              d="M15 2V4M15 20V22M2 15H4M2 9H4M20 15H22M20 9H22M9 2V4M9 20V22M6 4H18C19.1046 4 20 4.89543 20 6V18C20 19.1046 19.1046 20 18 20H6C4.89543 20 4 19.1046 4 18V6C4 4.89543 4.89543 4 6 4ZM10 9H14C14.5523 9 15 9.44772 15 10V14C15 14.5523 14.5523 15 14 15H10C9.44772 15 9 14.5523 9 14V10C9 9.44772 9.44772 9 10 9Z"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
+        <div className="justify-start text-primary text-xl font-semibold font-['Inter'] leading-7">
+          AI vs Human Scoring
+        </div>
+      </div>
+
+      <div className="self-stretch inline-flex justify-start items-stretch">
+        {/* Group Column */}
+        <div className="w-52 inline-flex flex-col justify-start items-stretch">
+          <div className="self-stretch h-12 p-3 border-b border-border/50 inline-flex justify-start items-center gap-2">
+            <div className="flex-1 justify-start text-muted-foreground text-sm font-bold font-['Inter'] leading-5 line-clamp-1">
+              Group
+            </div>
+          </div>
+          {scoresWithOverrides.map((score, idx) => (
+            <div
+              key={idx}
+              className="self-stretch h-12 p-3 border-b border-border inline-flex justify-start items-center gap-2"
+            >
+              <div className="flex-1 justify-start text-primary text-sm font-normal font-['Inter'] leading-5 line-clamp-1">
+                {score.groupName}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* AI → Final Column */}
+        <div className="w-24 inline-flex flex-col justify-start items-stretch">
+          <div className="self-stretch h-12 p-3 border-b border-border/50 inline-flex justify-start items-center gap-2">
+            <div className="flex-1 justify-start text-muted-foreground text-sm font-bold font-['Inter'] leading-5 line-clamp-1">
+              AI → Final
+            </div>
+          </div>
+          {scoresWithOverrides.map((score, idx) => (
+            <div
+              key={idx}
+              className="self-stretch h-12 p-3 border-b border-border inline-flex justify-start items-center gap-2"
+            >
+              <div className="flex-1 justify-start text-primary text-sm font-normal font-['Inter'] leading-5 line-clamp-1">
+                {score.aiScore} → {score.finalScore}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Max Column */}
+        <div className="w-16 inline-flex flex-col justify-start items-stretch">
+          <div className="self-stretch h-12 p-3 border-b border-border/50 inline-flex justify-start items-center gap-2">
+            <div className="flex-1 justify-start text-muted-foreground text-sm font-bold font-['Inter'] leading-5 line-clamp-1">
+              Max
+            </div>
+          </div>
+          {scoresWithOverrides.map((score, idx) => (
+            <div
+              key={idx}
+              className="self-stretch h-12 p-3 border-b border-border inline-flex justify-start items-center gap-2"
+            >
+              <div className="flex-1 justify-start text-primary text-sm font-normal font-['Inter'] leading-5 line-clamp-1">
+                {score.maxScore}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Adjusted by Column */}
+        <div className="flex-1 inline-flex flex-col justify-start items-stretch">
+          <div className="self-stretch h-12 p-3 border-b border-border/50 inline-flex justify-start items-center gap-2">
+            <div className="w-32 justify-start text-muted-foreground text-sm font-bold font-['Inter'] leading-5 line-clamp-1">
+              Adjusted by
+            </div>
+          </div>
+          {scoresWithOverrides.map((score, idx) => (
+            <div
+              key={idx}
+              className="self-stretch h-12 p-3 border-b border-border inline-flex justify-start items-center gap-2"
+            >
+              <div className="flex-1 justify-start whitespace-nowrap">
+                {score.adjustedBy === "AI" ? (
+                  <span className="text-primary text-sm font-normal font-['Inter'] leading-5">
+                    AI
+                  </span>
+                ) : (
+                  <span className="text-primary text-sm font-normal font-['Inter'] leading-5">
+                    {getReviewerColor(score.reviewerType)} {score.adjustedBy} |{" "}
+                    {score.change > 0 ? (
+                      <span className="text-green-600 dark:text-green-400">
+                        ▲ +{score.change}
+                      </span>
+                    ) : (
+                      <span className="text-red-600 dark:text-red-400">
+                        ▼ {score.change}
+                      </span>
+                    )}
+                  </span>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Date Column */}
+        <div className="w-28 inline-flex flex-col justify-start items-stretch">
+          <div className="self-stretch h-12 p-3 border-b border-border/50 inline-flex justify-start items-center gap-2">
+            <div className="w-32 justify-start text-muted-foreground text-sm font-bold font-['Inter'] leading-5 line-clamp-1">
+              Date
+            </div>
+          </div>
+          {scoresWithOverrides.map((score, idx) => (
+            <div
+              key={idx}
+              className="self-stretch h-12 p-3 border-b border-border inline-flex justify-start items-center gap-2"
+            >
+              <div className="flex-1 justify-start text-primary text-sm font-normal font-['Inter'] leading-5 line-clamp-1">
+                {score.date}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Overall Scores */}
+      <div className="justify-start">
+        <span className="text-primary text-base font-normal font-['Inter'] leading-7">
+          AI Score: {aiScore} |{" "}
+        </span>
+        <span className="text-primary text-base font-bold font-['Inter'] leading-7">
+          Final Score: {finalScore}
+        </span>
+        {scoreDiff !== 0 && (
+          <>
+            <span className="text-primary text-base font-normal font-['Inter'] leading-7">
+              {" "}
+              ✅{" "}
+            </span>
+            <span className="text-green-600 dark:text-green-400 text-base font-normal font-['Inter'] leading-7">
+              ({scoreDiff > 0 ? "+" : ""}
+              {scoreDiff})
+            </span>
+          </>
+        )}
+        <br />
+        <span className="text-primary text-base font-normal font-['Inter'] leading-7">
+          AI Confidence Average: {confidence.toFixed(2)}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function CoachingFeedbackSummary({ call }: { call: Call }) {
+  // Mock coaching feedback summary - in real implementation, this would come from API
+  // For now, show example summary or use actual feedback if available
+  const summary = call.qcFeedback?.summary
+    ? call.qcFeedback.summary
+    : "• Great empathy and resolution handling. \n• Missing compliance step now corrected. \n• Suggest follow-up training on ID protocol.";
+
+  return (
+    <div className="self-stretch p-6 rounded-lg outline outline-1 outline-offset-[-1px] outline-primary/30 flex flex-col justify-start items-start gap-5">
+      <div className="inline-flex justify-start items-center gap-2">
+        <div className="size-6 relative overflow-hidden">
+          <MessageSquare className="size-5 text-foreground" />
+        </div>
+        <div className="justify-start text-primary text-xl font-semibold font-['Inter'] leading-7">
+          Coaching Feedback Summary
+        </div>
+      </div>
+      <div className="w-full justify-start text-primary text-base font-normal font-['Inter'] leading-7 whitespace-pre-line">
+        {summary}
+      </div>
+    </div>
+  );
+}
+
+function ReviewerHistory({ call: _call }: { call: Call }) {
+  // Mock reviewer history - in real implementation, this would come from API
+  const history = [
+    {
+      reviewer: "QC_Maria",
+      reviewerType: "QC" as const,
+      date: "23 Oct 2025  10:42 AM",
+      action: "Override applied on Solving the issue",
+      details: "Old: 14 → New: 9   (Type: Score Adjustment)",
+      reason: "AI penalized silence incorrectly",
+    },
+    {
+      reviewer: "TL_Jorge",
+      reviewerType: "TL" as const,
+      date: "23 Oct 2025  11:05 AM",
+      action: "Override reviewed and approved.",
+      details: "Comment: Valid adjustment – customer confirmed resolution.",
+    },
+    {
+      reviewer: "System",
+      reviewerType: "System" as const,
+      date: "2025-09-12 10:34",
+      action: "Exported report to Agent Portal.",
+    },
+  ];
+
+  const getReviewerColor = (reviewerType: "QC" | "TL" | "SA" | "System") => {
+    if (reviewerType === "QC") return "🟦";
+    if (reviewerType === "TL") return "🟨";
+    if (reviewerType === "SA") return "🟩";
+    return "🟪";
+  };
+
+  const [selectedFilter, setSelectedFilter] = useState<
+    "All" | "QC" | "TL" | "SA" | "System"
+  >("All");
+
+  const filteredHistory = history.filter((item) => {
+    if (selectedFilter === "All") return true;
+    return item.reviewerType === selectedFilter;
+  });
+
+  return (
+    <div className="self-stretch p-6 rounded-lg outline outline-1 outline-offset-[-1px] outline-primary/30 flex flex-col justify-start items-start gap-4">
+      <div className="inline-flex justify-start items-center gap-2">
+        <div className="size-6 relative overflow-hidden">
+          <History className="size-6 text-primary" />
+        </div>
+        <div className="justify-start text-primary text-xl font-semibold font-['Inter'] leading-7">
+          Reviewer History
+        </div>
+      </div>
+
+      <div className="self-stretch inline-flex justify-between items-center">
+        <div className="flex justify-start items-center">
+          <button
+            onClick={() => setSelectedFilter("All")}
+            className={`h-9 px-4 ${
+              selectedFilter === "All"
+                ? "bg-accent rounded-tl-md rounded-bl-md outline outline-1 outline-offset-[-1px] outline-border"
+                : "border-r border-t border-b border-border"
+            } inline-flex flex-col justify-center items-center gap-2.5`}
+          >
+            <div className="inline-flex justify-center items-center gap-2.5">
+              <div className="justify-start text-accent-foreground text-sm font-medium font-['Inter'] leading-5">
+                All
+              </div>
+            </div>
+          </button>
+          <button
+            onClick={() => setSelectedFilter("QC")}
+            className={`h-9 px-4 ${
+              selectedFilter === "QC"
+                ? "bg-accent outline outline-1 outline-offset-[-1px] outline-border"
+                : "border-r border-t border-b border-border"
+            } inline-flex flex-col justify-center items-center gap-2.5`}
+          >
+            <div className="inline-flex justify-center items-center gap-2.5">
+              <div className="justify-start text-foreground text-sm font-medium font-['Inter'] leading-5">
+                🟦 QC
+              </div>
+            </div>
+          </button>
+          <button
+            onClick={() => setSelectedFilter("TL")}
+            className={`h-9 px-4 ${
+              selectedFilter === "TL"
+                ? "bg-accent outline outline-1 outline-offset-[-1px] outline-border"
+                : "border-r border-t border-b border-border"
+            } inline-flex flex-col justify-center items-center gap-2.5`}
+          >
+            <div className="inline-flex justify-center items-center gap-2.5">
+              <div className="justify-start text-foreground text-sm font-medium font-['Inter'] leading-5">
+                🟨 TL
+              </div>
+            </div>
+          </button>
+          <button
+            onClick={() => setSelectedFilter("SA")}
+            className={`h-9 px-4 ${
+              selectedFilter === "SA"
+                ? "bg-accent outline outline-1 outline-offset-[-1px] outline-border"
+                : "border-r border-t border-b border-border"
+            } inline-flex flex-col justify-center items-center gap-2.5`}
+          >
+            <div className="inline-flex justify-center items-center gap-2.5">
+              <div className="justify-start text-foreground text-sm font-medium font-['Inter'] leading-5">
+                🟩 SA
+              </div>
+            </div>
+          </button>
+          <button
+            onClick={() => setSelectedFilter("System")}
+            className={`h-9 px-4 rounded-tr-md rounded-br-md ${
+              selectedFilter === "System"
+                ? "bg-accent outline outline-1 outline-offset-[-1px] outline-border"
+                : "border-r border-t border-b border-border"
+            } inline-flex flex-col justify-center items-center gap-2.5`}
+          >
+            <div className="inline-flex justify-center items-center gap-2.5">
+              <div className="justify-start text-foreground text-sm font-medium font-['Inter'] leading-5">
+                🟪 System
+              </div>
+            </div>
+          </button>
+        </div>
+
+        <div className="w-60 flex justify-start items-center gap-1">
+          <div className="flex-1 h-10 px-3 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-primary/40 flex justify-start items-center gap-2.5">
+            <div className="flex-1 justify-start text-muted-foreground text-sm font-normal font-['Inter'] leading-5">
+              Show all actions
+            </div>
+            <ChevronLeft className="size-4 text-primary opacity-50 rotate-[-90deg]" />
+          </div>
+        </div>
+      </div>
+
+      <div className="self-stretch justify-start text-primary text-base font-normal font-['Inter'] leading-7">
+        Showing {filteredHistory.length} records
+      </div>
+
+      <div className="self-stretch flex flex-col justify-start items-start">
+        {filteredHistory.map((item, idx) => (
+          <div
+            key={idx}
+            className={`self-stretch p-3 ${
+              idx % 2 === 1 ? "bg-primary/10" : ""
+            } border-b border-primary/20 flex flex-col justify-center items-center gap-2.5`}
+          >
+            <div className="self-stretch justify-start">
+              <span className="text-primary text-base font-normal font-['Inter'] leading-7">
+                {getReviewerColor(item.reviewerType)}{" "}
+              </span>
+              <span className="text-primary text-base font-bold font-['Inter'] leading-7">
+                {item.reviewer} ·{" "}
+              </span>
+              <span className="text-primary text-base font-normal font-['Inter'] leading-7">
+                {item.date}
+              </span>
+              <span className="text-primary text-base font-bold font-['Inter'] leading-7">
+                {" "}
+                │<br />│{" "}
+              </span>
+              <span className="text-primary text-base font-normal font-['Inter'] leading-7">
+                {item.action}
+              </span>
+              {item.details && (
+                <>
+                  <span className="text-primary text-base font-bold font-['Inter'] leading-7">
+                    {" "}
+                    │<br />│{" "}
+                  </span>
+                  <span className="text-primary text-base font-normal font-['Inter'] leading-7">
+                    {item.details}
+                  </span>
+                </>
+              )}
+              {item.reason && (
+                <>
+                  <span className="text-primary text-base font-bold font-['Inter'] leading-7">
+                    {" "}
+                    │<br />│{" "}
+                  </span>
+                  <span className="text-primary text-base font-normal font-['Inter'] leading-7">
+                    Reason:{" "}
+                  </span>
+                  <span className="text-primary text-base font-bold font-['Inter'] leading-7">
+                    {item.reason}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function OverridesTab({
   call,
   isQC,
@@ -2695,10 +3355,25 @@ function OverridesTab({
   onFeedbackSaved: (updatedCall: Call) => void;
   onScoreOverrideSaved: (updatedCall: Call) => void;
 }) {
+  const confidence = call.scores?.confidence ?? 0.83;
+  const scoreDiff = finalScore - aiScore;
+  const scoreCard = call.scoreCard || { groups: [] };
+  const groups = scoreCard.groups || [];
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 w-full">
-      {/* Left Column - Score Override */}
-      <div className="flex flex-col gap-5 w-full">
+    <div className="self-stretch inline-flex justify-start items-start gap-5">
+      <div className="flex-1 inline-flex flex-col justify-start items-start gap-5">
+        {/* AI vs Human Scoring */}
+        <AIHumanScoringTable
+          call={call}
+          groups={groups}
+          aiScore={aiScore}
+          finalScore={finalScore}
+          confidence={confidence}
+          scoreDiff={scoreDiff}
+        />
+
+        {/* Override Justification */}
         <ScoreOverrideEditor
           call={call}
           isQC={isQC}
@@ -2707,16 +3382,22 @@ function OverridesTab({
           finalScore={finalScore}
           onScoreOverrideSaved={onScoreOverrideSaved}
         />
+
+        {/* Coaching Feedback Summary */}
+        <CoachingFeedbackSummary call={call} />
       </div>
 
-      {/* Right Column - Feedback & Coaching */}
-      <div className="flex flex-col gap-5 w-full">
+      <div className="flex-1 inline-flex flex-col justify-start items-start gap-5">
+        {/* Feedback & Coaching */}
         <QCFeedbackEditor
           call={call}
           isQC={isQC}
           isReadOnly={isReadOnly}
           onFeedbackSaved={onFeedbackSaved}
         />
+
+        {/* Reviewer History */}
+        <ReviewerHistory call={call} />
       </div>
     </div>
   );
@@ -2823,17 +3504,17 @@ function AnalysisStatusBadge({ processState }: { processState: string }) {
   };
 
   const statusColors: Record<string, string> = {
-    queued: "bg-yellow-100 text-yellow-800 border-yellow-300 dark:bg-yellow-900/20 dark:text-yellow-400 dark:border-yellow-800",
-    processing: "bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800",
+    queued:
+      "bg-yellow-100 text-yellow-800 border-yellow-300 dark:bg-yellow-900/20 dark:text-yellow-400 dark:border-yellow-800",
+    processing:
+      "bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800",
     done: "bg-green-100 text-green-800 border-green-300 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800",
-    failed: "bg-red-100 text-red-800 border-red-300 dark:bg-red-900/20 dark:text-red-400 dark:border-red-800",
+    failed:
+      "bg-red-100 text-red-800 border-red-300 dark:bg-red-900/20 dark:text-red-400 dark:border-red-800",
   };
 
   return (
-    <Badge
-      variant="outline"
-      className={`${statusColors[status]} font-normal`}
-    >
+    <Badge variant="outline" className={`${statusColors[status]} font-normal`}>
       Analysis: {statusLabels[status]}
     </Badge>
   );
