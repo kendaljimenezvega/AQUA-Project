@@ -27,10 +27,14 @@ import {
   ChevronLeft,
   Cpu,
   Smile,
-  Save,
   Edit2,
   ThumbsUp,
   FileText,
+  Upload,
+  X,
+  Paperclip,
+  Link as LinkIcon,
+  Plus,
 } from "lucide-react";
 import { AudioPlayer } from "@/components/audio/AudioPlayer";
 import { useProfileStore } from "@/store/profileStore";
@@ -657,6 +661,7 @@ function QCFeedbackEditor({
   onFeedbackSaved: (updatedCall: Call) => void;
 }) {
   const { saveFeedback, loading: saving, error: saveError, isEndpointAvailable } = useQCFeedback();
+  const selectedProfile = useProfileStore((state) => state.selectedProfile);
   const [isEditing, setIsEditing] = useState(false);
   const [summary, setSummary] = useState(call.qcFeedback?.summary || "");
   const [error, setError] = useState<string | null>(null);
@@ -665,8 +670,25 @@ function QCFeedbackEditor({
   const [pendingSummary, setPendingSummary] = useState("");
   const successMessageTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
+  // New state for tags, attachments, and links
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [attachedFiles, setAttachedFiles] = useState<Array<{ id: string; name: string; type: 'file' | 'link' }>>([]);
+  const [linkUrl, setLinkUrl] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+
   const hasExistingFeedback = !!(call.qcFeedback && call.qcFeedback.summary);
   const canEdit = isQC && !isReadOnly;
+
+  const availableTags = [
+    'Coaching',
+    'Empathy',
+    'Compliance',
+    'Tone',
+    'Resolution',
+    'Listening skills',
+    'Product knowledge',
+  ];
 
   // Cleanup timeout on unmount or when successMessage changes
   useEffect(() => {
@@ -702,10 +724,70 @@ function QCFeedbackEditor({
     setError(null);
   };
 
-  const handleCancel = () => {
-    setIsEditing(false);
-    setSummary(call.qcFeedback?.summary || "");
+  const handleClear = () => {
+    setSummary("");
+    setSelectedTags([]);
+    setAttachedFiles([]);
+    setLinkUrl("");
     setError(null);
+  };
+
+  const handleTagToggle = (tag: string) => {
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+    );
+  };
+
+  const handleAddCustomTag = () => {
+    // TODO: Implement custom tag input
+    console.log("Add custom tag");
+  };
+
+  const handleFileUpload = (files: FileList | null) => {
+    if (!files) return;
+    const newFiles = Array.from(files).map((file) => ({
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+      name: file.name,
+      type: 'file' as const,
+    }));
+    setAttachedFiles((prev) => [...prev, ...newFiles]);
+  };
+
+  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    handleFileUpload(e.target.files);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    handleFileUpload(e.dataTransfer.files);
+  };
+
+  const handleRemoveAttachment = (id: string) => {
+    setAttachedFiles((prev) => prev.filter((file) => file.id !== id));
+  };
+
+  const handleAddLink = () => {
+    if (linkUrl.trim()) {
+      setAttachedFiles((prev) => [
+        ...prev,
+        {
+          id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+          name: linkUrl.trim(),
+          type: 'link',
+        },
+      ]);
+      setLinkUrl("");
+    }
   };
 
   const handleSaveClick = () => {
@@ -720,6 +802,19 @@ function QCFeedbackEditor({
     }
     setPendingSummary(trimmedSummary);
     setShowConfirmDialog(true);
+  };
+
+  const handleShareWithAgent = () => {
+    // TODO: Implement share with agent functionality
+    console.log("Share with agent");
+  };
+
+  const formatTimestamp = (date: string | Date | undefined): string => {
+    if (!date) {
+      const now = new Date();
+      return formatDate(now.toISOString()).replace(',', ' –').replace(' AM', '').replace(' PM', '').trim();
+    }
+    return formatDate(date).replace(',', ' –').replace(' AM', '').replace(' PM', '').trim();
   };
 
   const handleConfirmSave = async () => {
@@ -801,10 +896,12 @@ function QCFeedbackEditor({
   // Editable form for QC role
   return (
     <>
-      <div className="p-6 rounded-lg border border-primary/30 bg-card">
-        <div className="flex items-center gap-2 mb-4">
-          <ThumbsUp className="w-6 h-6 text-primary" />
-          <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px]">
+      <div className="p-6 rounded-lg outline outline-1 outline-offset-[-1px] outline-primary/30 flex flex-col justify-start items-start gap-4">
+        <div className="flex items-center gap-2">
+          <div className="w-6 h-6 relative overflow-hidden">
+            <ThumbsUp className="w-5 h-5 text-primary" />
+          </div>
+          <h2 className="text-xl font-semibold text-primary leading-7">
             Feedback & Coaching
           </h2>
         </div>
@@ -814,7 +911,7 @@ function QCFeedbackEditor({
             role="alert"
             aria-live="assertive"
             aria-atomic="true"
-            className="mb-4 p-3 rounded-md bg-destructive/10 border border-destructive/20"
+            className="w-full p-3 rounded-md bg-destructive/10 border border-destructive/20"
           >
             <p className="text-sm text-destructive">{error}</p>
           </div>
@@ -825,7 +922,7 @@ function QCFeedbackEditor({
             role="status"
             aria-live="polite"
             aria-atomic="true"
-            className="mb-4 p-3 rounded-md bg-green-50 border border-green-200 dark:bg-green-900/20 dark:border-green-800"
+            className="w-full p-3 rounded-md bg-green-50 border border-green-200 dark:bg-green-900/20 dark:border-green-800"
           >
             <p className="text-sm text-green-800 dark:text-green-200">
               {successMessage}
@@ -833,11 +930,11 @@ function QCFeedbackEditor({
           </div>
         )}
 
-        <div className="space-y-4" aria-busy={saving}>
-          <div>
+        <div className="w-full flex flex-col justify-start items-start gap-1.5" aria-busy={saving}>
+          <div className="w-full flex flex-col justify-start items-start gap-2">
             <label
               htmlFor="qc-feedback-textarea"
-              className="block text-sm font-medium text-foreground mb-2"
+              className="text-sm font-medium text-black leading-4"
             >
               Write your feedback for this call
             </label>
@@ -848,53 +945,194 @@ function QCFeedbackEditor({
                 setSummary(e.target.value);
                 setError(null);
               }}
-              placeholder="Describe the agent's strengths, areas for improvement, or coaching notes..."
-              className="min-h-[120px] resize-y"
+              placeholder="Describe the agent's strengths, areas for improvement, or coaching notes…"
+              className="w-full h-20 px-3 py-2 bg-white rounded-md outline outline-1 outline-offset-[-1px] outline-slate-300 resize-none"
               maxLength={2000}
               disabled={saving}
             />
-            <div className="mt-1 text-xs text-muted-foreground text-right">
-              {summary.length} / 2000 characters
+          </div>
+        </div>
+
+        {/* Tags Section */}
+        <div className="w-full flex flex-col justify-start items-start gap-2">
+          <div className="flex items-center gap-2">
+            <div className="text-sm font-bold text-primary leading-5">Tags</div>
+          </div>
+          <div className="w-full inline-flex justify-start items-start gap-2 flex-wrap">
+            {availableTags.map((tag) => {
+              const isSelected = selectedTags.includes(tag);
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => handleTagToggle(tag)}
+                  className={`px-2 py-1 rounded-xl flex justify-center items-center gap-1 transition-colors ${
+                    isSelected
+                      ? "bg-blue-500 text-white"
+                      : "rounded-xl outline outline-1 outline-offset-[-1px] outline-primary/30 text-primary hover:bg-primary/5"
+                  }`}
+                >
+                  <span className={`text-xs font-medium leading-3 ${isSelected ? 'text-white' : 'text-primary'}`}>
+                    {tag}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="w-full inline-flex justify-start items-start gap-2">
+            <button
+              type="button"
+              onClick={handleAddCustomTag}
+              className="pl-1 pr-2 py-1 rounded-xl outline outline-1 outline-offset-[-1px] outline-primary flex justify-center items-center gap-1 hover:bg-primary/5"
+            >
+              <Plus className="w-4 h-4 text-primary" />
+              <span className="text-xs font-medium text-primary leading-3">
+                Add Custom Tag
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* Attachments Section */}
+        <div className="w-full flex flex-col justify-start items-start gap-2">
+          <div className="flex items-center gap-2">
+            <div className="text-sm font-bold text-primary leading-5">Attachments</div>
+          </div>
+
+          {/* File Upload Area */}
+          <div
+            className={`w-full h-40 outline outline-2 outline-offset-[-2px] ${
+              isDragging ? "outline-primary bg-primary/5" : "outline-border"
+            } flex flex-col justify-center items-center gap-3 cursor-pointer transition-colors`}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <div className="w-12 h-12 p-2 bg-white rounded-md outline outline-1 outline-offset-[-1px] outline-slate-200 flex justify-center items-center">
+              <Upload className="w-8 h-8 text-primary" />
+            </div>
+            <div className="text-center">
+              <p className="text-sm font-bold text-primary leading-5">Upload Files</p>
+              <p className="text-sm font-normal text-primary leading-5">
+                Drag and Drop or click to upload
+              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Button
-              onClick={handleSaveClick}
-              disabled={saving || !summary.trim()}
-              className="flex items-center gap-2"
-            >
-              {saving ? (
-                <>
-                  <LoadingSpinner size="sm" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Save className="w-4 h-4" />
-                  Save Feedback
-                </>
-              )}
-            </Button>
-            {hasExistingFeedback && (
-              <Button
-                variant="outline"
-                onClick={handleCancel}
+          {/* Hidden file input */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            onChange={handleFileInputChange}
+            className="hidden"
+            disabled={saving}
+          />
+
+          {/* Add Link Input */}
+          <div className="w-full flex flex-col justify-start items-start gap-1">
+            <div className="flex items-center gap-2">
+              <div className="text-sm font-medium text-primary leading-5">Add Link</div>
+            </div>
+            <div className="w-full h-10 px-3 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-primary/40 flex justify-start items-center gap-2.5">
+              <Input
+                type="url"
+                value={linkUrl}
+                onChange={(e) => setLinkUrl(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddLink();
+                  }
+                }}
+                placeholder="Enter an URL..."
+                className="flex-1 border-0 bg-transparent text-sm font-normal text-muted-foreground leading-5 focus-visible:ring-0 focus-visible:ring-offset-0"
                 disabled={saving}
-              >
-                Cancel
-              </Button>
-            )}
+              />
+            </div>
           </div>
 
-          {hasExistingFeedback && call.qcFeedback?.lastUpdatedBy && (
-            <div className="text-sm text-muted-foreground">
-              Last updated by {call.qcFeedback.lastUpdatedBy}
-              {call.qcFeedback.lastUpdatedAt && (
-                <> on {formatDate(call.qcFeedback.lastUpdatedAt)}</>
-              )}
+          {/* Existing Attachments */}
+          {attachedFiles.length > 0 && (
+            <div className="w-full flex flex-col justify-start items-start">
+              {attachedFiles.map((file) => (
+                <div
+                  key={file.id}
+                  className="w-full inline-flex justify-start items-center gap-2"
+                >
+                  {file.type === 'file' ? (
+                    <Paperclip className="w-6 h-6 text-primary" />
+                  ) : (
+                    <LinkIcon className="w-6 h-6 text-primary" />
+                  )}
+                  <span className="text-base font-bold text-primary leading-7">
+                    {file.name}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveAttachment(file.id)}
+                    className="w-6 h-6 flex items-center justify-center hover:bg-destructive/10 rounded"
+                    disabled={saving}
+                  >
+                    <X className="w-4 h-4 text-destructive" />
+                  </button>
+                </div>
+              ))}
             </div>
           )}
+        </div>
+
+        {/* Metadata */}
+        <div className="w-full">
+          <span className="text-base font-bold text-primary leading-7">Added by:</span>
+          <span className="text-base font-normal text-primary leading-7">
+            {" "}{selectedProfile?.label || "TL_Jorge"}
+          </span>
+          <br />
+          <span className="text-base font-bold text-primary leading-7">Timestamp:</span>
+          <span className="text-base font-normal text-primary leading-7">
+            {" "}{formatTimestamp(call.qcFeedback?.lastUpdatedAt ?? undefined)}
+          </span>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="w-full inline-flex justify-end items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleClear}
+            disabled={saving}
+            className="px-4 py-2 bg-white rounded-md outline outline-1 outline-offset-[-1px] outline-slate-200"
+          >
+            <span className="text-sm font-medium text-slate-900 leading-6">Clear</span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleShareWithAgent}
+            disabled={saving}
+            className="px-4 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-primary"
+          >
+            <span className="text-sm font-medium text-primary leading-6">
+              Share with Agent
+            </span>
+          </Button>
+          <Button
+            type="button"
+            onClick={handleSaveClick}
+            disabled={saving || !summary.trim()}
+            className="px-4 py-2 bg-slate-900 rounded-md"
+          >
+            {saving ? (
+              <>
+                <LoadingSpinner size="sm" className="mr-2" />
+                <span className="text-sm font-medium text-white leading-6">Saving...</span>
+              </>
+            ) : (
+              <span className="text-sm font-medium text-white leading-6">Save Feedback</span>
+            )}
+          </Button>
         </div>
       </div>
 

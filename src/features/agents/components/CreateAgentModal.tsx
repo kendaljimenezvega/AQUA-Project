@@ -117,8 +117,15 @@ export function CreateAgentModal({
         }
       };
       fetchData();
+    } else {
+      // Reset success dialog state when create modal closes
+      // But only if success dialog is not open (to avoid closing it prematurely)
+      if (!successDialogOpen) {
+        setCreatedAgent(null);
+        setSuccessDialogOpen(false);
+      }
     }
-  }, [open]);
+  }, [open, successDialogOpen]);
 
   const onSubmit = async (data: AgentFormValues) => {
     setLoading(true);
@@ -152,17 +159,19 @@ export function CreateAgentModal({
       });
 
       reset();
-      // Store the created agent and show success dialog
+      // Store the created agent first
       setCreatedAgent(newAgent);
       // Close the create modal
       onOpenChange(false);
-      // Show the success dialog
-      setSuccessDialogOpen(true);
+      // Use setTimeout to ensure state updates are processed and modal closes before opening success dialog
+      setTimeout(() => {
+        setSuccessDialogOpen(true);
+        setLoading(false);
+      }, 100);
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : "Failed to create agent";
       showErrorToast(errorMessage);
-    } finally {
       setLoading(false);
     }
   };
@@ -181,7 +190,8 @@ export function CreateAgentModal({
   const handleSuccessDialogClose = (isOpen: boolean) => {
     setSuccessDialogOpen(isOpen);
     if (!isOpen) {
-      // When success dialog closes, trigger refetch
+      // When success dialog closes, clear the agent data and trigger refetch
+      setCreatedAgent(null);
       onSuccess?.();
     }
   };

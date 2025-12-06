@@ -24,6 +24,7 @@ import { useProfileStore } from "@/store/profileStore";
 import type { CallRecord } from "@/lib/call-mappers";
 import { ChevronUp, ChevronDown, FileText, Pause } from "lucide-react";
 import { useState } from "react";
+import { AudioPlayer } from "@/components/audio/AudioPlayer";
 
 type FlagType = "Good" | "Warning" | "Critical";
 
@@ -69,6 +70,8 @@ export function CallsTable({
   const [draggedColumnId, setDraggedColumnId] = useState<ColumnId | null>(null);
   const [draggedOverColumnId, setDraggedOverColumnId] =
     useState<ColumnId | null>(null);
+  const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
+  const [internalPlayingCallId, setInternalPlayingCallId] = useState<string | null>(null);
 
   // FR3: Read-only mode for Viewer/Tenant Admin
   const isReadOnly =
@@ -84,6 +87,12 @@ export function CallsTable({
 
   const handlePlayClick = (e: React.MouseEvent, call: CallRecord) => {
     e.stopPropagation();
+    // Toggle row expansion: if same row is clicked, collapse it; otherwise expand new row
+    if (expandedRowId === call.callId) {
+      setExpandedRowId(null);
+    } else {
+      setExpandedRowId(call.callId);
+    }
     onPlayClick?.(call);
   };
 
@@ -508,12 +517,12 @@ export function CallsTable({
                 disabled={isReadOnly}
                 className="p-1 hover:bg-muted rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 aria-label={
-                  playingCallId === call.callId
+                  (playingCallId === call.callId || internalPlayingCallId === call.callId)
                     ? "Pause audio"
                     : "Play audio"
                 }
               >
-                {playingCallId === call.callId ? (
+                {(playingCallId === call.callId || internalPlayingCallId === call.callId) ? (
                   <Pause className="w-6 h-6 text-muted-foreground" />
                 ) : (
                   <svg
@@ -594,35 +603,57 @@ export function CallsTable({
                   </TableCell>
                 </TableRow>
               ) : (
-                callsData.map((call, idx) => (
-                  <Fragment key={call.id}>
-                    <TableRow
-                      key={call.id}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`View details for call ${
-                        call.callId || call.id
-                      }`}
-                      data-call-row
-                      className={`hover:bg-transparent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                        idx < callsData.length - 1
-                          ? "border-b border-border"
-                          : ""
-                      }`}
-                      onClick={() => handleRowClick(call.callId)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          handleRowClick(call.callId);
-                        }
-                      }}
-                    >
-                      {columnOrder.map((columnId) =>
-                        renderColumnCell(columnId, call)
+                callsData.map((call, idx) => {
+                  const isExpanded = expandedRowId === call.callId;
+                  return (
+                    <Fragment key={call.id}>
+                      <TableRow
+                        key={call.id}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`View details for call ${
+                          call.callId || call.id
+                        }`}
+                        data-call-row
+                        className={`hover:bg-transparent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                          idx < callsData.length - 1
+                            ? "border-b border-border"
+                            : ""
+                        }`}
+                        onClick={() => handleRowClick(call.callId)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            handleRowClick(call.callId);
+                          }
+                        }}
+                      >
+                        {columnOrder.map((columnId) =>
+                          renderColumnCell(columnId, call)
+                        )}
+                      </TableRow>
+                      {isExpanded && (
+                        <TableRow>
+                          <TableCell
+                            colSpan={columnOrder.length}
+                            className="p-0 bg-muted/30"
+                          >
+                            <AudioPlayer
+                              audioUrl={null}
+                              callId={call.callId}
+                              onPlay={() => {
+                                setInternalPlayingCallId(call.callId);
+                              }}
+                              onPause={() => {
+                                setInternalPlayingCallId(null);
+                              }}
+                            />
+                          </TableCell>
+                        </TableRow>
                       )}
-                    </TableRow>
-                  </Fragment>
-                ))
+                    </Fragment>
+                  );
+                })
               )}
             </TableBody>
           </Table>
