@@ -21,15 +21,15 @@ test.describe("Admin Access Control (FR7)", () => {
     await page.waitForURL("**/agents");
 
     // Check sidebar for Users and Roles links
-    await expect(page.locator("text=Users")).toBeVisible();
-    await expect(page.locator("text=Roles")).toBeVisible();
+    await expect(page.locator('nav a[href="/users"]')).toBeVisible();
+    await expect(page.locator('nav a[href="/roles"]')).toBeVisible();
 
     // Navigate to Users page
-    await page.click("text=Users");
+    await page.click('nav a[href="/users"]');
     await page.waitForURL("**/users");
 
     // Verify Users page is accessible
-    await expect(page.locator("text=Users")).toBeVisible();
+    await expect(page.locator("h1:has-text('Users')")).toBeVisible();
     await expect(
       page.locator(
         "text=View users with roles: QC, CSA, Supervisor, Viewer, Tenant Admin (read-only)"
@@ -37,15 +37,15 @@ test.describe("Admin Access Control (FR7)", () => {
     ).toBeVisible();
 
     // Navigate to Roles page
-    await page.click("text=Roles");
+    await page.click('nav a[href="/roles"]');
     await page.waitForURL("**/roles");
 
     // Verify Roles page is accessible
-    await expect(page.locator("text=Roles")).toBeVisible();
+    await expect(page.locator("h1:has-text('Roles')")).toBeVisible();
     await expect(
       page.locator(
         "text=View available roles: QC, CSA, Supervisor, Viewer, Tenant Admin (read-only)"
-      )
+      ).first()
     ).toBeVisible();
   });
 
@@ -59,8 +59,8 @@ test.describe("Admin Access Control (FR7)", () => {
     await page.waitForURL("**/calls");
 
     // Check sidebar - Users and Roles should NOT be visible
-    await expect(page.locator("text=Users")).not.toBeVisible();
-    await expect(page.locator("text=Roles")).not.toBeVisible();
+    await expect(page.locator('nav a[href="/users"]')).not.toBeVisible();
+    await expect(page.locator('nav a[href="/roles"]')).not.toBeVisible();
   });
 
   test("should redirect QC user when accessing Users page directly", async ({
@@ -77,7 +77,7 @@ test.describe("Admin Access Control (FR7)", () => {
 
     // Should redirect to role picker
     await page.waitForURL("/");
-    await expect(page.locator("text=Select your role")).toBeVisible();
+    await expect(page.locator("text=Select your profile").first()).toBeVisible();
   });
 
   test("should redirect QC user when accessing Roles page directly", async ({
@@ -94,7 +94,7 @@ test.describe("Admin Access Control (FR7)", () => {
 
     // Should redirect to role picker
     await page.waitForURL("/");
-    await expect(page.locator("text=Select your role")).toBeVisible();
+    await expect(page.locator("text=Select your profile").first()).toBeVisible();
   });
 
   test("should show filtered users list for Tenant Admin", async ({ page }) => {
@@ -105,17 +105,17 @@ test.describe("Admin Access Control (FR7)", () => {
     await page.waitForURL("**/agents");
 
     // Navigate to Users page
-    await page.click("text=Users");
+    await page.click('nav a[href="/users"]');
     await page.waitForURL("**/users");
 
     // Wait for users table to load
     await page.waitForSelector("table", { timeout: 5000 });
 
     // Verify table headers
-    await expect(page.locator("text=ID")).toBeVisible();
-    await expect(page.locator("text=Name")).toBeVisible();
-    await expect(page.locator("text=Last Name")).toBeVisible();
-    await expect(page.locator("text=Role")).toBeVisible();
+    await expect(page.locator("th:has-text('ID')").first()).toBeVisible();
+    await expect(page.locator("th:has-text('Name')").first()).toBeVisible();
+    await expect(page.locator("th:has-text('Last Name')").first()).toBeVisible();
+    await expect(page.locator("th:has-text('Role')").first()).toBeVisible();
 
     // Verify no edit/create/delete buttons are present (read-only)
     await expect(page.locator('button:has-text("Edit")')).not.toBeVisible();
@@ -131,16 +131,16 @@ test.describe("Admin Access Control (FR7)", () => {
     await page.waitForURL("**/agents");
 
     // Navigate to Roles page
-    await page.click("text=Roles");
+    await page.click('nav a[href="/roles"]');
     await page.waitForURL("**/roles");
 
     // Wait for roles table to load
     await page.waitForSelector("table", { timeout: 5000 });
 
     // Verify table headers
-    await expect(page.locator("text=ID")).toBeVisible();
-    await expect(page.locator("text=Name")).toBeVisible();
-    await expect(page.locator("text=Permissions")).toBeVisible();
+    await expect(page.locator("th:has-text('ID')").first()).toBeVisible();
+    await expect(page.locator("th:has-text('Name')").first()).toBeVisible();
+    await expect(page.locator("th:has-text('Permissions')").first()).toBeVisible();
 
     // Verify no edit/create/delete buttons are present (read-only)
     await expect(page.locator('button:has-text("Edit")')).not.toBeVisible();

@@ -38,6 +38,13 @@ vi.mock("@/store/useCallStore", () => ({
   useCallStore: vi.fn(() => ({
     qcChangeTimestamp: null,
     setFilters: vi.fn(),
+    filters: {
+      date_from: "",
+      date_to: "",
+      includeCallCreationDate: true,
+      includeAIAnalysisDate: false,
+      includeManualReviewDate: false,
+    },
   })),
 }));
 

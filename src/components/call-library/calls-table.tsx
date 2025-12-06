@@ -30,19 +30,45 @@ type FlagType = "Good" | "Warning" | "Critical";
 
 type SentimentType = "Happy" | "Sad" | "Calm" | "Grateful" | "Upset";
 
-export function CallsTable() {
+type ColumnId =
+  | "callId"
+  | "dateTime"
+  | "agent"
+  | "company"
+  | "aiScore"
+  | "flag"
+  | "sentiment"
+  | "finalScore"
+  | "actions";
+
+const DEFAULT_COLUMN_ORDER: ColumnId[] = [
+  "callId",
+  "dateTime",
+  "agent",
+  "company",
+  "aiScore",
+  "flag",
+  "sentiment",
+  "finalScore",
+  "actions",
+];
+
+export function CallsTable({ filteredCalls }: { filteredCalls?: CallRecord[] }) {
   const navigate = useNavigate();
   const { calls, filters, updateFilter } = useCallStore();
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
   const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
   const [playingRowId, setPlayingRowId] = useState<string | null>(null);
+  const [columnOrder, setColumnOrder] = useState<ColumnId[]>(DEFAULT_COLUMN_ORDER);
+  const [draggedColumnId, setDraggedColumnId] = useState<ColumnId | null>(null);
+  const [draggedOverColumnId, setDraggedOverColumnId] = useState<ColumnId | null>(null);
 
   // FR3: Read-only mode for Viewer/Tenant Admin
   const isReadOnly =
     selectedProfile?.id === "viewer" || selectedProfile?.id === "tenant-admin";
 
-  // Use calls from store, cast to CallRecord[] for type compatibility
-  const callsData = calls as unknown as CallRecord[];
+  // Use filtered calls if provided, otherwise use calls from store, cast to CallRecord[] for type compatibility
+  const callsData = (filteredCalls ?? calls) as unknown as CallRecord[];
 
   const handleRowClick = (callId: string) => {
     // FR3: Read-only mode - allow navigation but disable actions
@@ -138,6 +164,404 @@ export function CallsTable() {
     return labels[column] || `Sort by ${column}`;
   };
 
+  const handleDragStart = (e: React.DragEvent, columnId: ColumnId) => {
+    setDraggedColumnId(columnId);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", columnId);
+    if (e.currentTarget instanceof HTMLElement) {
+      e.currentTarget.style.opacity = "0.5";
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent, columnId: ColumnId) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    if (draggedColumnId && draggedColumnId !== columnId) {
+      setDraggedOverColumnId(columnId);
+    }
+  };
+
+  const handleDragLeave = () => {
+    setDraggedOverColumnId(null);
+  };
+
+  const handleDrop = (e: React.DragEvent, targetColumnId: ColumnId) => {
+    e.preventDefault();
+    setDraggedOverColumnId(null);
+
+    if (!draggedColumnId || draggedColumnId === targetColumnId) {
+      setDraggedColumnId(null);
+      return;
+    }
+
+    const newOrder = [...columnOrder];
+    const draggedIndex = newOrder.indexOf(draggedColumnId);
+    const targetIndex = newOrder.indexOf(targetColumnId);
+
+    newOrder.splice(draggedIndex, 1);
+    newOrder.splice(targetIndex, 0, draggedColumnId);
+
+    setColumnOrder(newOrder);
+    setDraggedColumnId(null);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedColumnId(null);
+    setDraggedOverColumnId(null);
+    document.querySelectorAll("th").forEach((th) => {
+      if (th instanceof HTMLElement) {
+        th.style.opacity = "1";
+      }
+    });
+  };
+
+  // Helper to render column header with drag support
+  const renderColumnHeader = (columnId: ColumnId) => {
+    const isDragging = draggedColumnId === columnId;
+    const isDraggedOver = draggedOverColumnId === columnId;
+    const dragProps = {
+      draggable: true,
+      onDragStart: (e: React.DragEvent) => handleDragStart(e, columnId),
+      onDragOver: (e: React.DragEvent) => handleDragOver(e, columnId),
+      onDragLeave: handleDragLeave,
+      onDrop: (e: React.DragEvent) => handleDrop(e, columnId),
+      onDragEnd: handleDragEnd,
+    };
+
+    const dragClasses = `cursor-grab active:cursor-grabbing ${
+      isDragging ? "opacity-50" : ""
+    } ${isDraggedOver ? "bg-muted/70 border-l-2 border-l-primary" : ""}`;
+
+    switch (columnId) {
+      case "callId":
+        return (
+          <TableHead
+            key={columnId}
+            {...dragProps}
+            className={`min-w-[80px] sm:min-w-[100px] py-2 px-2 sm:px-3 ${dragClasses}`}
+          >
+            <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+              Call ID
+            </div>
+          </TableHead>
+        );
+      case "dateTime":
+        return (
+          <TableHead
+            key={columnId}
+            {...dragProps}
+            role="button"
+            tabIndex={0}
+            aria-label={getAriaLabel("dateTime")}
+            aria-sort={getAriaSort("dateTime")}
+            onClick={() => handleSort("dateTime")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                handleSort("dateTime");
+              }
+            }}
+            className={`min-w-[120px] sm:min-w-[150px] py-2 px-2 sm:px-3 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${dragClasses}`}
+          >
+            <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+              <span className="hidden sm:inline">Date / Time</span>
+              <span className="sm:hidden">Date</span>
+              {getSortIcon("dateTime")}
+            </div>
+          </TableHead>
+        );
+      case "agent":
+        return (
+          <TableHead
+            key={columnId}
+            {...dragProps}
+            role="button"
+            tabIndex={0}
+            aria-label={getAriaLabel("agent")}
+            aria-sort={getAriaSort("agent")}
+            onClick={() => handleSort("agent")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                handleSort("agent");
+              }
+            }}
+            className={`min-w-[120px] sm:min-w-[200px] py-2 px-2 sm:px-3 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 hidden lg:table-cell ${dragClasses}`}
+          >
+            <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+              Agent
+              {getSortIcon("agent")}
+            </div>
+          </TableHead>
+        );
+      case "company":
+        return (
+          <TableHead
+            key={columnId}
+            {...dragProps}
+            role="button"
+            tabIndex={0}
+            aria-label={getAriaLabel("company")}
+            aria-sort={getAriaSort("company")}
+            onClick={() => handleSort("company")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                handleSort("company");
+              }
+            }}
+            className={`min-w-[150px] sm:min-w-[300px] py-2 px-2 sm:px-3 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 hidden xl:table-cell ${dragClasses}`}
+          >
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+                Company - Project
+                {getSortIcon("company")}
+              </div>
+            </div>
+          </TableHead>
+        );
+      case "aiScore":
+        return (
+          <TableHead
+            key={columnId}
+            {...dragProps}
+            role="button"
+            tabIndex={0}
+            aria-label={getAriaLabel("score")}
+            aria-sort={getAriaSort("score")}
+            onClick={() => handleSort("score")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                handleSort("score");
+              }
+            }}
+            className={`min-w-[80px] sm:min-w-[100px] py-2 px-2 sm:px-3 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 hidden md:table-cell ${dragClasses}`}
+          >
+            <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+              AI Score
+              {getSortIcon("score")}
+            </div>
+          </TableHead>
+        );
+      case "flag":
+        return (
+          <TableHead
+            key={columnId}
+            {...dragProps}
+            role="button"
+            tabIndex={0}
+            aria-label={getAriaLabel("flag")}
+            aria-sort={getAriaSort("flag")}
+            onClick={() => handleSort("flag")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                handleSort("flag");
+              }
+            }}
+            className={`min-w-[100px] sm:min-w-[120px] py-2 px-2 sm:px-3 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${dragClasses}`}
+          >
+            <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+              Flag
+              {getSortIcon("flag")}
+            </div>
+          </TableHead>
+        );
+      case "sentiment":
+        return (
+          <TableHead
+            key={columnId}
+            {...dragProps}
+            className={`min-w-[100px] sm:min-w-[120px] py-2 px-2 sm:px-3 hidden sm:table-cell ${dragClasses}`}
+          >
+            <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+              Sentiment
+            </div>
+          </TableHead>
+        );
+      case "finalScore":
+        return (
+          <TableHead
+            key={columnId}
+            {...dragProps}
+            role="button"
+            tabIndex={0}
+            aria-label="Sort by final score"
+            aria-sort={getAriaSort("score")}
+            onClick={() => handleSort("score")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                handleSort("score");
+              }
+            }}
+            className={`min-w-[100px] sm:min-w-[140px] py-2 px-2 sm:px-3 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${dragClasses}`}
+          >
+            <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+              <span className="hidden sm:inline">Final Score</span>
+              <span className="sm:hidden">Score</span>
+              {getSortIcon("score")}
+            </div>
+          </TableHead>
+        );
+      case "actions":
+        return (
+          <TableHead
+            key={columnId}
+            {...dragProps}
+            className={`min-w-[80px] sm:min-w-[90px] py-2 px-2 sm:px-3 ${dragClasses}`}
+          >
+            <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+              Actions
+            </div>
+          </TableHead>
+        );
+      default:
+        return null;
+    }
+  };
+
+  // Helper to render column cell
+  const renderColumnCell = (columnId: ColumnId, call: CallRecord) => {
+    switch (columnId) {
+      case "callId":
+        return (
+          <TableCell key={columnId} className="py-2 px-2 sm:px-3">
+            <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+              {call.callId}
+            </div>
+          </TableCell>
+        );
+      case "dateTime":
+        return (
+          <TableCell key={columnId} className="py-2 px-2 sm:px-3">
+            <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+              {call.dateTime}
+            </div>
+          </TableCell>
+        );
+      case "agent":
+        return (
+          <TableCell key={columnId} className="py-2 px-2 sm:px-3 hidden lg:table-cell">
+            <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+              {call.agent}
+            </div>
+          </TableCell>
+        );
+      case "company":
+        return (
+          <TableCell key={columnId} className="py-2 px-2 sm:px-3 hidden xl:table-cell">
+            <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+              {call.companyProject}
+            </div>
+          </TableCell>
+        );
+      case "aiScore":
+        return (
+          <TableCell key={columnId} className="py-2 px-2 sm:px-3 hidden md:table-cell">
+            <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+              {call.aiScore ?? "-"}
+            </div>
+          </TableCell>
+        );
+      case "flag":
+        return (
+          <TableCell key={columnId} className="py-2 px-2 sm:px-3">
+            <FlagBadge flag={call.flag} />
+          </TableCell>
+        );
+      case "sentiment":
+        return (
+          <TableCell key={columnId} className="py-2 px-2 sm:px-3 hidden sm:table-cell">
+            <SentimentBadge sentiment={call.sentiment} />
+          </TableCell>
+        );
+      case "finalScore":
+        return (
+          <TableCell
+            key={columnId}
+            className="py-2 px-2 sm:px-3"
+            onClick={(e) => {
+              if (!call.isOverridden) {
+                e.stopPropagation();
+                handleRowClick(call.callId);
+              }
+            }}
+          >
+            <FinalScoreCell call={call} />
+          </TableCell>
+        );
+      case "actions":
+        return (
+          <TableCell
+            key={columnId}
+            className="py-2 px-2 sm:px-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-center items-center gap-2">
+              <button
+                type="button"
+                onClick={(e) => handlePlayClick(e, call.callId)}
+                disabled={isReadOnly}
+                className="p-1 hover:bg-muted rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                aria-label={
+                  expandedRowId === call.callId && playingRowId === call.callId
+                    ? "Pause audio"
+                    : "Play audio"
+                }
+              >
+                {expandedRowId === call.callId &&
+                playingRowId === call.callId ? (
+                  <Pause className="w-6 h-6 text-muted-foreground" />
+                ) : (
+                  <svg
+                    className="w-6 h-6"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="text-muted-foreground"
+                    />
+                    <path
+                      d="M10 8L16 12L10 16V8Z"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="text-muted-foreground"
+                    />
+                  </svg>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate(`${ROUTES.CALL_DETAIL(call.callId)}?tab=transcript`);
+                }}
+                disabled={isReadOnly}
+                className="p-1 hover:bg-muted rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                aria-label="Review transcription"
+              >
+                <FileText className="w-6 h-6 text-muted-foreground" />
+              </button>
+            </div>
+          </TableCell>
+        );
+      default:
+        return null;
+    }
+  };
+
   return (
     <TooltipProvider>
       <div className="flex items-start self-stretch overflow-x-auto -mx-4 sm:mx-0">
@@ -145,146 +569,14 @@ export function CallsTable() {
           <Table className="w-full">
           <TableHeader>
             <TableRow className="hover:bg-transparent border-b border-border">
-              <TableHead className="min-w-[80px] sm:min-w-[100px] py-2 px-2 sm:px-3">
-                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                  Call ID
-                </div>
-              </TableHead>
-              <TableHead
-                role="button"
-                tabIndex={0}
-                aria-label={getAriaLabel("dateTime")}
-                aria-sort={getAriaSort("dateTime")}
-                className="min-w-[120px] sm:min-w-[150px] py-2 px-2 sm:px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                onClick={() => handleSort("dateTime")}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    handleSort("dateTime");
-                  }
-                }}
-              >
-                <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                  <span className="hidden sm:inline">Date / Time</span>
-                  <span className="sm:hidden">Date</span>
-                  {getSortIcon("dateTime")}
-                </div>
-              </TableHead>
-              <TableHead
-                role="button"
-                tabIndex={0}
-                aria-label={getAriaLabel("agent")}
-                aria-sort={getAriaSort("agent")}
-                className="min-w-[120px] sm:min-w-[200px] py-2 px-2 sm:px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 hidden lg:table-cell"
-                onClick={() => handleSort("agent")}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    handleSort("agent");
-                  }
-                }}
-              >
-                <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                  Agent
-                  {getSortIcon("agent")}
-                </div>
-              </TableHead>
-              <TableHead
-                role="button"
-                tabIndex={0}
-                aria-label={getAriaLabel("company")}
-                aria-sort={getAriaSort("company")}
-                className="min-w-[150px] sm:min-w-[300px] py-2 px-2 sm:px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 hidden xl:table-cell"
-                onClick={() => handleSort("company")}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    handleSort("company");
-                  }
-                }}
-              >
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                    Company - Project
-                    {getSortIcon("company")}
-                  </div>
-                </div>
-              </TableHead>
-              <TableHead
-                role="button"
-                tabIndex={0}
-                aria-label={getAriaLabel("score")}
-                aria-sort={getAriaSort("score")}
-                className="min-w-[80px] sm:min-w-[100px] py-2 px-2 sm:px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 hidden md:table-cell"
-                onClick={() => handleSort("score")}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    handleSort("score");
-                  }
-                }}
-              >
-                <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                  AI Score
-                  {getSortIcon("score")}
-                </div>
-              </TableHead>
-              <TableHead
-                role="button"
-                tabIndex={0}
-                aria-label={getAriaLabel("flag")}
-                aria-sort={getAriaSort("flag")}
-                className="min-w-[100px] sm:min-w-[120px] py-2 px-2 sm:px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                onClick={() => handleSort("flag")}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    handleSort("flag");
-                  }
-                }}
-              >
-                <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                  Flag
-                  {getSortIcon("flag")}
-                </div>
-              </TableHead>
-              <TableHead className="min-w-[100px] sm:min-w-[120px] py-2 px-2 sm:px-3 hidden sm:table-cell">
-                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                  Sentiment
-                </div>
-              </TableHead>
-              <TableHead
-                role="button"
-                tabIndex={0}
-                aria-label="Sort by final score"
-                aria-sort={getAriaSort("score")}
-                className="min-w-[100px] sm:min-w-[140px] py-2 px-2 sm:px-3 cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                onClick={() => handleSort("score")}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    handleSort("score");
-                  }
-                }}
-              >
-                <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                  <span className="hidden sm:inline">Final Score</span>
-                  <span className="sm:hidden">Score</span>
-                  {getSortIcon("score")}
-                </div>
-              </TableHead>
-              <TableHead className="min-w-[80px] sm:min-w-[90px] py-2 px-2 sm:px-3">
-                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                  Actions
-                </div>
-              </TableHead>
+              {columnOrder.map((columnId) => renderColumnHeader(columnId))}
             </TableRow>
           </TableHeader>
           <TableBody>
             {callsData.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={9}
+                  colSpan={columnOrder.length}
                   className="py-12 text-center"
                 >
                   <div className="flex flex-col items-center gap-2">
@@ -317,111 +609,7 @@ export function CallsTable() {
                       }
                     }}
                   >
-                  <TableCell className="py-2 px-2 sm:px-3">
-                    <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                      {call.callId}
-                    </div>
-                  </TableCell>
-                  <TableCell className="py-2 px-2 sm:px-3">
-                    <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                      {call.dateTime}
-                    </div>
-                  </TableCell>
-                  <TableCell className="py-2 px-2 sm:px-3 hidden lg:table-cell">
-                    <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                      {call.agent}
-                    </div>
-                  </TableCell>
-                  <TableCell className="py-2 px-2 sm:px-3 hidden xl:table-cell">
-                    <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                      {call.companyProject}
-                    </div>
-                  </TableCell>
-                  <TableCell className="py-2 px-2 sm:px-3 hidden md:table-cell">
-                    <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                      {call.aiScore ?? "-"}
-                    </div>
-                  </TableCell>
-                  <TableCell className="py-2 px-2 sm:px-3">
-                    <FlagBadge flag={call.flag} />
-                  </TableCell>
-                  <TableCell className="py-2 px-2 sm:px-3 hidden sm:table-cell">
-                    <SentimentBadge sentiment={call.sentiment} />
-                  </TableCell>
-                  <TableCell
-                    className="py-2 px-2 sm:px-3"
-                    onClick={(e) => {
-                      if (!call.isOverridden) {
-                        e.stopPropagation();
-                        handleRowClick(call.callId);
-                      }
-                    }}
-                  >
-                    <FinalScoreCell call={call} />
-                  </TableCell>
-                  <TableCell
-                    className="py-2 px-2 sm:px-3"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <div className="flex justify-center items-center gap-2">
-                      {/* Play/Pause Button */}
-                      <button
-                        type="button"
-                        onClick={(e) => handlePlayClick(e, call.callId)}
-                        disabled={isReadOnly}
-                        className="p-1 hover:bg-muted rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                        aria-label={
-                          expandedRowId === call.callId && playingRowId === call.callId
-                            ? "Pause audio"
-                            : "Play audio"
-                        }
-                      >
-                        {expandedRowId === call.callId &&
-                        playingRowId === call.callId ? (
-                          <Pause className="w-6 h-6 text-muted-foreground" />
-                        ) : (
-                          <svg
-                            className="w-6 h-6"
-                            width="24"
-                            height="24"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
-                          >
-                            <path
-                              d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              className="text-muted-foreground"
-                            />
-                            <path
-                              d="M10 8L16 12L10 16V8Z"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              className="text-muted-foreground"
-                            />
-                          </svg>
-                        )}
-                      </button>
-                      {/* Review Transcription Button */}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`${ROUTES.CALL_DETAIL(call.callId)}?tab=transcript`);
-                        }}
-                        disabled={isReadOnly}
-                        className="p-1 hover:bg-muted rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                        aria-label="Review transcription"
-                      >
-                        <FileText className="w-6 h-6 text-muted-foreground" />
-                      </button>
-                    </div>
-                    </TableCell>
+                    {columnOrder.map((columnId) => renderColumnCell(columnId, call))}
                   </TableRow>
                   {/* Expandable Row with Audio Player */}
                   {expandedRowId === call.callId && (
@@ -430,7 +618,7 @@ export function CallsTable() {
                       className="bg-muted/30"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <TableCell colSpan={9} className="py-4 px-2 sm:px-3">
+                      <TableCell colSpan={columnOrder.length} className="py-4 px-2 sm:px-3">
                         <div className="w-full">
                           <AudioPlayer
                             audioUrl={null}
