@@ -37,6 +37,8 @@ import {
   Plus,
   MessageSquare,
   History,
+  Download,
+  FileJson,
 } from "lucide-react";
 import { AudioPlayer } from "@/components/audio/AudioPlayer";
 import { useProfileStore } from "@/store/profileStore";
@@ -196,6 +198,10 @@ function CallDetailContent({
 
   // Get call metadata
   const date = formatDate(call.processDate);
+  // Use review date if available, otherwise fall back to process date
+  const reviewDate = call.qcFeedback?.lastUpdatedAt
+    ? formatDate(call.qcFeedback.lastUpdatedAt)
+    : date;
   const baseCallDetails = call.baseCallDetails || [];
   const durationDetail = baseCallDetails.find((d) => d.name === "Duration");
   const duration = durationDetail?.value || "N/A";
@@ -247,7 +253,8 @@ function CallDetailContent({
           {/* FR4: Analysis Status Display */}
           <AnalysisStatusBadge processState={call.processState} />
           <span className="text-primary text-base font-normal font-['Inter'] leading-7">
-            | Reviewed by QC_Maria | {date} |{" "}
+            | Reviewed by {call.qcFeedback?.lastUpdatedBy || "System"} |{" "}
+            {reviewDate} |{" "}
           </span>
         </div>
         <span className="text-primary text-base font-normal font-['Inter'] leading-7">
@@ -1731,13 +1738,81 @@ function TranscriptTab({
   };
 
   const handleDownloadJson = () => {
-    // Placeholder functionality
-    console.log("Download JSON clicked");
+    if (diarization.length === 0) {
+      return;
+    }
+
+    // Prepare JSON data with metadata
+    const jsonData = {
+      callId: call.callId || call.id,
+      agentName: call.agentName,
+      exportDate: new Date().toISOString(),
+      diarization: diarization.map((turn) => ({
+        turnIndex: turn.turnIndex,
+        speaker: turn.speaker,
+        text: turn.text,
+        sentiment: turn.sentiment,
+      })),
+    };
+
+    // Create blob and download
+    const jsonString = JSON.stringify(jsonData, null, 2);
+    const blob = new Blob([jsonString], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `diarization_${call.callId || call.id}_${
+      new Date().toISOString().split("T")[0]
+    }.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const handleExportCsv = () => {
-    // Placeholder functionality
-    console.log("Export CSV clicked");
+    if (diarization.length === 0) {
+      return;
+    }
+
+    // CSV header
+    const headers = ["Turn Index", "Speaker", "Text", "Sentiment"];
+
+    // CSV rows - escape text that contains commas, quotes, or newlines
+    const escapeCsvField = (field: string | number): string => {
+      const str = String(field);
+      if (str.includes(",") || str.includes('"') || str.includes("\n")) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    };
+
+    const csvRows = [
+      headers.join(","),
+      ...diarization.map((turn) =>
+        [
+          escapeCsvField(turn.turnIndex ?? ""),
+          escapeCsvField(turn.speaker),
+          escapeCsvField(turn.text),
+          escapeCsvField(turn.sentiment || "Neutral"),
+        ].join(",")
+      ),
+    ];
+
+    const csvString = csvRows.join("\n");
+
+    // Create blob and download
+    const blob = new Blob([csvString], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `diarization_${call.callId || call.id}_${
+      new Date().toISOString().split("T")[0]
+    }.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -1867,22 +1942,22 @@ function TranscriptTab({
             {!isReadOnly && (
               <div className="flex items-center gap-2">
                 <Button
-                  variant="outline"
-                  onClick={handleDownloadJson}
-                  className="px-4 py-2 bg-card rounded-md border border-border"
+                  onClick={handleExportCsv}
+                  disabled={diarization.length === 0}
+                  className="flex items-center gap-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
+                  aria-label="Export diarization as CSV"
                 >
-                  <span className="text-sm font-medium text-foreground">
-                    Download .json
-                  </span>
+                  <Download className="h-4 w-4" />
+                  <span>Export CSV</span>
                 </Button>
                 <Button
-                  variant="outline"
-                  onClick={handleExportCsv}
-                  className="px-4 py-2 bg-card rounded-md border border-border"
+                  onClick={handleDownloadJson}
+                  disabled={diarization.length === 0}
+                  className="flex items-center gap-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
+                  aria-label="Export diarization as JSON"
                 >
-                  <span className="text-sm font-medium text-foreground">
-                    Export to CSV
-                  </span>
+                  <FileJson className="h-4 w-4" />
+                  <span>Export JSON</span>
                 </Button>
               </div>
             )}

@@ -23,6 +23,7 @@ import { useProfileStore } from "@/store/profileStore";
 import type { CallRecord } from "@/lib/call-mappers";
 import { ChevronUp, ChevronDown, FileText, Pause } from "lucide-react";
 import { useState } from "react";
+import { AudioPlayer } from "@/components/audio/AudioPlayer";
 
 type FlagType = "Good" | "Warning" | "Critical";
 
@@ -68,6 +69,10 @@ export function CallsTable({
   const [draggedColumnId, setDraggedColumnId] = useState<ColumnId | null>(null);
   const [draggedOverColumnId, setDraggedOverColumnId] =
     useState<ColumnId | null>(null);
+  // Internal state for row expansion when onPlayClick is not provided
+  const [internalPlayingCallId, setInternalPlayingCallId] = useState<string | null>(null);
+  // Track if audio is actually playing (for internal state management)
+  const [isAudioPlaying, setIsAudioPlaying] = useState(false);
 
   // FR3: Read-only mode for Viewer/Tenant Admin
   const isReadOnly =
@@ -76,6 +81,15 @@ export function CallsTable({
   // Use filtered calls if provided, otherwise use calls from store, cast to CallRecord[] for type compatibility
   const callsData = (filteredCalls ?? calls) as unknown as CallRecord[];
 
+  // Use external playingCallId if provided, otherwise use internal state
+  const activePlayingCallId = playingCallId !== undefined ? playingCallId : internalPlayingCallId;
+
+  // Determine if audio is playing - if using external state, we can't track it internally
+  // For internal state, use isAudioPlaying flag
+  const isPlaying = playingCallId !== undefined
+    ? activePlayingCallId !== null // External state - assume playing if callId is set
+    : isAudioPlaying && activePlayingCallId !== null; // Internal state - use flag
+
   const handleRowClick = (callId: string) => {
     // FR3: Read-only mode - allow navigation but disable actions
     navigate(ROUTES.CALL_DETAIL(callId));
@@ -83,7 +97,16 @@ export function CallsTable({
 
   const handlePlayClick = (e: React.MouseEvent, call: CallRecord) => {
     e.stopPropagation();
-    onPlayClick?.(call);
+    if (onPlayClick) {
+      onPlayClick(call);
+    } else {
+      // Internal state management when onPlayClick is not provided
+      if (internalPlayingCallId === call.callId) {
+        setInternalPlayingCallId(null);
+      } else {
+        setInternalPlayingCallId(call.callId);
+      }
+    }
   };
 
   const handleSort = (
@@ -507,12 +530,12 @@ export function CallsTable({
                 disabled={isReadOnly}
                 className="p-1 hover:bg-muted rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 aria-label={
-                  playingCallId === call.callId
+                  activePlayingCallId === call.callId && isPlaying
                     ? "Pause audio"
                     : "Play audio"
                 }
               >
-                {playingCallId === call.callId ? (
+                {activePlayingCallId === call.callId && isPlaying ? (
                   <Pause className="w-6 h-6 text-muted-foreground" />
                 ) : (
                   <svg
@@ -593,33 +616,64 @@ export function CallsTable({
                   </TableCell>
                 </TableRow>
               ) : (
-                callsData.map((call, idx) => (
-                  <TableRow
-                    key={call.id}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`View details for call ${
-                      call.callId || call.id
-                    }`}
-                    data-call-row
-                    className={`hover:bg-transparent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                      idx < callsData.length - 1
-                        ? "border-b border-border"
-                        : ""
-                    }`}
-                    onClick={() => handleRowClick(call.callId)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        handleRowClick(call.callId);
-                      }
-                    }}
-                  >
-                    {columnOrder.map((columnId) =>
-                      renderColumnCell(columnId, call)
-                    )}
-                  </TableRow>
-                ))
+                callsData.flatMap((call, idx) => {
+                  const isExpanded = activePlayingCallId === call.callId;
+                  const rows = [
+                    <TableRow
+                      key={call.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`View details for call ${
+                        call.callId || call.id
+                      }`}
+                      data-call-row
+                      className={`hover:bg-transparent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                        idx < callsData.length - 1 || isExpanded
+                          ? "border-b border-border"
+                          : ""
+                      }`}
+                      onClick={() => handleRowClick(call.callId)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleRowClick(call.callId);
+                        }
+                      }}
+                    >
+                      {columnOrder.map((columnId) =>
+                        renderColumnCell(columnId, call)
+                      )}
+                    </TableRow>,
+                  ];
+
+                  // Add expanded row with AudioPlayer if this call is playing
+                  if (isExpanded) {
+                    rows.push(
+                      <TableRow key={`${call.id}-expanded`} className="border-b border-border">
+                        <TableCell colSpan={columnOrder.length} className="p-0">
+                          <AudioPlayer
+                            audioUrl={null}
+                            callId={call.callId}
+                            onPlay={() => {
+                              // Update playing state when audio starts
+                              if (playingCallId === undefined) {
+                                setIsAudioPlaying(true);
+                              }
+                            }}
+                            onPause={() => {
+                              // Update playing state when audio pauses
+                              if (playingCallId === undefined) {
+                                setIsAudioPlaying(false);
+                              }
+                            }}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    );
+                  }
+
+                  return rows;
+                })
               )}
             </TableBody>
           </Table>
