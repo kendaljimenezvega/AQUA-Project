@@ -173,75 +173,69 @@ class AdminService {
   }
 
   async deleteAgent(id: string): Promise<void> {
-    // First, verify the agent exists
+    // First, verify the agent exists and check for associated calls
     let agent;
     try {
       agent = await jsonServerClient.getAgentById(id);
-    } catch (error) {
-      // If agent doesn't exist (error message contains "not found"), rethrow as-is
-      if (error instanceof Error) {
-        if (error.message.includes("not found")) {
+      
+      // Check if agent has calls before deleting
+      try {
+        const summaries = await jsonServerClient.getCallSummary();
+        const agentFullName = `${agent.firstname} ${agent.lastname}`.trim();
+        const agentCalls = summaries.filter((c) => c.agentName === agentFullName);
+
+        if (agentCalls.length > 0) {
+          throw new ConflictError(
+            `Cannot delete agent: ${agentCalls.length} calls are associated`
+          );
+        }
+      } catch (error) {
+        if (error instanceof ConflictError) {
           throw error;
         }
-        // Log the error with full details for debugging
-        logger.error(
-          {
-            err: error,
-            agentId: id,
-            errorMessage: error.message,
-            errorName: error.name,
-            errorStack: error.stack,
-          },
-          "Failed to retrieve agent for deletion"
-        );
-        // Re-throw the original error to preserve the error message
-        throw error;
-      }
-      // For non-Error objects, wrap in Error
-      logger.error(
-        { err: error, agentId: id },
-        "Failed to retrieve agent for deletion (non-Error object)"
-      );
-      // Try to extract meaningful error message
-      let errorMessage = "Unknown error";
-      if (error && typeof error === "object") {
-        try {
-          if ("message" in error && typeof error.message === "string") {
-            errorMessage = error.message;
-          } else if ("error" in error && typeof error.error === "string") {
-            errorMessage = error.error;
-          } else {
-            errorMessage = JSON.stringify(error);
-          }
-        } catch {
-          errorMessage = String(error);
-        }
-      } else {
-        errorMessage = String(error);
-      }
-      throw new Error(`Failed to retrieve agent ${id}: ${errorMessage}`);
-    }
-
-    // Check if agent has calls before deleting
-    try {
-      const summaries = await jsonServerClient.getCallSummary();
-      const agentFullName = `${agent.firstname} ${agent.lastname}`.trim();
-      const agentCalls = summaries.filter((c) => c.agentName === agentFullName);
-
-      if (agentCalls.length > 0) {
-        throw new ConflictError(
-          `Cannot delete agent: ${agentCalls.length} calls are associated`
+        // If call summary check fails, log warning but continue with deletion
+        logger.warn(
+          { err: error, agentId: id },
+          "Failed to check agent calls before deletion"
         );
       }
     } catch (error) {
-      if (error instanceof ConflictError) {
-        throw error;
+      // If agent doesn't exist (error message contains "not found"), 
+      // allow deletion to proceed (idempotent operation)
+      if (error instanceof Error && error.message.includes("not found")) {
+        logger.warn(
+          { agentId: id },
+          "Agent not found during lookup, proceeding with deletion (idempotent)"
+        );
+        // Continue to deletion - this allows graceful handling of already-deleted agents
+      } else {
+        // For other errors during lookup, log and rethrow
+        if (error instanceof Error) {
+          logger.error(
+            {
+              err: error,
+              agentId: id,
+              errorMessage: error.message,
+              errorName: error.name,
+              errorStack: error.stack,
+            },
+            "Failed to retrieve agent for deletion"
+          );
+          throw error;
+        }
+        // For non-Error objects, wrap in Error
+        logger.error(
+          { err: error, agentId: id },
+          "Failed to retrieve agent for deletion (non-Error object)"
+        );
+        throw new Error(
+          `Failed to retrieve agent ${id}: ${
+            error && typeof error === "object" && "message" in error
+              ? String(error.message)
+              : "Unknown error"
+          }`
+        );
       }
-      // If call summary check fails, log warning but continue with deletion
-      logger.warn(
-        { err: error, agentId: id },
-        "Failed to check agent calls before deletion"
-      );
     }
 
     // Delete the agent
