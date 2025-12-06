@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from "react";
 import { Search, ChevronDown } from "lucide-react";
-import * as SelectPrimitive from "@radix-ui/react-select";
 import {
   Select,
   SelectContent,
@@ -55,14 +54,26 @@ function convertDateFilterToRange(value: string): {
       return { from: monthAgoStr, to: todayStr };
     }
     case "thismonth": {
-      const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+      const firstDayOfMonth = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        1
+      );
       const firstDayStr = firstDayOfMonth.toISOString().split("T")[0];
       const todayStr = today.toISOString().split("T")[0];
       return { from: firstDayStr, to: todayStr };
     }
     case "lastmonth": {
-      const firstDayOfLastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-      const lastDayOfLastMonth = new Date(today.getFullYear(), today.getMonth(), 0);
+      const firstDayOfLastMonth = new Date(
+        today.getFullYear(),
+        today.getMonth() - 1,
+        1
+      );
+      const lastDayOfLastMonth = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        0
+      );
       const firstDayStr = firstDayOfLastMonth.toISOString().split("T")[0];
       const lastDayStr = lastDayOfLastMonth.toISOString().split("T")[0];
       return { from: firstDayStr, to: lastDayStr };
@@ -143,26 +154,57 @@ export function FiltersBar() {
       monthAgo.setDate(monthAgo.getDate() - 30);
       const monthAgoStr = monthAgo.toISOString().split("T")[0];
 
-      const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+      const firstDayOfMonth = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        1
+      );
       const firstDayStr = firstDayOfMonth.toISOString().split("T")[0];
 
-      const firstDayOfLastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-      const lastDayOfLastMonth = new Date(today.getFullYear(), today.getMonth(), 0);
-      const firstDayLastMonthStr = firstDayOfLastMonth.toISOString().split("T")[0];
-      const lastDayLastMonthStr = lastDayOfLastMonth.toISOString().split("T")[0];
+      const firstDayOfLastMonth = new Date(
+        today.getFullYear(),
+        today.getMonth() - 1,
+        1
+      );
+      const lastDayOfLastMonth = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        0
+      );
+      const firstDayLastMonthStr = firstDayOfLastMonth
+        .toISOString()
+        .split("T")[0];
+      const lastDayLastMonthStr = lastDayOfLastMonth
+        .toISOString()
+        .split("T")[0];
 
       // Check which preset matches
       if (filters.date_from === todayStr && filters.date_to === todayStr) {
         setDateFilter("today");
-      } else if (filters.date_from === yesterdayStr && filters.date_to === yesterdayStr) {
+      } else if (
+        filters.date_from === yesterdayStr &&
+        filters.date_to === yesterdayStr
+      ) {
         setDateFilter("yesterday");
-      } else if (filters.date_from === weekAgoStr && filters.date_to === todayStr) {
+      } else if (
+        filters.date_from === weekAgoStr &&
+        filters.date_to === todayStr
+      ) {
         setDateFilter("last7days");
-      } else if (filters.date_from === monthAgoStr && filters.date_to === todayStr) {
+      } else if (
+        filters.date_from === monthAgoStr &&
+        filters.date_to === todayStr
+      ) {
         setDateFilter("last30days");
-      } else if (filters.date_from === firstDayStr && filters.date_to === todayStr) {
+      } else if (
+        filters.date_from === firstDayStr &&
+        filters.date_to === todayStr
+      ) {
         setDateFilter("thismonth");
-      } else if (filters.date_from === firstDayLastMonthStr && filters.date_to === lastDayLastMonthStr) {
+      } else if (
+        filters.date_from === firstDayLastMonthStr &&
+        filters.date_to === lastDayLastMonthStr
+      ) {
         setDateFilter("lastmonth");
       } else {
         // If no preset matches, keep current selection or default to "all"
@@ -192,9 +234,12 @@ export function FiltersBar() {
     setSelectedFlags(newFlags);
 
     // Convert UI flags to BFF format and update filter
-    const bffFlags: ("high" | "medium" | "low")[] | undefined = newFlags.length > 0
-      ? newFlags.map((f) => FLAG_UI_TO_BFF_MAP[f] as "high" | "medium" | "low")
-      : undefined;
+    const bffFlags: ("high" | "medium" | "low")[] | undefined =
+      newFlags.length > 0
+        ? newFlags.map(
+            (f) => FLAG_UI_TO_BFF_MAP[f] as "high" | "medium" | "low"
+          )
+        : undefined;
 
     updateFilter("flagged", bffFlags);
   };
