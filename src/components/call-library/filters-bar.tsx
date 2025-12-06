@@ -19,8 +19,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Calendar } from "@/components/ui/calendar";
@@ -172,8 +170,13 @@ export function FiltersBar() {
   const [scoreFilter, setScoreFilter] = useState("all");
   const [flagPopoverOpen, setFlagPopoverOpen] = useState(false);
   const [customRangeDialogOpen, setCustomRangeDialogOpen] = useState(false);
+  const [scoreCustomRangeDialogOpen, setScoreCustomRangeDialogOpen] =
+    useState(false);
   const [dateFrom, setDateFrom] = useState<string>("");
   const [dateTo, setDateTo] = useState<string>("");
+  const [scoreMin, setScoreMin] = useState<number>(0);
+  const [scoreMax, setScoreMax] = useState<number>(50);
+  const [scoreType, setScoreType] = useState<"final" | "ai">("final");
   const [includeCallCreation, setIncludeCallCreation] = useState(true);
   const [includeAIAnalysis, setIncludeAIAnalysis] = useState(false);
   const [includeManualReview, setIncludeManualReview] = useState(false);
@@ -181,6 +184,7 @@ export function FiltersBar() {
   const [toCalendarOpen, setToCalendarOpen] = useState(false);
   const [previousDateFilter, setPreviousDateFilter] = useState("today");
   const isUserSelectionRef = useRef(false);
+  const commandListRef = useRef<HTMLDivElement>(null);
 
   // Initialize date range and include toggles from filters when dialog opens
   useEffect(() => {
@@ -501,7 +505,34 @@ export function FiltersBar() {
     } else {
       setSelectedFlags([]);
     }
-  }, [filters.date_from, filters.date_to, filters.flagged]);
+
+    // Sync score filter with store
+    if (filters.scoreMin !== undefined && filters.scoreMax !== undefined) {
+      // Check if it matches a preset
+      if (filters.scoreMin === 0 && filters.scoreMax === 59) {
+        setScoreFilter("low");
+      } else if (filters.scoreMin === 60 && filters.scoreMax === 79) {
+        setScoreFilter("medium");
+      } else if (filters.scoreMin === 80 && filters.scoreMax === 100) {
+        setScoreFilter("high");
+      } else {
+        setScoreFilter("custom");
+        setScoreMin(filters.scoreMin);
+        setScoreMax(filters.scoreMax);
+        setScoreType(filters.scoreType || "final");
+      }
+    } else {
+      setScoreFilter("all");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    filters.date_from,
+    filters.date_to,
+    filters.flagged,
+    filters.scoreMin,
+    filters.scoreMax,
+    filters.scoreType,
+  ]);
 
   const handleFlagToggle = (flag: string) => {
     const newFlags = selectedFlags.includes(flag)
@@ -542,7 +573,13 @@ export function FiltersBar() {
       <div className="w-[464px] inline-flex justify-start items-center gap-1">
         <Popover open={typeaheadOpen} onOpenChange={setTypeaheadOpen}>
           <PopoverTrigger asChild>
-            <div className="flex-1 h-10 px-3 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-primary/40 flex justify-between items-center cursor-text">
+            <div
+              className="flex-1 h-10 px-3 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-primary/40 flex justify-between items-center cursor-text"
+              role="combobox"
+              aria-expanded={typeaheadOpen}
+              aria-haspopup="listbox"
+              aria-controls="search-results"
+            >
               <input
                 type="text"
                 placeholder="Search by Agent, Company, Project..."
@@ -552,6 +589,56 @@ export function FiltersBar() {
                   setTypeaheadOpen(true);
                 }}
                 onFocus={() => setTypeaheadOpen(true)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setTypeaheadOpen(false);
+                  } else if (
+                    (e.key === "ArrowDown" || e.key === "ArrowUp") &&
+                    typeaheadOpen &&
+                    searchResults.length > 0
+                  ) {
+                    e.preventDefault();
+                    const items = commandListRef.current?.querySelectorAll(
+                      '[role="option"]'
+                    ) as NodeListOf<HTMLElement>;
+                    if (items && items.length > 0) {
+                      const currentFocused =
+                        commandListRef.current?.querySelector(
+                          '[data-selected="true"]'
+                        ) as HTMLElement;
+                      let targetIndex = 0;
+
+                      if (currentFocused) {
+                        const currentIndex =
+                          Array.from(items).indexOf(currentFocused);
+                        if (e.key === "ArrowDown") {
+                          targetIndex =
+                            currentIndex < items.length - 1
+                              ? currentIndex + 1
+                              : 0;
+                        } else {
+                          targetIndex =
+                            currentIndex > 0
+                              ? currentIndex - 1
+                              : items.length - 1;
+                        }
+                      } else if (e.key === "ArrowUp") {
+                        targetIndex = items.length - 1;
+                      }
+
+                      items[targetIndex]?.focus();
+                      items.forEach((item, idx) => {
+                        item.setAttribute(
+                          "data-selected",
+                          idx === targetIndex ? "true" : "false"
+                        );
+                      });
+                    }
+                  }
+                }}
+                aria-autocomplete="list"
+                aria-controls="search-results"
+                aria-expanded={typeaheadOpen}
                 className="flex-1 justify-start text-muted-foreground text-sm font-normal font-['Inter'] leading-5 bg-transparent border-0 outline-0 placeholder:text-muted-foreground"
               />
               <div className="flex items-center gap-1">
@@ -577,9 +664,14 @@ export function FiltersBar() {
             className="w-[464px] p-0"
             align="start"
             onOpenAutoFocus={(e) => e.preventDefault()}
+            onEscapeKeyDown={() => setTypeaheadOpen(false)}
           >
             <Command shouldFilter={false}>
-              <CommandList>
+              <CommandList
+                id="search-results"
+                role="listbox"
+                ref={commandListRef}
+              >
                 {agentsLoading || loading.companies || loading.projects ? (
                   <div className="py-6 text-center text-sm text-muted-foreground">
                     Loading...
@@ -596,6 +688,14 @@ export function FiltersBar() {
                             value={result.label}
                             onSelect={() => handleResultSelect(result)}
                             className="cursor-pointer"
+                            role="option"
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                handleResultSelect(result);
+                              }
+                            }}
+                            tabIndex={-1}
                           >
                             {result.label}
                           </CommandItem>
@@ -610,6 +710,14 @@ export function FiltersBar() {
                             value={result.label}
                             onSelect={() => handleResultSelect(result)}
                             className="cursor-pointer"
+                            role="option"
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                handleResultSelect(result);
+                              }
+                            }}
+                            tabIndex={-1}
                           >
                             {result.label}
                           </CommandItem>
@@ -624,6 +732,14 @@ export function FiltersBar() {
                             value={result.label}
                             onSelect={() => handleResultSelect(result)}
                             className="cursor-pointer"
+                            role="option"
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                handleResultSelect(result);
+                              }
+                            }}
+                            tabIndex={-1}
                           >
                             {result.label}
                           </CommandItem>
@@ -731,135 +847,179 @@ export function FiltersBar() {
         </Select>
       </div>
 
-      {/* Flag Filter - Third (Checkbox List per PRD FR3) */}
-      <div className="flex-shrink-0">
+      {/* Flag Filter - Third */}
+      <div className="flex-shrink-0 relative">
         <Popover open={flagPopoverOpen} onOpenChange={setFlagPopoverOpen}>
           <PopoverTrigger asChild>
             <Button
               variant="outline"
               role="combobox"
               aria-expanded={flagPopoverOpen}
-              className="w-[140px] h-10 justify-between"
+              className="w-[170px] h-10 pr-8 justify-between"
             >
               <span className="truncate">{getFlagLabel()}</span>
               <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-[200px] p-3" align="start">
-            <div className="space-y-3">
-              <div className="text-sm font-medium">Filter by Flag</div>
-
-              {/* Good Flag Checkbox */}
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="flag-good"
-                  checked={selectedFlags.includes("good")}
-                  onCheckedChange={() => handleFlagToggle("good")}
-                />
-                <Label
-                  htmlFor="flag-good"
-                  className="flex items-center gap-2 text-sm font-normal cursor-pointer flex-1"
-                >
-                  <div className="w-5 h-5 relative flex-shrink-0">
-                    <svg
-                      className="absolute left-0.5 top-0.5"
-                      width="20"
-                      height="20"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <path
-                        d="M17 0C18.6569 0 20 1.34315 20 3V17C20 18.6569 18.6569 20 17 20H3C1.34315 20 0 18.6569 0 17V3C0 1.34315 1.34315 0 3 0H17ZM3 2C2.44772 2 2 2.44772 2 3V17C2 17.5523 2.44772 18 3 18H17C17.5523 18 18 17.5523 18 17V3C18 2.44772 17.5523 2 17 2H3ZM12.293 7.29297C12.6835 6.90248 13.3165 6.90246 13.707 7.29297C14.0975 7.68348 14.0975 8.31652 13.707 8.70703L9.70703 12.707C9.31652 13.0975 8.6835 13.0975 8.29297 12.707L6.29297 10.707C5.90244 10.3165 5.90244 9.68349 6.29297 9.29297C6.6835 8.90248 7.31652 8.90246 7.70703 9.29297L9 10.5859L12.293 7.29297Z"
-                        fill="#009951"
-                      />
-                    </svg>
-                  </div>
-                  <span>Good</span>
-                </Label>
+          <PopoverContent
+            className="w-44 rounded-bl-md rounded-br-md shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] border-l border-r border-b border-primary/80 p-[5px] bg-white dark:bg-popover"
+            align="start"
+          >
+            <div className="space-y-0">
+              {/* All Flags */}
+              <div
+                className={`flex items-center gap-2 pl-9 pr-2 py-1.5 bg-white dark:bg-popover cursor-pointer transition-colors rounded-none ${
+                  selectedFlags.length === 0
+                    ? "bg-primary/10 hover:bg-primary/10"
+                    : "hover:bg-primary/10"
+                }`}
+                onClick={() => {
+                  setSelectedFlags([]);
+                  updateFilter("flagged", undefined);
+                }}
+              >
+                <span className="text-primary text-sm font-medium font-['Inter'] leading-5">
+                  All Flags
+                </span>
               </div>
 
-              {/* Warning Flag Checkbox */}
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="flag-warning"
-                  checked={selectedFlags.includes("warning")}
-                  onCheckedChange={() => handleFlagToggle("warning")}
-                />
-                <Label
-                  htmlFor="flag-warning"
-                  className="flex items-center gap-2 text-sm font-normal cursor-pointer flex-1"
-                >
-                  <div className="w-5 h-5 relative flex-shrink-0">
-                    <svg
-                      className="absolute left-0.5 top-0.5"
-                      width="20"
-                      height="20"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <path
-                        d="M17 0C18.6569 0 20 1.34315 20 3V17C20 18.6569 18.6569 20 17 20H3C1.34315 20 0 18.6569 0 17V3C0 1.34315 1.34315 0 3 0H17ZM3 2C2.44772 2 2 2.44772 2 3V17C2 17.5523 2.44772 18 3 18H17C17.5523 18 18 17.5523 18 17V3C18 2.44772 17.5523 2 17 2H3ZM10.0098 13C10.5621 13 11.0098 13.4477 11.0098 14C11.0098 14.5523 10.5621 15 10.0098 15H10C9.44771 15 9 14.5523 9 14C9 13.4477 9.44771 13 10 13H10.0098ZM10 5C10.5523 5 11 5.44772 11 6V10C11 10.5523 10.5523 11 10 11C9.44771 11 9 10.5523 9 10V6C9 5.44772 9.44771 5 10 5Z"
-                        fill="#FC8600"
-                      />
-                    </svg>
-                  </div>
-                  <span>Warning</span>
-                </Label>
-              </div>
-
-              {/* Critical Flag Checkbox */}
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="flag-critical"
-                  checked={selectedFlags.includes("critical")}
-                  onCheckedChange={() => handleFlagToggle("critical")}
-                />
-                <Label
-                  htmlFor="flag-critical"
-                  className="flex items-center gap-2 text-sm font-normal cursor-pointer flex-1"
-                >
-                  <div className="w-5 h-5 relative flex-shrink-0">
-                    <svg
-                      className="absolute left-0.5 top-0.5"
-                      width="20"
-                      height="20"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <path
-                        d="M17 0C18.6569 0 20 1.34315 20 3V17C20 18.6569 18.6569 20 17 20H3C1.34315 20 0 18.6569 0 17V3C0 1.34315 1.34315 0 3 0H17ZM3 2C2.44772 2 2 2.44772 2 3V17C2 17.5523 2.44772 18 3 18H17C17.5523 18 18 17.5523 18 17V3C18 2.44772 17.5523 2 17 2H3ZM14 9C14.5523 9 15 9.44771 15 10C15 10.5523 14.5523 11 14 11H6C5.44772 11 5 10.5523 5 10C5 9.44771 5.44772 9 6 9H14Z"
-                        fill="#EC221F"
-                      />
-                    </svg>
-                  </div>
-                  <span>Critical</span>
-                </Label>
-              </div>
-
-              {/* Clear Button */}
-              {selectedFlags.length > 0 && (
-                <div className="pt-2 border-t">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="w-full h-8"
-                    onClick={clearFlags}
+              {/* Good Flag */}
+              <div
+                className={`flex items-center gap-2 pl-9 pr-2 py-1.5 bg-white dark:bg-popover cursor-pointer transition-colors rounded-none ${
+                  selectedFlags.includes("good")
+                    ? "bg-primary/10 hover:bg-primary/10"
+                    : "hover:bg-primary/10"
+                }`}
+                onClick={() => handleFlagToggle("good")}
+              >
+                <div className="w-5 h-5 relative flex-shrink-0 -ml-6">
+                  <svg
+                    className="absolute left-0.5 top-0.5"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
                   >
-                    Clear All
-                  </Button>
+                    <path
+                      d="M17 0C18.6569 0 20 1.34315 20 3V17C20 18.6569 18.6569 20 17 20H3C1.34315 20 0 18.6569 0 17V3C0 1.34315 1.34315 0 3 0H17ZM3 2C2.44772 2 2 2.44772 2 3V17C2 17.5523 2.44772 18 3 18H17C17.5523 18 18 17.5523 18 17V3C18 2.44772 17.5523 2 17 2H3ZM12.293 7.29297C12.6835 6.90248 13.3165 6.90246 13.707 7.29297C14.0975 7.68348 14.0975 8.31652 13.707 8.70703L9.70703 12.707C9.31652 13.0975 8.6835 13.0975 8.29297 12.707L6.29297 10.707C5.90244 10.3165 5.90244 9.68349 6.29297 9.29297C6.6835 8.90248 7.31652 8.90246 7.70703 9.29297L9 10.5859L12.293 7.29297Z"
+                      fill="#009951"
+                    />
+                  </svg>
                 </div>
-              )}
+                <span className="text-primary text-sm font-medium font-['Inter'] leading-5">
+                  Good
+                </span>
+              </div>
+
+              {/* Warning Flag */}
+              <div
+                className={`flex items-center gap-2 pl-9 pr-2 py-1.5 bg-white dark:bg-popover cursor-pointer transition-colors rounded-none ${
+                  selectedFlags.includes("warning")
+                    ? "bg-primary/10 hover:bg-primary/10"
+                    : "hover:bg-primary/10"
+                }`}
+                onClick={() => handleFlagToggle("warning")}
+              >
+                <div className="w-5 h-5 relative flex-shrink-0 -ml-6">
+                  <svg
+                    className="absolute left-0.5 top-0.5"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M17 0C18.6569 0 20 1.34315 20 3V17C20 18.6569 18.6569 20 17 20H3C1.34315 20 0 18.6569 0 17V3C0 1.34315 1.34315 0 3 0H17ZM3 2C2.44772 2 2 2.44772 2 3V17C2 17.5523 2.44772 18 3 18H17C17.5523 18 18 17.5523 18 17V3C18 2.44772 17.5523 2 17 2H3ZM10.0098 13C10.5621 13 11.0098 13.4477 11.0098 14C11.0098 14.5523 10.5621 15 10.0098 15H10C9.44771 15 9 14.5523 9 14C9 13.4477 9.44771 13 10 13H10.0098ZM10 5C10.5523 5 11 5.44772 11 6V10C11 10.5523 10.5523 11 10 11C9.44771 11 9 10.5523 9 10V6C9 5.44772 9.44771 5 10 5Z"
+                      fill="#FC8600"
+                    />
+                  </svg>
+                </div>
+                <span className="text-primary text-sm font-medium font-['Inter'] leading-5">
+                  Warning
+                </span>
+              </div>
+
+              {/* Critical Flag */}
+              <div
+                className={`flex items-center gap-2 pl-9 pr-2 py-1.5 bg-white dark:bg-popover cursor-pointer transition-colors rounded-none ${
+                  selectedFlags.includes("critical")
+                    ? "bg-primary/10 hover:bg-primary/10"
+                    : "hover:bg-primary/10"
+                }`}
+                onClick={() => handleFlagToggle("critical")}
+              >
+                <div className="w-5 h-5 relative flex-shrink-0 -ml-6">
+                  <svg
+                    className="absolute left-0.5 top-0.5"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M17 0C18.6569 0 20 1.34315 20 3V17C20 18.6569 18.6569 20 17 20H3C1.34315 20 0 18.6569 0 17V3C0 1.34315 1.34315 0 3 0H17ZM3 2C2.44772 2 2 2.44772 2 3V17C2 17.5523 2.44772 18 3 18H17C17.5523 18 18 17.5523 18 17V3C18 2.44772 17.5523 2 17 2H3ZM14 9C14.5523 9 15 9.44771 15 10C15 10.5523 14.5523 11 14 11H6C5.44772 11 5 10.5523 5 10C5 9.44771 5.44772 9 6 9H14Z"
+                      fill="#EC221F"
+                    />
+                  </svg>
+                </div>
+                <span className="text-primary text-sm font-medium font-['Inter'] leading-5">
+                  Critical
+                </span>
+              </div>
             </div>
           </PopoverContent>
         </Popover>
+        {selectedFlags.length > 0 && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              clearFlags();
+            }}
+            className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 flex items-center justify-center rounded hover:bg-muted transition-colors z-10"
+            aria-label="Clear flag filter"
+          >
+            <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
+          </button>
+        )}
       </div>
 
       {/* Score Filter - Fourth */}
       <div className="flex-shrink-0">
-        <Select value={scoreFilter} onValueChange={setScoreFilter}>
+        <Select
+          value={scoreFilter}
+          onValueChange={(value: string) => {
+            if (value === "custom") {
+              setScoreFilter("custom");
+              setScoreCustomRangeDialogOpen(true);
+            } else {
+              setScoreFilter(value);
+              // Clear score filters when selecting preset
+              if (value === "all") {
+                updateFilter("scoreMin", undefined);
+                updateFilter("scoreMax", undefined);
+                updateFilter("scoreType", undefined);
+              } else {
+                // Set preset ranges
+                if (value === "high") {
+                  updateFilter("scoreMin", 80);
+                  updateFilter("scoreMax", 100);
+                } else if (value === "medium") {
+                  updateFilter("scoreMin", 60);
+                  updateFilter("scoreMax", 79);
+                } else if (value === "low") {
+                  updateFilter("scoreMin", 0);
+                  updateFilter("scoreMax", 59);
+                }
+                // Default to AI score for presets (since table shows AI Score column)
+                updateFilter("scoreType", "ai");
+              }
+            }
+          }}
+        >
           <SelectTrigger className="w-[170px] h-10">
             <SelectValue placeholder="All Scores">
               {SCORE_FILTER_DISPLAY_MAP[scoreFilter] || "All Scores"}
@@ -1055,6 +1215,195 @@ export function FiltersBar() {
             >
               <div className="justify-start text-white text-sm font-medium font-['Inter'] leading-6">
                 Apply
+              </div>
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Score Custom Range Dialog */}
+      <Dialog
+        open={scoreCustomRangeDialogOpen}
+        onOpenChange={setScoreCustomRangeDialogOpen}
+      >
+        <DialogContent className="w-[512px] p-6 bg-background rounded-lg shadow-[0px_4px_6px_-2px_rgba(0,0,0,0.05)] shadow-lg outline outline-1 outline-offset-[-1px] outline-border">
+          <DialogHeader>
+            <DialogTitle className="text-foreground text-lg font-semibold font-['Inter'] leading-7">
+              Filter by Score
+            </DialogTitle>
+          </DialogHeader>
+
+          {/* Score Type Section */}
+          <div className="flex flex-col justify-start items-start gap-3 mt-6">
+            <div className="text-center justify-center text-primary text-sm font-medium font-['Inter'] leading-5">
+              Score Type
+            </div>
+            <div className="inline-flex justify-start items-center gap-4">
+              <div className="inline-flex justify-start items-center gap-2">
+                <Switch
+                  checked={scoreType === "final"}
+                  onCheckedChange={(checked) =>
+                    setScoreType(checked ? "final" : "ai")
+                  }
+                  className={
+                    scoreType === "final" ? "bg-primary" : "bg-primary/30"
+                  }
+                />
+                <div className="justify-start text-black dark:text-white text-sm font-medium font-['Inter'] leading-4">
+                  Final Score
+                </div>
+              </div>
+              <div className="inline-flex justify-start items-center gap-2">
+                <Switch
+                  checked={scoreType === "ai"}
+                  onCheckedChange={(checked) =>
+                    setScoreType(checked ? "ai" : "final")
+                  }
+                  className={
+                    scoreType === "ai" ? "bg-primary" : "bg-primary/30"
+                  }
+                />
+                <div className="justify-start text-black dark:text-white text-sm font-medium font-['Inter'] leading-4">
+                  AI Score
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Score Range Section */}
+          <div className="flex flex-col justify-start items-start gap-3 mt-6">
+            <div className="text-center justify-center text-primary text-sm font-medium font-['Inter'] leading-5">
+              Score Range
+            </div>
+            <div className="w-full relative">
+              {/* Range Slider */}
+              <div className="relative w-full h-2 bg-muted rounded-full">
+                {/* Selected range track */}
+                <div
+                  className="absolute h-2 bg-primary rounded-full"
+                  style={{
+                    left: `${(scoreMin / 100) * 100}%`,
+                    width: `${((scoreMax - scoreMin) / 100) * 100}%`,
+                  }}
+                />
+                {/* Min handle */}
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={scoreMin}
+                  onChange={(e) => {
+                    const newMin = Number(e.target.value);
+                    if (newMin <= scoreMax) {
+                      setScoreMin(newMin);
+                    }
+                  }}
+                  className="absolute top-0 left-0 w-full h-2 opacity-0 cursor-pointer z-10"
+                  style={{ zIndex: 10 }}
+                />
+                {/* Max handle */}
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={scoreMax}
+                  onChange={(e) => {
+                    const newMax = Number(e.target.value);
+                    if (newMax >= scoreMin) {
+                      setScoreMax(newMax);
+                    }
+                  }}
+                  className="absolute top-0 left-0 w-full h-2 opacity-0 cursor-pointer z-20"
+                  style={{ zIndex: 20 }}
+                />
+                {/* Visual handles */}
+                <div
+                  className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-background border-2 border-primary rounded-full cursor-pointer shadow-md"
+                  style={{ left: `calc(${(scoreMin / 100) * 100}% - 8px)` }}
+                />
+                <div
+                  className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-background border-2 border-primary rounded-full cursor-pointer shadow-md"
+                  style={{ left: `calc(${(scoreMax / 100) * 100}% - 8px)` }}
+                />
+              </div>
+              {/* Value labels */}
+              <div className="flex justify-between mt-2 text-xs text-muted-foreground">
+                <span>{scoreMin}</span>
+                <span>{scoreMax}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Presets Section */}
+          <div className="flex flex-col justify-start items-start gap-3 mt-6">
+            <div className="text-center justify-center text-primary text-sm font-medium font-['Inter'] leading-5">
+              Presets:
+            </div>
+            <div className="inline-flex justify-start items-center gap-2">
+              <button
+                onClick={() => {
+                  setScoreMin(0);
+                  setScoreMax(59);
+                }}
+                className="px-2 py-1 text-sm text-muted-foreground hover:text-foreground border-r border-border pr-2"
+              >
+                &lt;60 Critical
+              </button>
+              <button
+                onClick={() => {
+                  setScoreMin(60);
+                  setScoreMax(79);
+                }}
+                className="px-2 py-1 text-sm text-muted-foreground hover:text-foreground border-r border-border pr-2"
+              >
+                60 - 79 Warning
+              </button>
+              <button
+                onClick={() => {
+                  setScoreMin(80);
+                  setScoreMax(100);
+                }}
+                className="px-2 py-1 text-sm text-muted-foreground hover:text-foreground"
+              >
+                80 - 100 Good
+              </button>
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="inline-flex justify-end items-center gap-2 mt-6">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setScoreCustomRangeDialogOpen(false);
+                setScoreFilter("all");
+                setScoreMin(0);
+                setScoreMax(50);
+                setScoreType("final");
+                // Clear score filters from store
+                updateFilter("scoreMin", undefined);
+                updateFilter("scoreMax", undefined);
+                updateFilter("scoreType", undefined);
+              }}
+              className="px-4 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-primary"
+            >
+              <div className="justify-start text-primary text-sm font-medium font-['Inter'] leading-6">
+                Cancel
+              </div>
+            </Button>
+            <Button
+              onClick={() => {
+                // Save score filter to store
+                updateFilter("scoreMin", scoreMin);
+                updateFilter("scoreMax", scoreMax);
+                updateFilter("scoreType", scoreType);
+                setScoreFilter("custom");
+                setScoreCustomRangeDialogOpen(false);
+              }}
+              className="px-4 py-2 bg-slate-900 dark:bg-slate-800 rounded-md"
+            >
+              <div className="justify-start text-white text-sm font-medium font-['Inter'] leading-6">
+                Apply Filters
               </div>
             </Button>
           </div>

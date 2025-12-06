@@ -30,7 +30,7 @@ type FlagType = "Good" | "Warning" | "Critical";
 
 type SentimentType = "Happy" | "Sad" | "Calm" | "Grateful" | "Upset";
 
-export function CallsTable() {
+export function CallsTable({ filteredCalls }: { filteredCalls?: CallRecord[] }) {
   const navigate = useNavigate();
   const { calls, filters, updateFilter } = useCallStore();
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
@@ -41,8 +41,8 @@ export function CallsTable() {
   const isReadOnly =
     selectedProfile?.id === "viewer" || selectedProfile?.id === "tenant-admin";
 
-  // Use calls from store, cast to CallRecord[] for type compatibility
-  const callsData = calls as unknown as CallRecord[];
+  // Use filtered calls if provided, otherwise use calls from store, cast to CallRecord[] for type compatibility
+  const callsData = (filteredCalls ?? calls) as unknown as CallRecord[];
 
   const handleRowClick = (callId: string) => {
     // FR3: Read-only mode - allow navigation but disable actions
