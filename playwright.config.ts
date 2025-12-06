@@ -1,5 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const isCI = !!process.env.CI;
+const defaultPort = isCI ? 4173 : 5173;
+const defaultBaseURL = `http://localhost:${defaultPort}`;
+
 /**
  * See https://playwright.dev/docs/test-configuration.
  */
@@ -18,7 +22,7 @@ export default defineConfig({
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
-    baseURL: process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:5173',
+    baseURL: process.env.PLAYWRIGHT_TEST_BASE_URL || defaultBaseURL,
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
@@ -45,9 +49,9 @@ export default defineConfig({
 
   /* Use preview server instead of dev server for faster startup in CI */
   webServer: {
-    command: process.env.CI ? 'npm run preview' : 'npm run dev',
-    url: 'http://localhost:5173',
-    reuseExistingServer: !process.env.CI,
+    command: isCI ? 'npm run preview' : 'npm run dev',
+    url: defaultBaseURL,
+    reuseExistingServer: !isCI,
     timeout: 120 * 1000,
     stdout: 'ignore',
     stderr: 'pipe',
