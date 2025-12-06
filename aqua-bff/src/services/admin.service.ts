@@ -177,12 +177,14 @@ class AdminService {
     let agent;
     try {
       agent = await jsonServerClient.getAgentById(id);
-      
+
       // Check if agent has calls before deleting
       try {
         const summaries = await jsonServerClient.getCallSummary();
         const agentFullName = `${agent.firstname} ${agent.lastname}`.trim();
-        const agentCalls = summaries.filter((c) => c.agentName === agentFullName);
+        const agentCalls = summaries.filter(
+          (c) => c.agentName === agentFullName
+        );
 
         if (agentCalls.length > 0) {
           throw new ConflictError(
@@ -200,7 +202,7 @@ class AdminService {
         );
       }
     } catch (error) {
-      // If agent doesn't exist (error message contains "not found"), 
+      // If agent doesn't exist (error message contains "not found"),
       // allow deletion to proceed (idempotent operation)
       if (error instanceof Error && error.message.includes("not found")) {
         logger.warn(

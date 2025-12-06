@@ -2,6 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { RoleSelector } from "@/components/call-library/RoleSelector";
 import { useProfileStore } from "@/store/profileStore";
+import { HealthIndicator } from "@/components/layout/HealthIndicator";
 
 export function CallLibraryHeader() {
   const location = useLocation();
@@ -66,6 +67,7 @@ export function CallLibraryHeader() {
         </nav>
       </div>
       <div className="flex items-center gap-4">
+        <HealthIndicator />
         <ThemeToggle />
         <RoleSelector />
       </div>

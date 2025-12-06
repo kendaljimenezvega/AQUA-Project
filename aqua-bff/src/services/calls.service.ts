@@ -420,6 +420,8 @@ export async function saveQCFeedback(
 ): Promise<QCFeedbackResult> {
   // 1. Verify call exists
   let call: Call | null = null;
+  let callSummary: CallSummary | null = null;
+
   try {
     const calls = await jsonServerClient.getCalls({ callId });
     call = calls.length > 0 ? calls[0] : null;
@@ -434,6 +436,7 @@ export async function saveQCFeedback(
       if (summaries.length === 0) {
         throw new NotFoundError(`Call not found: ${callId}`);
       }
+      callSummary = summaries[0];
     } catch (error) {
       if (error instanceof NotFoundError) {
         throw error;
@@ -442,27 +445,56 @@ export async function saveQCFeedback(
     }
   }
 
-  // 2. Try to save to JSON Server using PATCH
-  // Note: JSON Server supports PATCH if the resource exists
-  try {
-    const qcFeedback = {
-      summary,
-      lastUpdatedBy: userId || "unknown",
-      lastUpdatedAt: new Date().toISOString(),
-    };
+  // 2. Prepare QC feedback data
+  const qcFeedback = {
+    summary,
+    lastUpdatedBy: userId || "unknown",
+    lastUpdatedAt: new Date().toISOString(),
+  };
 
-    // Try to patch the Call record
-    // Note: We use Record<string, unknown> to allow adding qcFeedback field
+  try {
     if (call) {
+      // Call exists - patch it with QC feedback
       await jsonServerClient.patchCall(call.id, {
         qcFeedback,
       } as Partial<Call> & Record<string, unknown>);
+    } else if (callSummary) {
+      // Call doesn't exist but CallSummary does - create a new call record
+      const newCall: Omit<Call, "id"> = {
+        callId: callSummary.callId,
+        transactionId: callSummary.transactionId || "",
+        companyId: callSummary.companyId || 0,
+        projectId: callSummary.projectId || 0,
+        agentName: callSummary.agentName || "",
+        audio: null,
+        audioName: callSummary.audioName || "",
+        audioSize: 0,
+        fileExtension: ".mp3",
+        transcription: {
+          transcriptionText: "",
+          diarization: [],
+        },
+        processState: "completed",
+        processDate: callSummary.processDate || new Date().toISOString(),
+        baseCallDetails: [],
+        scoreCard: {
+          groups: [],
+        },
+        sentimentAnalisys: {
+          sentiment: [],
+          summary: "",
+        },
+        anomaly: {
+          flag: callSummary.Flagged ? "Red" : "Green",
+          justification: callSummary.Issues || [],
+        },
+        qcFeedback,
+      };
+
+      // Create the call record with QC feedback
+      await jsonServerClient.createCall(newCall);
     } else {
-      // If call doesn't exist in Calls, we can't save feedback
-      // JSON Server doesn't support creating new resources via PATCH
-      throw new WriteNotSupportedError(
-        "QC feedback saving is not available - call record not found"
-      );
+      throw new NotFoundError(`Call not found: ${callId}`);
     }
 
     return {

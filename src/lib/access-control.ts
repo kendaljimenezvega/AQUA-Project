@@ -44,7 +44,7 @@ export function getRoleNameFromProfile(profile: ProfileOption | null): string | 
     'tenant-admin': 'Entity Administrator',
     'platform-admin': 'Super Admin',
     'supervisor': 'Customer Support Supervisor',
-    'qc': 'Quality Control Analyst',
+    'qc': 'Quality Control',
     'csa': 'Customer Support Agent',
     'viewer': 'Client side Stakeholder',
   }

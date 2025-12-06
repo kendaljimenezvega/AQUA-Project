@@ -103,6 +103,22 @@ export class JsonServerClient {
   }
 
   /**
+   * Create a new call
+   */
+  async createCall(call: Omit<Call, "id"> & { id?: string }): Promise<Call> {
+    try {
+      const response = await this.client.post<Call>("/Calls", call);
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        `Failed to create call: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
+      );
+    }
+  }
+
+  /**
    * Patch/update a call by ID
    * Note: JSON Server supports PATCH if the resource exists
    */

@@ -225,13 +225,13 @@ export async function getCallById(id: string): Promise<Call> {
   );
   const callDetails = response.data.data;
   const mappedCall = mapCallDetailsToCall(callDetails);
-  
+
   // Preserve request ID from response if available
   const requestId = (callDetails as { _requestId?: string })._requestId;
   if (requestId) {
     (mappedCall as Call & { _requestId?: string })._requestId = requestId;
   }
-  
+
   return mappedCall;
 }
 

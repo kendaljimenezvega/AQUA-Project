@@ -153,9 +153,9 @@ describe("access-control", () => {
       );
     });
 
-    it("should map qc to Quality Control Analyst", () => {
+    it("should map qc to Quality Control", () => {
       expect(getRoleNameFromProfile(mockQcProfile)).toBe(
-        "Quality Control Analyst"
+        "Quality Control"
       );
     });
 
