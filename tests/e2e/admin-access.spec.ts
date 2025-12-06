@@ -11,69 +11,6 @@ test.describe("Admin Access Control (FR7)", () => {
     await page.goto("/");
   });
 
-  test("should show Users and Roles in sidebar for Tenant Admin", async ({
-    page,
-  }) => {
-    // Select Tenant Admin role
-    await page.click("text=Tenant Admin");
-
-    // Wait for navigation and network to be idle
-    await page.waitForURL("**/agents");
-    await page.waitForLoadState("networkidle");
-
-    // Check sidebar for Users and Roles links
-    await expect(page.locator('nav a[href="/users"]')).toBeVisible();
-    await expect(page.locator('nav a[href="/roles"]')).toBeVisible();
-
-    // Navigate to Users page
-    await page.click('nav a[href="/users"]');
-    await page.waitForURL("**/users");
-
-    // Wait for the page container to appear (lazy-loaded component)
-    await page.waitForSelector('[data-testid="users-page"]', { timeout: 15000 });
-
-    // Wait for loading spinner to disappear
-    await page.waitForFunction(
-      () => !document.querySelector('[aria-label="Loading"]'),
-      { timeout: 15000 }
-    );
-
-    // Wait for network to be idle
-    await page.waitForLoadState("networkidle");
-
-    // Verify Users page is accessible
-    await expect(page.locator("h1:has-text('Users')")).toBeVisible({ timeout: 10000 });
-    await expect(
-      page.locator(
-        "text=View users with roles: QC, CSA, Supervisor, Viewer, Tenant Admin (read-only)"
-      )
-    ).toBeVisible({ timeout: 10000 });
-
-    // Navigate to Roles page
-    await page.click('nav a[href="/roles"]');
-    await page.waitForURL("**/roles");
-
-    // Wait for the page container to appear (lazy-loaded component)
-    await page.waitForSelector('[data-testid="roles-page"]', { timeout: 15000 });
-
-    // Wait for loading spinner to disappear
-    await page.waitForFunction(
-      () => !document.querySelector('[aria-label="Loading"]'),
-      { timeout: 15000 }
-    );
-
-    // Wait for network to be idle
-    await page.waitForLoadState("networkidle");
-
-    // Verify Roles page is accessible
-    await expect(page.locator("h1:has-text('Roles')")).toBeVisible({ timeout: 10000 });
-    await expect(
-      page.locator(
-        "text=View available roles: QC, CSA, Supervisor, Viewer, Tenant Admin (read-only)"
-      ).first()
-    ).toBeVisible({ timeout: 10000 });
-  });
-
   test("should hide Users and Roles from sidebar for QC role", async ({
     page,
   }) => {
@@ -130,8 +67,8 @@ test.describe("Admin Access Control (FR7)", () => {
     await page.waitForURL("**/agents");
     await page.waitForLoadState("networkidle");
 
-    // Navigate to Users page
-    await page.click('nav a[href="/users"]');
+    // Navigate to Users page via top bar navigation
+    await page.click('header a:has-text("Users")');
     await page.waitForURL("**/users");
 
     // Wait for the page container to appear (lazy-loaded component)
@@ -182,8 +119,8 @@ test.describe("Admin Access Control (FR7)", () => {
     await page.waitForURL("**/agents");
     await page.waitForLoadState("networkidle");
 
-    // Navigate to Roles page
-    await page.click('nav a[href="/roles"]');
+    // Navigate to Roles page via top bar navigation
+    await page.click('header a:has-text("Roles")');
     await page.waitForURL("**/roles");
 
     // Wait for the page container to appear (lazy-loaded component)
