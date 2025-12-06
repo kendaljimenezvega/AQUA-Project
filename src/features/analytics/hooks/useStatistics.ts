@@ -11,6 +11,7 @@ export function useStatistics(filters?: StatisticsFilters) {
   const fetchStatistics = useCallback(async () => {
     setLoading(true)
     setError(null)
+    setStatistics(null)
 
     try {
       const data = await getStatistics(filters)
