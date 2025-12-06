@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
 import { Button } from "@/components/ui/button";
@@ -14,20 +14,10 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Search,
-  Plus,
-  ChevronLeft,
-  ChevronRight,
-  MoreHorizontal,
-  ChevronsUpDown,
-  Edit,
-  Trash2,
-} from "lucide-react";
+import { Search, Plus, Edit, Trash2 } from "lucide-react";
 import { CreateCompanyModal } from "@/features/companies/components/CreateCompanyModal";
 import { EditCompanyModal } from "@/features/companies/components/EditCompanyModal";
 import { useCompanies } from "@/features/companies/hooks/useCompanies";
@@ -35,10 +25,25 @@ import { deleteCompany } from "@/api/companies";
 import { DeleteConfirmationDialog } from "@/components/common/DeleteConfirmationDialog";
 import { showSuccessToast, showErrorToast } from "@/lib/toast";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
-import { EmptyState } from "@/components/common/EmptyState";
 import { canManageEntities } from "@/lib/access-control";
+import { TablePagination } from "@/components/common/TablePagination";
+import { SortableTableHeader } from "@/components/common/SortableTableHeader";
+import { StandardTableHeader } from "@/components/common/StandardTableHeader";
+import { StandardTableCell } from "@/components/common/StandardTableCell";
+import {
+  toggleSort,
+  sortItems,
+  tableRowClasses,
+  type SortDirection,
+} from "@/lib/table-utils";
 
-
+type ColumnId =
+  | "name"
+  | "status"
+  | "mainContact"
+  | "escalationContact"
+  | "project"
+  | "actions";
 
 export function CompaniesPage() {
   const navigate = useNavigate();
@@ -48,33 +53,88 @@ export function CompaniesPage() {
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [selectedCompany, setSelectedCompany] = useState<{ id: string; name: string } | null>(null);
+  const [selectedCompany, setSelectedCompany] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [sortDirection, setSortDirection] = useState<"asc" | "desc" | null>(
-    null
-  );
-
+  const [sortState, setSortState] = useState<{
+    sortBy: string | null;
+    sortOrder: SortDirection;
+  }>({
+    sortBy: null,
+    sortOrder: null,
+  });
   const canManage = canManageEntities();
+
+  const [columnOrder, setColumnOrder] = useState<ColumnId[]>(() => {
+    // Initialize with actions column only if canManage
+    const baseOrder: ColumnId[] = [
+      "name",
+      "status",
+      "mainContact",
+      "escalationContact",
+      "project",
+    ];
+    return canManage ? [...baseOrder, "actions"] : baseOrder;
+  });
+  const [draggedColumnId, setDraggedColumnId] = useState<ColumnId | null>(null);
+  const [draggedOverColumnId, setDraggedOverColumnId] =
+    useState<ColumnId | null>(null);
+
+  // Update column order when canManage changes
+  useEffect(() => {
+    setColumnOrder((prevOrder) => {
+      const hasActions = prevOrder.includes("actions");
+      if (canManage && !hasActions) {
+        return [...prevOrder, "actions"];
+      } else if (!canManage && hasActions) {
+        return prevOrder.filter((col) => col !== "actions");
+      }
+      return prevOrder;
+    });
+  }, [canManage]);
 
   const filteredCompanies = companies.filter((company) =>
     company.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const sortedCompanies = [...filteredCompanies].sort((a, b) => {
-    if (sortDirection === null) return 0;
-    const comparison = a.name.localeCompare(b.name);
-    return sortDirection === "asc" ? comparison : -comparison;
-  });
+  // Sort companies
+  const sortedCompanies = useMemo(() => {
+    if (!sortState.sortBy || !sortState.sortOrder) {
+      return filteredCompanies;
+    }
+
+    return sortItems(
+      filteredCompanies,
+      sortState.sortBy,
+      sortState.sortOrder,
+      (company, key) => {
+        switch (key) {
+          case "name":
+            return company.name.toLowerCase();
+          default:
+            return "";
+        }
+      }
+    );
+  }, [filteredCompanies, sortState]);
 
   const totalCompanies = companies.length;
   const showingCount = filteredCompanies.length;
-  
+
   // Pagination calculations
   const pageSize = 10;
   const totalPages = Math.ceil(sortedCompanies.length / pageSize);
   const startIndex = (currentPage - 1) * pageSize;
   const endIndex = startIndex + pageSize;
   const paginatedCompanies = sortedCompanies.slice(startIndex, endIndex);
+
+  const handleSort = (column: string) => {
+    const newSort = toggleSort(sortState.sortBy, sortState.sortOrder, column);
+    setSortState(newSort);
+    setCurrentPage(1); // Reset to first page when sorting
+  };
 
   const handleDelete = async () => {
     if (!selectedCompany) return;
@@ -87,7 +147,8 @@ export function CompaniesPage() {
       setDeleteDialogOpen(false);
       setSelectedCompany(null);
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Failed to delete company";
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to delete company";
       showErrorToast(errorMessage);
     } finally {
       setDeleting(false);
@@ -102,6 +163,206 @@ export function CompaniesPage() {
   const handleDeleteClick = (company: { id: string; name: string }) => {
     setSelectedCompany(company);
     setDeleteDialogOpen(true);
+  };
+
+  // Drag and drop handlers
+  const handleDragStart = (e: React.DragEvent, columnId: ColumnId) => {
+    setDraggedColumnId(columnId);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", columnId);
+    if (e.currentTarget instanceof HTMLElement) {
+      e.currentTarget.style.opacity = "0.5";
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent, columnId: ColumnId) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    if (draggedColumnId && draggedColumnId !== columnId) {
+      setDraggedOverColumnId(columnId);
+    }
+  };
+
+  const handleDragLeave = () => {
+    setDraggedOverColumnId(null);
+  };
+
+  const handleDrop = (e: React.DragEvent, targetColumnId: ColumnId) => {
+    e.preventDefault();
+    setDraggedOverColumnId(null);
+
+    if (!draggedColumnId || draggedColumnId === targetColumnId) {
+      setDraggedColumnId(null);
+      return;
+    }
+
+    const newOrder = [...columnOrder];
+    const draggedIndex = newOrder.indexOf(draggedColumnId);
+    const targetIndex = newOrder.indexOf(targetColumnId);
+
+    newOrder.splice(draggedIndex, 1);
+    newOrder.splice(targetIndex, 0, draggedColumnId);
+
+    setColumnOrder(newOrder);
+    setDraggedColumnId(null);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedColumnId(null);
+    setDraggedOverColumnId(null);
+    document.querySelectorAll("th").forEach((th) => {
+      if (th instanceof HTMLElement) {
+        th.style.opacity = "1";
+      }
+    });
+  };
+
+  // Render column header
+  const renderColumnHeader = (columnId: ColumnId) => {
+    const isDragging = draggedColumnId === columnId;
+    const isDraggedOver = draggedOverColumnId === columnId;
+
+    const dragProps = {
+      draggable: true,
+      onDragStart: (e: React.DragEvent) => handleDragStart(e, columnId),
+      onDragOver: (e: React.DragEvent) => handleDragOver(e, columnId),
+      onDragLeave: handleDragLeave,
+      onDrop: (e: React.DragEvent) => handleDrop(e, columnId),
+      onDragEnd: handleDragEnd,
+      isDragging,
+      isDraggedOver,
+    };
+
+    switch (columnId) {
+      case "name":
+        return (
+          <SortableTableHeader
+            key={columnId}
+            column="name"
+            label="Company"
+            sortBy={sortState.sortBy}
+            sortOrder={sortState.sortOrder}
+            onSort={handleSort}
+            minWidth="180px"
+            {...dragProps}
+          />
+        );
+      case "status":
+        return (
+          <StandardTableHeader
+            key={columnId}
+            label="Status"
+            minWidth="120px"
+            {...dragProps}
+          />
+        );
+      case "mainContact":
+        return (
+          <StandardTableHeader
+            key={columnId}
+            label="Main Contact"
+            minWidth="180px"
+            {...dragProps}
+          />
+        );
+      case "escalationContact":
+        return (
+          <StandardTableHeader
+            key={columnId}
+            label="Escalation Contact"
+            minWidth="180px"
+            {...dragProps}
+          />
+        );
+      case "project":
+        return (
+          <StandardTableHeader
+            key={columnId}
+            label="Project"
+            minWidth="180px"
+            {...dragProps}
+          />
+        );
+      case "actions":
+        return canManage ? (
+          <StandardTableHeader
+            key={columnId}
+            label="Actions"
+            minWidth="120px"
+            {...dragProps}
+          />
+        ) : null;
+      default:
+        return null;
+    }
+  };
+
+  // Render column cell
+  const renderColumnCell = (
+    columnId: ColumnId,
+    company: (typeof paginatedCompanies)[0]
+  ) => {
+    switch (columnId) {
+      case "name":
+        return (
+          <StandardTableCell key={columnId} variant="medium">
+            {company.name}
+          </StandardTableCell>
+        );
+      case "status":
+        return (
+          <StandardTableCell key={columnId}>
+            <div className="text-muted-foreground">N/A</div>
+          </StandardTableCell>
+        );
+      case "mainContact":
+        return (
+          <StandardTableCell key={columnId}>
+            <div className="text-muted-foreground">N/A</div>
+          </StandardTableCell>
+        );
+      case "escalationContact":
+        return (
+          <StandardTableCell key={columnId}>
+            <div className="text-muted-foreground">N/A</div>
+          </StandardTableCell>
+        );
+      case "project":
+        return (
+          <StandardTableCell key={columnId}>
+            <div className="text-muted-foreground">N/A</div>
+          </StandardTableCell>
+        );
+      case "actions":
+        return canManage ? (
+          <TableCell
+            key={columnId}
+            className="py-2 px-2 sm:px-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => handleEdit(company)}
+                className="h-8 w-8 p-0"
+              >
+                <Edit className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => handleDeleteClick(company)}
+                className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          </TableCell>
+        ) : null;
+      default:
+        return null;
+    }
   };
 
   if (loading) {
@@ -198,191 +459,73 @@ export function CompaniesPage() {
       </div>
 
       {/* Table */}
-      <div className="flex items-start self-stretch overflow-x-auto py-6">
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent border-b border-border">
-              <TableHead className="min-w-[180px] py-3 px-3">
-                <button
-                  className="flex items-center gap-2 font-bold text-sm text-muted-foreground"
-                  onClick={() => {
-                    if (sortDirection === null) setSortDirection("asc");
-                    else if (sortDirection === "asc") setSortDirection("desc");
-                    else setSortDirection(null);
-                  }}
-                >
-                  Company
-                  <ChevronsUpDown className="h-4 w-4 opacity-50" />
-                </button>
-              </TableHead>
-              <TableHead className="min-w-[120px] py-3 px-3">
-                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                  Status
-                </div>
-              </TableHead>
-              <TableHead className="min-w-[180px] py-3 px-3">
-                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                  Main Contact
-                </div>
-              </TableHead>
-              <TableHead className="min-w-[180px] py-3 px-3">
-                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                  Escalation Contact
-                </div>
-              </TableHead>
-              <TableHead className="min-w-[180px] py-3 px-3">
-                <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                  Project
-                </div>
-              </TableHead>
-              {canManage && (
-                <TableHead className="min-w-[120px] py-3 px-3">
-                  <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                    Actions
-                  </div>
-                </TableHead>
-              )}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {paginatedCompanies.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={canManage ? 6 : 5} className="py-8">
-                  <EmptyState title="No companies found" />
-                </TableCell>
+      <div className="flex items-start self-stretch overflow-x-auto -mx-4 sm:mx-0 py-6">
+        <div className="min-w-full px-4 sm:px-0">
+          <Table className="w-full">
+            <TableHeader>
+              <TableRow className={tableRowClasses.header}>
+                {columnOrder.map((columnId) => renderColumnHeader(columnId))}
               </TableRow>
-            ) : (
-              paginatedCompanies.map((company, index) => (
-                <TableRow
-                  key={company.id}
-                  className={`${
-                    index < paginatedCompanies.length - 1
-                      ? "border-b border-border"
-                      : ""
-                  }`}
-                >
+            </TableHeader>
+            <TableBody>
+              {paginatedCompanies.length === 0 ? (
+                <TableRow>
                   <TableCell
-                    className="py-3 px-3 cursor-pointer"
-                    onClick={() => navigate(ROUTES.COMPANY_DETAIL(company.id))}
+                    colSpan={columnOrder.length}
+                    className="py-12 text-center"
                   >
-                    <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap font-medium">
-                      {company.name}
-                    </div>
-                  </TableCell>
-                  <TableCell className="py-3 px-3">
-                    <div className="text-muted-foreground font-inter text-sm font-normal leading-5">
-                      N/A
-                    </div>
-                  </TableCell>
-                  <TableCell className="py-3 px-3">
-                    <div className="text-muted-foreground font-inter text-sm font-normal leading-5">
-                      N/A
-                    </div>
-                  </TableCell>
-                  <TableCell className="py-3 px-3">
-                    <div className="text-muted-foreground font-inter text-sm font-normal leading-5">
-                      N/A
-                    </div>
-                  </TableCell>
-                  <TableCell className="py-3 px-3">
-                    <div className="text-muted-foreground font-inter text-sm font-normal leading-5">
-                      N/A
-                    </div>
-                  </TableCell>
-                  {canManage && (
-                    <TableCell
-                      className="py-3 px-3"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleEdit(company)}
-                          className="h-8 w-8 p-0"
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleDeleteClick(company)}
-                          className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                    <div className="flex flex-col items-center gap-2">
+                      <div className="text-muted-foreground text-base font-medium">
+                        No companies found
                       </div>
-                    </TableCell>
-                  )}
+                      <div className="text-muted-foreground text-sm">
+                        Try adjusting your filter criteria
+                      </div>
+                    </div>
+                  </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+              ) : (
+                paginatedCompanies.map((company, index) => (
+                  <TableRow
+                    key={company.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`View details for ${company.name}`}
+                    onClick={() => navigate(ROUTES.COMPANY_DETAIL(company.id))}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        navigate(ROUTES.COMPANY_DETAIL(company.id));
+                      }
+                    }}
+                    className={tableRowClasses.row(
+                      index,
+                      paginatedCompanies.length
+                    )}
+                  >
+                    {columnOrder.map((columnId) =>
+                      renderColumnCell(columnId, company)
+                    )}
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex justify-center items-center gap-2 py-6 bg-background">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="flex items-center gap-1 h-10 px-4 rounded-md"
-            onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-            disabled={currentPage === 1}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            <span className="font-medium text-sm text-foreground">Previous</span>
-          </Button>
-
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
-            // Show first page, last page, current page, and pages around current
-            if (
-              page === 1 ||
-              page === totalPages ||
-              (page >= currentPage - 1 && page <= currentPage + 1)
-            ) {
-              return (
-                <Button
-                  key={page}
-                  variant="ghost"
-                  size="sm"
-                  className={`w-10 h-10 rounded-md font-medium text-sm text-foreground ${
-                    currentPage === page ? "border border-border" : ""
-                  }`}
-                  onClick={() => setCurrentPage(page)}
-                >
-                  {page}
-                </Button>
-              );
-            } else if (page === currentPage - 2 || page === currentPage + 2) {
-              return (
-                <div key={page} className="w-9 h-9 flex justify-center items-center">
-                  <MoreHorizontal className="h-6 w-6 text-foreground" />
-                </div>
-              );
-            }
-            return null;
-          })}
-
-          <Button
-            variant="ghost"
-            size="sm"
-            className="flex items-center gap-1 h-10 px-4 rounded-md"
-            onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-            disabled={currentPage === totalPages}
-          >
-            <span className="font-medium text-sm text-foreground">Next</span>
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      )}
+      <TablePagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+      />
 
       <CreateCompanyModal
         open={createModalOpen}
         onOpenChange={setCreateModalOpen}
         onSuccess={async () => {
-          setCreateModalOpen(false);
+          // Modal closes itself, just refetch the data
           await refetch();
         }}
       />
@@ -394,7 +537,7 @@ export function CompaniesPage() {
             onOpenChange={setEditModalOpen}
             company={selectedCompany}
             onSuccess={async () => {
-              setEditModalOpen(false);
+              // Modal closes itself, clear selection and refetch
               setSelectedCompany(null);
               await refetch();
             }}
