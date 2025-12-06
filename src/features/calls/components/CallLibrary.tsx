@@ -28,61 +28,83 @@ export function CallLibrary() {
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  // UI-based filtering for date type toggles (client-side only)
+  // UI-based filtering for date type toggles and score range (client-side only)
   const filteredCalls = useMemo(() => {
-    // Only apply UI filtering when custom date range is active
-    if (!filters.date_from || !filters.date_to || filters.date_from === "" || filters.date_to === "") {
-      return undefined; // Return undefined to use original calls
+    let result = calls;
+
+    // Apply date filtering if date range is active
+    if (filters.date_from && filters.date_to && filters.date_from !== "" && filters.date_to !== "") {
+      const includeCallCreation = filters.includeCallCreationDate ?? true;
+      const includeAIAnalysis = filters.includeAIAnalysisDate ?? false;
+      const includeManualReview = filters.includeManualReviewDate ?? false;
+
+      // If no toggles are enabled, skip date filtering
+      if (includeCallCreation || includeAIAnalysis || includeManualReview) {
+        const dateFrom = new Date(filters.date_from);
+        const dateTo = new Date(filters.date_to);
+        dateTo.setHours(23, 59, 59, 999); // Include the entire end date
+
+        result = result.filter((call) => {
+          // Get the call date - use dateTime from CallRecord (mapped from CallListItem.dateTime)
+          const callRecord = call as unknown as CallRecord;
+          const callDate = new Date(callRecord.dateTime || "");
+
+          if (isNaN(callDate.getTime())) {
+            return false; // Skip calls with invalid dates
+          }
+
+          const isInRange = callDate >= dateFrom && callDate <= dateTo;
+
+          // Filter based on enabled toggles
+          if (includeCallCreation && isInRange) {
+            return true;
+          }
+          if (includeAIAnalysis && isInRange) {
+            return true;
+          }
+          if (includeManualReview && isInRange) {
+            return true;
+          }
+
+          return false;
+        });
+      }
     }
 
-    const includeCallCreation = filters.includeCallCreationDate ?? true;
-    const includeAIAnalysis = filters.includeAIAnalysisDate ?? false;
-    const includeManualReview = filters.includeManualReviewDate ?? false;
+    // Apply score filtering if score range is active
+    if (filters.scoreMin !== undefined && filters.scoreMax !== undefined) {
+      const scoreType = filters.scoreType || "ai";
 
-    // If no toggles are enabled, return all calls (no filtering)
-    if (!includeCallCreation && !includeAIAnalysis && !includeManualReview) {
-      return calls;
+      result = result.filter((call) => {
+        const callRecord = call as unknown as CallRecord;
+        let callScore: number | null | undefined;
+
+        if (scoreType === "final") {
+          // Use finalScore from CallRecord (mapped from CallListItem.finalScore)
+          // Fallback to aiScore if finalScore is null
+          callScore = callRecord.finalScore ?? callRecord.aiScore ?? null;
+        } else {
+          // Use aiScore from CallRecord (mapped from CallListItem.aiScore)
+          callScore = callRecord.aiScore ?? null;
+        }
+
+        if (callScore === null || callScore === undefined) {
+          return false; // Skip calls without scores
+        }
+
+        return callScore >= filters.scoreMin! && callScore <= filters.scoreMax!;
+      });
     }
 
-    const dateFrom = new Date(filters.date_from);
-    const dateTo = new Date(filters.date_to);
-    dateTo.setHours(23, 59, 59, 999); // Include the entire end date
+    // Return undefined if no filtering was applied (use original calls)
+    const hasDateFilter = filters.date_from && filters.date_to && filters.date_from !== "" && filters.date_to !== "";
+    const hasScoreFilter = filters.scoreMin !== undefined && filters.scoreMax !== undefined;
+    
+    if (!hasDateFilter && !hasScoreFilter) {
+      return undefined;
+    }
 
-    return calls.filter((call) => {
-      // Get the call date - use dateTime from CallRecord (mapped from CallListItem.dateTime)
-      // Note: CallRecord.dateTime represents the call creation date
-      const callRecord = call as unknown as CallRecord;
-      const callDate = new Date(callRecord.dateTime || "");
-
-      if (isNaN(callDate.getTime())) {
-        return false; // Skip calls with invalid dates
-      }
-
-      const isInRange = callDate >= dateFrom && callDate <= dateTo;
-
-      // Filter based on enabled toggles
-      // Since CallListItem only has dateTime (call creation date), we use it for:
-      // - Call creation date: uses dateTime directly
-      // - AI analysis date: uses dateTime as placeholder (API doesn't have separate field yet)
-      // - Manual review date: uses dateTime as placeholder (API doesn't have separate field yet)
-      // TODO: When API supports separate date fields for AI analysis and manual review,
-      // update this logic to use those fields instead
-      if (includeCallCreation && isInRange) {
-        return true;
-      }
-
-      // Placeholder: When API has aiAnalysisDate field, use: call.aiAnalysisDate
-      if (includeAIAnalysis && isInRange) {
-        return true;
-      }
-
-      // Placeholder: When API has manualReviewDate field, use: call.manualReviewDate
-      if (includeManualReview && isInRange) {
-        return true;
-      }
-
-      return false;
-    });
+    return result;
   }, [
     calls,
     filters.date_from,
@@ -90,6 +112,9 @@ export function CallLibrary() {
     filters.includeCallCreationDate,
     filters.includeAIAnalysisDate,
     filters.includeManualReviewDate,
+    filters.scoreMin,
+    filters.scoreMax,
+    filters.scoreType,
   ]);
 
   // FR2a: Role-based access control for upload
@@ -318,7 +343,8 @@ export function CallLibrary() {
           filters.projectId ||
           (filters.flagged && filters.flagged.length > 0) ||
           filters.transactionId ||
-          filters.fileExtension;
+          filters.fileExtension ||
+          (filters.scoreMin !== undefined && filters.scoreMax !== undefined);
 
         // If filters are active, always show table (table will show "No calls match" message if empty)
         // If no filters and no calls, show empty state
@@ -334,11 +360,11 @@ export function CallLibrary() {
                 ? "record"
                 : "records"
               : meta?.count === 1 ||
-                (meta?.count === undefined && calls.length === 1)
+            (meta?.count === undefined && calls.length === 1)
               ? "record"
               : "records"}
           </div>
-          <CallsTable />
+          <CallsTable filteredCalls={filteredCalls as CallRecord[] | undefined} />
           <Pagination />
         </>
       ) : (

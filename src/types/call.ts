@@ -138,6 +138,9 @@ export interface CallFilters {
   includeCallCreationDate?: boolean;
   includeAIAnalysisDate?: boolean;
   includeManualReviewDate?: boolean;
+  scoreMin?: number;
+  scoreMax?: number;
+  scoreType?: "final" | "ai";
 }
 
 // BFF Types
