@@ -18,7 +18,7 @@ describe("FiltersBar - Search Input Display (FR3)", () => {
   it("should render search input per Figma design (even though API doesn't support it)", () => {
     render(<FiltersBar />);
 
-    const searchInput = screen.getByPlaceholderText(/search by id/i);
+    const searchInput = screen.getByPlaceholderText(/search by agent, company, project/i);
     expect(searchInput).toBeInTheDocument();
   });
 
