@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from "react";
-import { Search, ChevronDown } from "lucide-react";
+import { useState, useEffect, useRef, useMemo } from "react";
+import { Search, ChevronDown, X } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -13,10 +13,30 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { formatISODateForDisplay } from "@/lib/date";
 import { useCallStore } from "@/store/useCallStore";
+import { useAgents } from "@/features/agents/hooks/useAgents";
+import { getCompanies } from "@/api/companies";
+import { getProjects } from "@/api/projects";
+import type { Agent, Company, Project } from "@/types";
 
 /**
  * Convert UI date filter to dateFrom/dateTo range
@@ -127,17 +147,263 @@ const SCORE_FILTER_DISPLAY_MAP: Record<string, string> = {
   custom: "Custom Range...",
 };
 
+type SearchResultType = "agent" | "company" | "project";
+
+interface SearchResult {
+  type: SearchResultType;
+  id: string;
+  label: string;
+  data: Agent | Company | Project;
+}
+
 export function FiltersBar() {
   const { filters, updateFilter } = useCallStore();
+  const { agents, loading: agentsLoading } = useAgents();
+  const [companies, setCompanies] = useState<Company[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [loading, setLoading] = useState({ companies: false, projects: false });
   const [searchQuery, setSearchQuery] = useState("");
+  const [typeaheadOpen, setTypeaheadOpen] = useState(false);
+  const [selectedResult, setSelectedResult] = useState<SearchResult | null>(
+    null
+  );
   const [dateFilter, setDateFilter] = useState("today");
   const [selectedFlags, setSelectedFlags] = useState<string[]>([]);
   const [scoreFilter, setScoreFilter] = useState("all");
   const [flagPopoverOpen, setFlagPopoverOpen] = useState(false);
+  const [customRangeDialogOpen, setCustomRangeDialogOpen] = useState(false);
+  const [dateFrom, setDateFrom] = useState<string>("");
+  const [dateTo, setDateTo] = useState<string>("");
+  const [includeCallCreation, setIncludeCallCreation] = useState(true);
+  const [includeAIAnalysis, setIncludeAIAnalysis] = useState(false);
+  const [includeManualReview, setIncludeManualReview] = useState(false);
+  const [fromCalendarOpen, setFromCalendarOpen] = useState(false);
+  const [toCalendarOpen, setToCalendarOpen] = useState(false);
+  const [previousDateFilter, setPreviousDateFilter] = useState("today");
   const isUserSelectionRef = useRef(false);
 
-  // Note: Search input is displayed per Figma design but not connected to API
-  // API does not currently support full-text search parameter
+  // Initialize date range and include toggles from filters when dialog opens
+  useEffect(() => {
+    if (customRangeDialogOpen) {
+      // Set date inputs from current filters
+      if (filters.date_from) {
+        setDateFrom(filters.date_from);
+      }
+      if (filters.date_to) {
+        setDateTo(filters.date_to);
+      }
+      // Initialize include toggles from filter state (default to true for call creation if not set)
+      setIncludeCallCreation(filters.includeCallCreationDate ?? true);
+      setIncludeAIAnalysis(filters.includeAIAnalysisDate ?? false);
+      setIncludeManualReview(filters.includeManualReviewDate ?? false);
+    }
+  }, [
+    customRangeDialogOpen,
+    filters.date_from,
+    filters.date_to,
+    filters.includeCallCreationDate,
+    filters.includeAIAnalysisDate,
+    filters.includeManualReviewDate,
+  ]);
+
+  // Fetch companies and projects on mount
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading((prev) => ({ ...prev, companies: true }));
+      try {
+        const companiesData = await getCompanies();
+        setCompanies(Array.isArray(companiesData) ? companiesData : []);
+      } catch (err) {
+        console.error("Failed to fetch companies:", err);
+        setCompanies([]);
+      } finally {
+        setLoading((prev) => ({ ...prev, companies: false }));
+      }
+
+      setLoading((prev) => ({ ...prev, projects: true }));
+      try {
+        const projectsData = await getProjects();
+        setProjects(Array.isArray(projectsData) ? projectsData : []);
+      } catch (err) {
+        console.error("Failed to fetch projects:", err);
+        setProjects([]);
+      } finally {
+        setLoading((prev) => ({ ...prev, projects: false }));
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  // Filter search results based on query
+  const searchResults = useMemo(() => {
+    if (!searchQuery.trim()) {
+      return [];
+    }
+
+    const query = searchQuery.toLowerCase();
+    const results: SearchResult[] = [];
+
+    // Search agents
+    agents.forEach((agent) => {
+      const fullName = `${agent.firstname} ${agent.lastname}`;
+      const firstName = agent.firstname.toLowerCase();
+      const lastName = agent.lastname.toLowerCase();
+      const fullNameLower = fullName.toLowerCase();
+
+      if (
+        fullNameLower.includes(query) ||
+        firstName.includes(query) ||
+        lastName.includes(query)
+      ) {
+        results.push({
+          type: "agent",
+          id: agent.id,
+          label: fullName,
+          data: agent,
+        });
+      }
+    });
+
+    // Search companies
+    companies.forEach((company) => {
+      if (company.name.toLowerCase().includes(query)) {
+        results.push({
+          type: "company",
+          id: company.id,
+          label: company.name,
+          data: company,
+        });
+      }
+    });
+
+    // Search projects
+    projects.forEach((project) => {
+      if (project.name.toLowerCase().includes(query)) {
+        results.push({
+          type: "project",
+          id: project.id,
+          label: project.name,
+          data: project,
+        });
+      }
+    });
+
+    return results;
+  }, [searchQuery, agents, companies, projects]);
+
+  // Group results by type
+  const groupedResults = useMemo(() => {
+    const grouped: Record<SearchResultType, SearchResult[]> = {
+      agent: [],
+      company: [],
+      project: [],
+    };
+
+    searchResults.forEach((result) => {
+      grouped[result.type].push(result);
+    });
+
+    return grouped;
+  }, [searchResults]);
+
+  // Initialize selected result from filters
+  useEffect(() => {
+    const initializeFromFilters = async () => {
+      if (filters.agentId && agents.length > 0) {
+        const agent = agents.find((a) => a.id === filters.agentId);
+        if (agent) {
+          setSelectedResult({
+            type: "agent",
+            id: agent.id,
+            label: `${agent.firstname} ${agent.lastname}`,
+            data: agent,
+          });
+          setSearchQuery(`${agent.firstname} ${agent.lastname}`);
+          return;
+        }
+      }
+
+      if (filters.companyId && companies.length > 0) {
+        const company = companies.find(
+          (c) => c.id === String(filters.companyId)
+        );
+        if (company) {
+          setSelectedResult({
+            type: "company",
+            id: company.id,
+            label: company.name,
+            data: company,
+          });
+          setSearchQuery(company.name);
+          return;
+        }
+      }
+
+      if (filters.projectId && projects.length > 0) {
+        const project = projects.find(
+          (p) => p.id === String(filters.projectId)
+        );
+        if (project) {
+          setSelectedResult({
+            type: "project",
+            id: project.id,
+            label: project.name,
+            data: project,
+          });
+          setSearchQuery(project.name);
+          return;
+        }
+      }
+
+      // Clear if no matching filter
+      if (!filters.agentId && !filters.companyId && !filters.projectId) {
+        setSelectedResult(null);
+        setSearchQuery("");
+      }
+    };
+
+    initializeFromFilters();
+  }, [
+    filters.agentId,
+    filters.companyId,
+    filters.projectId,
+    agents,
+    companies,
+    projects,
+  ]);
+
+  // Handle result selection
+  const handleResultSelect = (result: SearchResult) => {
+    setSelectedResult(result);
+    setSearchQuery(result.label);
+    setTypeaheadOpen(false);
+
+    // Clear other filters and set the selected one
+    if (result.type === "agent") {
+      updateFilter("agentId", result.id);
+      updateFilter("companyId", undefined);
+      updateFilter("projectId", undefined);
+    } else if (result.type === "company") {
+      updateFilter("companyId", Number(result.id));
+      updateFilter("agentId", undefined);
+      updateFilter("projectId", undefined);
+    } else if (result.type === "project") {
+      updateFilter("projectId", Number(result.id));
+      updateFilter("agentId", undefined);
+      updateFilter("companyId", undefined);
+    }
+  };
+
+  // Handle clearing search
+  const handleClearSearch = () => {
+    setSelectedResult(null);
+    setSearchQuery("");
+    updateFilter("agentId", undefined);
+    updateFilter("companyId", undefined);
+    updateFilter("projectId", undefined);
+    setTypeaheadOpen(false);
+  };
 
   // Initialize from store filters - only on mount or when filters change externally
   useEffect(() => {
@@ -272,23 +538,104 @@ export function FiltersBar() {
 
   return (
     <div className="flex items-center self-stretch gap-4 flex-wrap">
-      {/* Search Input - First */}
-      {/* Note: Displayed per Figma design but not connected to API (no search parameter support) */}
+      {/* Typeahead Search - First */}
       <div className="w-[464px] inline-flex justify-start items-center gap-1">
-        <div className="flex-1 h-10 px-3 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-primary/40 flex justify-between items-center">
-          <input
-            type="text"
-            placeholder="Search by ID, Agent, Keyword..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="flex-1 justify-start text-muted-foreground text-sm font-normal font-['Inter'] leading-5 bg-transparent border-0 outline-0 placeholder:text-muted-foreground"
-            disabled={false} // Keep enabled for UI consistency, but search won't work
-            title="Search functionality not yet available - API does not support search parameter"
-          />
-          <div className="size-6 relative overflow-hidden flex items-center justify-center">
-            <Search className="h-4 w-4 text-muted-foreground" />
-          </div>
-        </div>
+        <Popover open={typeaheadOpen} onOpenChange={setTypeaheadOpen}>
+          <PopoverTrigger asChild>
+            <div className="flex-1 h-10 px-3 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-primary/40 flex justify-between items-center cursor-text">
+              <input
+                type="text"
+                placeholder="Search by Agent, Company, Project..."
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setTypeaheadOpen(true);
+                }}
+                onFocus={() => setTypeaheadOpen(true)}
+                className="flex-1 justify-start text-muted-foreground text-sm font-normal font-['Inter'] leading-5 bg-transparent border-0 outline-0 placeholder:text-muted-foreground"
+              />
+              <div className="flex items-center gap-1">
+                {selectedResult && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleClearSearch();
+                    }}
+                    className="size-5 flex items-center justify-center rounded-full hover:bg-muted transition-colors"
+                    aria-label="Clear search"
+                  >
+                    <X className="h-3 w-3 text-muted-foreground" />
+                  </button>
+                )}
+                <div className="size-6 relative overflow-hidden flex items-center justify-center">
+                  <Search className="h-4 w-4 text-muted-foreground" />
+                </div>
+              </div>
+            </div>
+          </PopoverTrigger>
+          <PopoverContent
+            className="w-[464px] p-0"
+            align="start"
+            onOpenAutoFocus={(e) => e.preventDefault()}
+          >
+            <Command shouldFilter={false}>
+              <CommandList>
+                {agentsLoading || loading.companies || loading.projects ? (
+                  <div className="py-6 text-center text-sm text-muted-foreground">
+                    Loading...
+                  </div>
+                ) : searchResults.length === 0 ? (
+                  <CommandEmpty>No results found.</CommandEmpty>
+                ) : (
+                  <>
+                    {groupedResults.agent.length > 0 && (
+                      <CommandGroup heading="Agents">
+                        {groupedResults.agent.map((result) => (
+                          <CommandItem
+                            key={`agent-${result.id}`}
+                            value={result.label}
+                            onSelect={() => handleResultSelect(result)}
+                            className="cursor-pointer"
+                          >
+                            {result.label}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    )}
+                    {groupedResults.company.length > 0 && (
+                      <CommandGroup heading="Companies">
+                        {groupedResults.company.map((result) => (
+                          <CommandItem
+                            key={`company-${result.id}`}
+                            value={result.label}
+                            onSelect={() => handleResultSelect(result)}
+                            className="cursor-pointer"
+                          >
+                            {result.label}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    )}
+                    {groupedResults.project.length > 0 && (
+                      <CommandGroup heading="Projects">
+                        {groupedResults.project.map((result) => (
+                          <CommandItem
+                            key={`project-${result.id}`}
+                            value={result.label}
+                            onSelect={() => handleResultSelect(result)}
+                            className="cursor-pointer"
+                          >
+                            {result.label}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    )}
+                  </>
+                )}
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
       </div>
 
       {/* Date Filter - Second */}
@@ -297,21 +644,27 @@ export function FiltersBar() {
           value={dateFilter}
           onValueChange={(value: string) => {
             isUserSelectionRef.current = true;
-            setDateFilter(value);
-            const dateRange = convertDateFilterToRange(value);
-            if (dateRange.from) {
-              updateFilter("date_from", dateRange.from);
+            if (value === "custom") {
+              setPreviousDateFilter(dateFilter);
+              setDateFilter("custom");
+              setCustomRangeDialogOpen(true);
             } else {
-              updateFilter("date_from", undefined);
-            }
-            if (dateRange.to) {
-              updateFilter("date_to", dateRange.to);
-            } else {
-              updateFilter("date_to", undefined);
+              setDateFilter(value);
+              const dateRange = convertDateFilterToRange(value);
+              if (dateRange.from) {
+                updateFilter("date_from", dateRange.from);
+              } else {
+                updateFilter("date_from", undefined);
+              }
+              if (dateRange.to) {
+                updateFilter("date_to", dateRange.to);
+              } else {
+                updateFilter("date_to", undefined);
+              }
             }
           }}
         >
-          <SelectTrigger className="w-[140px] h-10">
+          <SelectTrigger className="w-[170px] h-10">
             <SelectValue placeholder="Today">
               {DATE_FILTER_DISPLAY_MAP[dateFilter] || "Today"}
             </SelectValue>
@@ -507,7 +860,7 @@ export function FiltersBar() {
       {/* Score Filter - Fourth */}
       <div className="flex-shrink-0">
         <Select value={scoreFilter} onValueChange={setScoreFilter}>
-          <SelectTrigger className="w-[140px] h-10">
+          <SelectTrigger className="w-[170px] h-10">
             <SelectValue placeholder="All Scores">
               {SCORE_FILTER_DISPLAY_MAP[scoreFilter] || "All Scores"}
             </SelectValue>
@@ -552,7 +905,7 @@ export function FiltersBar() {
                   className="flex-shrink-0"
                 >
                   <path
-                    d="M16 1C16.5523 1 17 1.44772 17 2V3H19C20.6569 3 22 4.34315 22 6V20C22 21.6569 20.6569 23 19 23H5C3.34315 23 2 21.6569 2 20V6C2 4.34315 3.34315 3 5 3H7V2C7 1.44772 7.44772 1 8 1C8.55228 1 9 1.44772 9 2V3H15V2C15 1.44772 15.4477 1 16 1ZM4 11V20C4 20.5523 4.44772 21 5 21H19C19.5523 21 20 20.5523 20 20V11H4ZM5 5C4.44772 5 4 5.44772 4 6V9H20V6C20 5.44772 19.5523 5 19 5H17V6C17 6.55228 16.5523 7 16 7C15.4477 7 15 6.55228 15 6V5H9V6C9 6.55228 8.55228 7 8 7C7.44772 7 7 6.55228 7 6V5H5Z"
+                    d="M17 13C19.2091 13 21 14.7909 21 17C21 19.2091 19.2091 21 17 21C15.1362 21 13.57 19.7252 13.126 18H5C4.44772 18 4 17.5523 4 17C4 16.4477 4.44772 16 5 16H13.126C13.57 14.2748 15.1362 13 17 13ZM17 15C15.8954 15 15 15.8954 15 17C15 18.1046 15.8954 19 17 19C18.1046 19 19 18.1046 19 17C19 15.8954 18.1046 15 17 15ZM7 3C8.86657 3 10.4336 4.27874 10.875 6.00781C10.916 6.00271 10.9577 6 11 6H20C20.5523 6 21 6.44772 21 7C21 7.55228 20.5523 8 20 8H11C10.9576 8 10.916 7.99633 10.875 7.99121C10.4339 9.72075 8.8669 11 7 11C4.79086 11 3 9.20914 3 7C3 4.79086 4.79086 3 7 3ZM7 5C5.89543 5 5 5.89543 5 7C5 8.10457 5.89543 9 7 9C8.10457 9 9 8.10457 9 7C9 5.89543 8.10457 5 7 5Z"
                     fill="black"
                     className="dark:fill-white"
                   />
@@ -563,6 +916,150 @@ export function FiltersBar() {
           </SelectContent>
         </Select>
       </div>
+
+      {/* Custom Range Dialog */}
+      <Dialog
+        open={customRangeDialogOpen}
+        onOpenChange={setCustomRangeDialogOpen}
+      >
+        <DialogContent className="w-[512px] p-6 bg-background rounded-lg shadow-[0px_4px_6px_-2px_rgba(0,0,0,0.05)] shadow-lg outline outline-1 outline-offset-[-1px] outline-border">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Select Date Range</DialogTitle>
+          </DialogHeader>
+
+          <div className="flex flex-col justify-center items-start gap-1.5 mt-6">
+            <div className="text-foreground text-lg font-semibold font-['Inter'] leading-7">
+              Select Date Range
+            </div>
+          </div>
+
+          <div className="inline-flex justify-start items-end gap-2">
+            <div className="flex-1 inline-flex flex-col justify-start items-start gap-1">
+              <div className="inline-flex justify-start items-center gap-2">
+                <div className="text-center justify-center text-primary text-sm font-medium font-['Inter'] leading-5">
+                  Data Range
+                </div>
+              </div>
+              <Popover
+                open={fromCalendarOpen}
+                onOpenChange={setFromCalendarOpen}
+              >
+                <PopoverTrigger asChild>
+                  <div className="self-stretch h-10 px-3 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-primary inline-flex justify-start items-center gap-2.5 cursor-pointer">
+                    <div className="flex-1 justify-start text-muted-foreground text-sm font-normal font-['Inter'] leading-5">
+                      From: {dateFrom ? formatISODateForDisplay(dateFrom) : ""}
+                    </div>
+                    <ChevronDown className="size-4 opacity-50" />
+                  </div>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    value={dateFrom}
+                    onChange={(date) => {
+                      setDateFrom(date);
+                      setFromCalendarOpen(false);
+                    }}
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+            <div className="flex-1 flex justify-start items-center gap-1">
+              <Popover open={toCalendarOpen} onOpenChange={setToCalendarOpen}>
+                <PopoverTrigger asChild>
+                  <div className="flex-1 h-10 px-3 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-primary flex justify-start items-center gap-2.5 cursor-pointer">
+                    <div className="flex-1 justify-start text-muted-foreground text-sm font-normal font-['Inter'] leading-5">
+                      To: {dateTo ? formatISODateForDisplay(dateTo) : ""}
+                    </div>
+                    <ChevronDown className="size-4 opacity-50" />
+                  </div>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    value={dateTo}
+                    onChange={(date) => {
+                      setDateTo(date);
+                      setToCalendarOpen(false);
+                    }}
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-start items-start gap-3">
+            <div className="inline-flex justify-start items-center gap-2">
+              <div className="text-center justify-center text-primary text-sm font-medium font-['Inter'] leading-5">
+                Include
+              </div>
+            </div>
+            <div className="inline-flex justify-start items-center gap-2">
+              <Switch
+                checked={includeCallCreation}
+                onCheckedChange={setIncludeCallCreation}
+                className={includeCallCreation ? "bg-primary" : "bg-primary/30"}
+              />
+              <div className="justify-start text-black dark:text-white text-sm font-medium font-['Inter'] leading-4">
+                Call creation date
+              </div>
+            </div>
+            <div className="inline-flex justify-start items-center gap-2">
+              <Switch
+                checked={includeAIAnalysis}
+                onCheckedChange={setIncludeAIAnalysis}
+                className={includeAIAnalysis ? "bg-primary" : "bg-primary/30"}
+              />
+              <div className="justify-start text-black dark:text-white text-sm font-medium font-['Inter'] leading-4">
+                AI analysis date
+              </div>
+            </div>
+            <div className="inline-flex justify-start items-center gap-2">
+              <Switch
+                checked={includeManualReview}
+                onCheckedChange={setIncludeManualReview}
+                className={includeManualReview ? "bg-primary" : "bg-primary/30"}
+              />
+              <div className="justify-start text-black dark:text-white text-sm font-medium font-['Inter'] leading-4">
+                Manual review date
+              </div>
+            </div>
+          </div>
+
+          <div className="inline-flex justify-end items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setDateFilter(previousDateFilter);
+                setCustomRangeDialogOpen(false);
+              }}
+              className="px-4 py-2 bg-background rounded-md outline outline-1 outline-offset-[-1px] outline-primary"
+            >
+              <div className="justify-start text-primary text-sm font-medium font-['Inter'] leading-6">
+                Cancel
+              </div>
+            </Button>
+            <Button
+              onClick={() => {
+                if (dateFrom && dateTo) {
+                  updateFilter("date_from", dateFrom);
+                  updateFilter("date_to", dateTo);
+                  // Store include toggle preferences in filter state
+                  updateFilter("includeCallCreationDate", includeCallCreation);
+                  updateFilter("includeAIAnalysisDate", includeAIAnalysis);
+                  updateFilter("includeManualReviewDate", includeManualReview);
+                  setDateFilter("custom");
+                  isUserSelectionRef.current = true;
+                }
+                setCustomRangeDialogOpen(false);
+              }}
+              className="px-4 py-2 bg-slate-900 dark:bg-slate-800 rounded-md"
+            >
+              <div className="justify-start text-white text-sm font-medium font-['Inter'] leading-6">
+                Apply
+              </div>
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
