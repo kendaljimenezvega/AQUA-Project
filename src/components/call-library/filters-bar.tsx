@@ -116,6 +116,17 @@ const DATE_FILTER_DISPLAY_MAP: Record<string, string> = {
   all: "All Time",
 };
 
+/**
+ * Map score filter values to display text
+ */
+const SCORE_FILTER_DISPLAY_MAP: Record<string, string> = {
+  all: "All Scores",
+  high: "High (80-100)",
+  medium: "Medium (60-79)",
+  low: "Low (0-59)",
+  custom: "Custom Range...",
+};
+
 export function FiltersBar() {
   const { filters, updateFilter } = useCallStore();
   const [searchQuery, setSearchQuery] = useState("");
@@ -314,7 +325,7 @@ export function FiltersBar() {
             </SelectItem>
             <SelectItem
               value="yesterday"
-              className="pl-9 pr-2 py-1.5 bg-white dark:bg-popover hover:bg-primary/10 focus:bg-primary/10 data-[highlighted]:bg-primary/10 rounded-md [&>span:last-child]:text-primary [&>span:last-child]:text-sm [&>span:last-child]:font-medium [&>span:last-child]:font-['Inter'] [&>span:last-child]:leading-5"
+              className="pl-9 pr-2 py-1.5 bg-white dark:bg-popover hover:bg-primary/10 focus:bg-primary/10 data-[highlighted]:bg-primary/10 rounded-none [&>span:last-child]:text-primary [&>span:last-child]:text-sm [&>span:last-child]:font-medium [&>span:last-child]:font-['Inter'] [&>span:last-child]:leading-5"
             >
               Yesterday
             </SelectItem>
@@ -345,9 +356,23 @@ export function FiltersBar() {
             <SelectSeparator className="h-0 outline outline-1 outline-offset-[-0.50px] outline-slate-100 dark:outline-slate-700 my-0 bg-white dark:bg-popover" />
             <SelectItem
               value="custom"
-              className="pl-9 pr-2 py-1.5 bg-white dark:bg-popover border-t border-primary/30 dark:border-primary/20 hover:bg-primary/10 focus:bg-primary/10 data-[highlighted]:bg-primary/10 rounded-none [&>span:last-child]:text-primary [&>span:last-child]:text-sm [&>span:last-child]:font-medium [&>span:last-child]:font-['Inter'] [&>span:last-child]:leading-5"
+              className="pl-3 pr-2 py-1.5 bg-white dark:bg-popover border-t border-primary/30 dark:border-primary/20 hover:bg-primary/10 focus:bg-primary/10 data-[highlighted]:bg-primary/10 rounded-none [&>span:first-child]:hidden [&>span:last-child]:text-primary [&>span:last-child]:text-sm [&>span:last-child]:font-medium [&>span:last-child]:font-['Inter'] [&>span:last-child]:leading-5 relative"
             >
-              Custom Range...
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                className="absolute left-3 top-1/2 -translate-y-1/2 flex-shrink-0"
+              >
+                <path
+                  d="M16 1C16.5523 1 17 1.44772 17 2V3H19C20.6569 3 22 4.34315 22 6V20C22 21.6569 20.6569 23 19 23H5C3.34315 23 2 21.6569 2 20V6C2 4.34315 3.34315 3 5 3H7V2C7 1.44772 7.44772 1 8 1C8.55228 1 9 1.44772 9 2V3H15V2C15 1.44772 15.4477 1 16 1ZM4 11V20C4 20.5523 4.44772 21 5 21H19C19.5523 21 20 20.5523 20 20V11H4ZM5 5C4.44772 5 4 5.44772 4 6V9H20V6C20 5.44772 19.5523 5 19 5H17V6C17 6.55228 16.5523 7 16 7C15.4477 7 15 6.55228 15 6V5H9V6C9 6.55228 8.55228 7 8 7C7.44772 7 7 6.55228 7 6V5H5Z"
+                  fill="black"
+                  className="dark:fill-white"
+                />
+              </svg>
+              <span className="ml-6">Custom Range...</span>
             </SelectItem>
           </SelectContent>
         </Select>
@@ -483,13 +508,58 @@ export function FiltersBar() {
       <div className="flex-shrink-0">
         <Select value={scoreFilter} onValueChange={setScoreFilter}>
           <SelectTrigger className="w-[140px] h-10">
-            <SelectValue placeholder="Score" />
+            <SelectValue placeholder="All Scores">
+              {SCORE_FILTER_DISPLAY_MAP[scoreFilter] || "All Scores"}
+            </SelectValue>
           </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Scores</SelectItem>
-            <SelectItem value="high">High (80-100)</SelectItem>
-            <SelectItem value="medium">Medium (60-79)</SelectItem>
-            <SelectItem value="low">Low (0-59)</SelectItem>
+          <SelectContent className="w-44 rounded-bl-md rounded-br-md shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] border-l border-r border-b border-primary/80 p-[5px] [&>div[data-radix-select-viewport]]:p-0 bg-white dark:bg-popover">
+            <SelectItem
+              value="all"
+              className="pl-9 pr-2 py-1.5 bg-white dark:bg-popover hover:bg-primary/10 focus:bg-primary/10 data-[highlighted]:bg-primary/10 rounded-none [&>span:last-child]:text-primary [&>span:last-child]:text-sm [&>span:last-child]:font-medium [&>span:last-child]:font-['Inter'] [&>span:last-child]:leading-5"
+            >
+              All Scores
+            </SelectItem>
+            <SelectItem
+              value="high"
+              className="pl-9 pr-2 py-1.5 bg-white dark:bg-popover hover:bg-primary/10 focus:bg-primary/10 data-[highlighted]:bg-primary/10 rounded-none [&>span:last-child]:text-primary [&>span:last-child]:text-sm [&>span:last-child]:font-medium [&>span:last-child]:font-['Inter'] [&>span:last-child]:leading-5"
+            >
+              High (80-100)
+            </SelectItem>
+            <SelectItem
+              value="medium"
+              className="pl-9 pr-2 py-1.5 bg-white dark:bg-popover hover:bg-primary/10 focus:bg-primary/10 data-[highlighted]:bg-primary/10 rounded-none [&>span:last-child]:text-primary [&>span:last-child]:text-sm [&>span:last-child]:font-medium [&>span:last-child]:font-['Inter'] [&>span:last-child]:leading-5"
+            >
+              Medium (60-79)
+            </SelectItem>
+            <SelectItem
+              value="low"
+              className="pl-9 pr-2 py-1.5 bg-white dark:bg-popover hover:bg-primary/10 focus:bg-primary/10 data-[highlighted]:bg-primary/10 rounded-none [&>span:last-child]:text-primary [&>span:last-child]:text-sm [&>span:last-child]:font-medium [&>span:last-child]:font-['Inter'] [&>span:last-child]:leading-5"
+            >
+              Low (0-59)
+            </SelectItem>
+            <SelectSeparator className="h-0 outline outline-1 outline-offset-[-0.50px] outline-slate-100 dark:outline-slate-700 my-0 bg-white dark:bg-popover" />
+            <SelectItem
+              value="custom"
+              className="pl-3 pr-2 py-1.5 bg-white dark:bg-popover border-t border-primary/30 dark:border-primary/20 hover:bg-primary/10 focus:bg-primary/10 data-[highlighted]:bg-primary/10 rounded-none [&>span:first-child]:hidden [&>span:last-child]:text-primary [&>span:last-child]:text-sm [&>span:last-child]:font-medium [&>span:last-child]:font-['Inter'] [&>span:last-child]:leading-5 relative"
+            >
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="flex-shrink-0"
+                >
+                  <path
+                    d="M16 1C16.5523 1 17 1.44772 17 2V3H19C20.6569 3 22 4.34315 22 6V20C22 21.6569 20.6569 23 19 23H5C3.34315 23 2 21.6569 2 20V6C2 4.34315 3.34315 3 5 3H7V2C7 1.44772 7.44772 1 8 1C8.55228 1 9 1.44772 9 2V3H15V2C15 1.44772 15.4477 1 16 1ZM4 11V20C4 20.5523 4.44772 21 5 21H19C19.5523 21 20 20.5523 20 20V11H4ZM5 5C4.44772 5 4 5.44772 4 6V9H20V6C20 5.44772 19.5523 5 19 5H17V6C17 6.55228 16.5523 7 16 7C15.4477 7 15 6.55228 15 6V5H9V6C9 6.55228 8.55228 7 8 7C7.44772 7 7 6.55228 7 6V5H5Z"
+                    fill="black"
+                    className="dark:fill-white"
+                  />
+                </svg>
+              </span>
+              <span className="ml-6">Custom Range...</span>
+            </SelectItem>
           </SelectContent>
         </Select>
       </div>
