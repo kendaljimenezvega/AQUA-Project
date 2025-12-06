@@ -5,6 +5,7 @@ import { LoadingSpinner } from "./components/common/LoadingSpinner";
 import { useProfileStore } from "./store/profileStore";
 import { ROUTES } from "./constants/routes";
 import { ThemeProvider } from "./components/theme/ThemeProvider";
+import { ProtectedAdminRoute } from "./components/routing/ProtectedAdminRoute";
 
 // Lazy load heavy components for code splitting
 const CallLibrary = lazy(() =>
@@ -111,11 +112,27 @@ function App() {
             <Route path="/projects" element={<ProtectedCallLibraryLayout />}>
               <Route index element={<ProjectList />} />
             </Route>
+            {/* FR7: Admin routes - Users and Roles (read-only, Tenant Admin only) */}
+            {/* Note: Scorecards list omitted - no endpoint exists per FR7 requirement */}
             <Route path="/users" element={<ProtectedCallLibraryLayout />}>
-              <Route index element={<UserList />} />
+              <Route
+                index
+                element={
+                  <ProtectedAdminRoute>
+                    <UserList />
+                  </ProtectedAdminRoute>
+                }
+              />
             </Route>
             <Route path="/roles" element={<ProtectedCallLibraryLayout />}>
-              <Route index element={<RolesList />} />
+              <Route
+                index
+                element={
+                  <ProtectedAdminRoute>
+                    <RolesList />
+                  </ProtectedAdminRoute>
+                }
+              />
             </Route>
             <Route path="/profile" element={<ProtectedCallLibraryLayout />}>
               <Route index element={<UserSettingsPage />} />

@@ -1,7 +1,7 @@
-import { useUsers } from '../hooks/useUsers'
-import { PageHeader } from '@/components/common/PageHeader'
-import { LoadingSpinner } from '@/components/common/LoadingSpinner'
-import { EmptyState } from '@/components/common/EmptyState'
+import { useUsers } from "../hooks/useUsers";
+import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { EmptyState } from "@/components/common/EmptyState";
 import {
   Table,
   TableBody,
@@ -9,18 +9,18 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table'
-import { Card, CardContent } from '@/components/ui/card'
+} from "@/components/ui/table";
+import { Card, CardContent } from "@/components/ui/card";
 
 export function UserList() {
-  const { users, loading, error, getRoleName } = useUsers()
+  const { users, loading, error, getRoleName } = useUsers();
 
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <LoadingSpinner size="lg" />
       </div>
-    )
+    );
   }
 
   if (error) {
@@ -30,12 +30,15 @@ export function UserList() {
           <p className="text-destructive">{error}</p>
         </CardContent>
       </Card>
-    )
+    );
   }
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Users" description="Manage users in the system" />
+      <PageHeader
+        title="Users"
+        description="View users with roles: QC, CSA, Supervisor, Viewer, Tenant Admin (read-only)"
+      />
       {users.length === 0 ? (
         <EmptyState title="No users found" />
       ) : (
@@ -65,6 +68,5 @@ export function UserList() {
         </Card>
       )}
     </div>
-  )
+  );
 }
-

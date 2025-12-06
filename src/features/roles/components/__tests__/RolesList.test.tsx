@@ -57,7 +57,9 @@ describe("RolesList", () => {
     );
 
     // Check for loading spinner
-    expect(screen.getByRole("status") || screen.queryByText(/loading/i)).toBeTruthy();
+    expect(
+      screen.getByRole("status") || screen.queryByText(/loading/i)
+    ).toBeTruthy();
   });
 
   it("should render error state", () => {
@@ -108,7 +110,11 @@ describe("RolesList", () => {
     );
 
     expect(screen.getByText("Roles")).toBeInTheDocument();
-    expect(screen.getByText("View available roles and their permissions (read-only)")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "View available roles: QC, CSA, Supervisor, Viewer, Tenant Admin (read-only)"
+      )
+    ).toBeInTheDocument();
 
     // Check table headers
     expect(screen.getByText("ID")).toBeInTheDocument();
@@ -187,4 +193,3 @@ describe("RolesList", () => {
     expect(screen.getByText("coachingcalls")).toBeInTheDocument();
   });
 });
-

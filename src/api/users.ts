@@ -5,9 +5,10 @@ import type { User, UsersResponse } from '@/types'
 /**
  * Get all users
  */
-export async function getUsers(): Promise<UsersResponse> {
+export async function getUsers(): Promise<User[]> {
   const response = await apiClient.get<UsersResponse>(endpoints.users())
-  return response.data
+  // BFF returns { data: User[], meta: { count: number } }
+  return response.data.data
 }
 
 /**

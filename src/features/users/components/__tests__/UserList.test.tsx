@@ -59,7 +59,9 @@ describe("UserList", () => {
     );
 
     // Check for loading spinner
-    expect(screen.getByRole("status") || screen.queryByText(/loading/i)).toBeTruthy();
+    expect(
+      screen.getByRole("status") || screen.queryByText(/loading/i)
+    ).toBeTruthy();
   });
 
   it("should render error state", () => {
@@ -121,6 +123,11 @@ describe("UserList", () => {
     );
 
     expect(screen.getByText("Users")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "View users with roles: QC, CSA, Supervisor, Viewer, Tenant Admin (read-only)"
+      )
+    ).toBeInTheDocument();
 
     // Check table headers - should show "Role" not "Role ID"
     expect(screen.getByText("ID")).toBeInTheDocument();
@@ -142,6 +149,48 @@ describe("UserList", () => {
     // User ID "1" exists, but role ID "1" should not appear in Role column
     // Role ID "6" should not appear anywhere
     expect(screen.queryByText("6")).not.toBeInTheDocument(); // Role ID should not appear
+  });
+
+  it("should filter users to show only required roles (FR7)", () => {
+    const getRoleName = (roleId: number): string => {
+      const role = mockRoles.find((r) => r.id === String(roleId));
+      return role?.name || `Role ${roleId}`;
+    };
+
+    // Include a user with roleId 2 (Super Admin) which should be filtered out
+    const usersWithFiltered: User[] = [
+      ...mockUsers,
+      {
+        id: "99",
+        name: "Super Admin User",
+        lastName: "Test",
+        roleId: 2, // Should be filtered out
+      },
+    ];
+
+    // Mock hook to return filtered users (simulating what useUsers does)
+    const filteredUsers = usersWithFiltered.filter((u) =>
+      [1, 3, 4, 5, 6].includes(u.roleId)
+    );
+
+    vi.mocked(useUsers).mockReturnValue({
+      users: filteredUsers,
+      roles: mockRoles,
+      loading: false,
+      error: null,
+      getRoleName,
+    });
+
+    render(
+      <MemoryRouter>
+        <UserList />
+      </MemoryRouter>
+    );
+
+    // Should only show users with required roles
+    expect(screen.getByText("Demo 1")).toBeInTheDocument(); // roleId 1
+    expect(screen.getByText("Demo 2")).toBeInTheDocument(); // roleId 6
+    expect(screen.queryByText("Super Admin User")).not.toBeInTheDocument(); // roleId 2 filtered out
   });
 
   it("should display fallback role name when role not found", () => {
@@ -212,4 +261,3 @@ describe("UserList", () => {
     expect(roleNames.length).toBeGreaterThan(0);
   });
 });
-

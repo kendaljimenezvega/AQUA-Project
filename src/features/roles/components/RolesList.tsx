@@ -1,7 +1,7 @@
-import { useRoles } from '../hooks/useRoles'
-import { PageHeader } from '@/components/common/PageHeader'
-import { LoadingSpinner } from '@/components/common/LoadingSpinner'
-import { EmptyState } from '@/components/common/EmptyState'
+import { useRoles } from "../hooks/useRoles";
+import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { EmptyState } from "@/components/common/EmptyState";
 import {
   Table,
   TableBody,
@@ -9,19 +9,19 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table'
-import { Card, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+} from "@/components/ui/table";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
 export function RolesList() {
-  const { roles, loading, error } = useRoles()
+  const { roles, loading, error } = useRoles();
 
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <LoadingSpinner size="lg" />
       </div>
-    )
+    );
   }
 
   if (error) {
@@ -31,14 +31,14 @@ export function RolesList() {
           <p className="text-destructive">{error}</p>
         </CardContent>
       </Card>
-    )
+    );
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Roles"
-        description="View available roles and their permissions (read-only)"
+        description="View available roles: QC, CSA, Supervisor, Viewer, Tenant Admin (read-only)"
       />
       {roles.length === 0 ? (
         <EmptyState title="No roles found" />
@@ -79,6 +79,5 @@ export function RolesList() {
         </Card>
       )}
     </div>
-  )
+  );
 }
-

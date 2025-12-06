@@ -9,7 +9,7 @@ export const API_ENDPOINTS = {
   PROJECTS: "/api/v1/projects",
   TEAMS: "/api/v1/teams",
   ROLES: "/api/v1/roles",
-  USERS: "/Users", // TODO: Update to BFF endpoint when available
+  USERS: "/api/v1/users",
   AGENTS: "/api/v1/agents",
   // Admin endpoints for write operations
   ADMIN_COMPANIES: "/api/v1/admin/companies",

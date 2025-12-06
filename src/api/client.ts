@@ -3,6 +3,7 @@ import type { ApiError } from "@/types";
 import { getApiBaseUrl } from "@/lib/api-helpers";
 import { useProfileStore } from "@/store/profileStore";
 import { getUserAndRoleIds } from "@/lib/profile-mapping";
+import { getRoleNameFromProfile } from "@/lib/access-control";
 
 /**
  * Create and configure Axios instance
@@ -42,9 +43,13 @@ apiClient.interceptors.request.use(
           if (!hasRoleId) {
             config.headers['x-role-id'] = ids.roleId;
           }
-          // Set x-role-name from profile label (matches BFF expectations)
+          // Set x-role-name using mapped role name (matches BFF expectations)
+          // Backend expects "Entity Administrator", not "Tenant Admin"
           if (!hasRoleName) {
-            config.headers['x-role-name'] = selectedProfile.label;
+            const roleName = getRoleNameFromProfile(selectedProfile);
+            if (roleName) {
+              config.headers['x-role-name'] = roleName;
+            }
           }
         }
       }
@@ -90,11 +95,11 @@ apiClient.interceptors.response.use(
     if (requestId && response.data && typeof response.data === 'object') {
       // Attach to outer wrapper
       (response.data as { _requestId?: string })._requestId = requestId;
-      
+
       // Also attach to inner data if it exists (for call details: response.data.data)
       const responseData = response.data as { data?: unknown; _requestId?: string };
-      if ('data' in responseData && 
-          responseData.data && 
+      if ('data' in responseData &&
+          responseData.data &&
           typeof responseData.data === 'object') {
         (responseData.data as { _requestId?: string })._requestId = requestId;
       }

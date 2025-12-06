@@ -55,7 +55,12 @@ export type CompaniesResponse = Company[]
 export type ProjectsResponse = Project[]
 export type TeamsResponse = Team[]
 export type AgentsResponse = Agent[]
-export type UsersResponse = User[]
+export interface UsersResponse {
+  data: User[]
+  meta: {
+    count: number
+  }
+}
 export type ProfilesResponse = Profile[]
 export type NotificationsResponse = Notification[]
 

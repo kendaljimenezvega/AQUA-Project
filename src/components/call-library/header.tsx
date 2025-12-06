@@ -1,16 +1,31 @@
 import { Link, useLocation } from "react-router-dom";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { RoleSelector } from "@/components/call-library/RoleSelector";
+import { useProfileStore } from "@/store/profileStore";
 
 export function CallLibraryHeader() {
   const location = useLocation();
+  const selectedProfile = useProfileStore((state) => state.selectedProfile);
 
-  const navItems = [
+  // Check if user has admin access (reactive to profile changes)
+  const hasAdminAccess = selectedProfile
+    ? ["tenant-admin", "platform-admin"].includes(selectedProfile.id)
+    : false;
+
+  const baseNavItems = [
     { label: "Call Library", to: "/calls" },
     { label: "Team", to: "/team" },
     { label: "Companies", to: "/companies" },
     { label: "Analytics", to: "/analytics" },
   ];
+
+  const adminNavItems = [
+    { label: "Users", to: "/users" },
+    { label: "Roles", to: "/roles" },
+  ];
+
+  // Combine base navigation with admin navigation if user has access
+  const navItems = [...baseNavItems, ...(hasAdminAccess ? adminNavItems : [])];
 
   return (
     <header className="flex items-center justify-between px-6 py-4 border-b border-border bg-background">
@@ -29,12 +44,17 @@ export function CallLibraryHeader() {
                 location.pathname.startsWith("/companies")) ||
               (item.to === "/analytics" &&
                 location.pathname.startsWith("/analytics"));
+            const isAdminItem = item.to === "/users" || item.to === "/roles";
+            const isActiveForAdmin = isAdminItem
+              ? location.pathname === item.to
+              : isActive;
+
             return (
               <Link
                 key={item.label}
                 to={item.to}
                 className={`text-sm font-medium transition-colors ${
-                  isActive
+                  isActiveForAdmin
                     ? "text-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
