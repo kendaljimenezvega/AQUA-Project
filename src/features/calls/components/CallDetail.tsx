@@ -52,7 +52,7 @@ import type { Call, SentimentAnalysis } from "@/types/call";
 export function CallDetail() {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
-  const { call, loading, error, refetch } = useCallDetail(id || "");
+  const { call, loading, error, requestId, refetch } = useCallDetail(id || "");
   const { invalidateCache } = useCallStore();
 
   // Initialize activeTab from query param if present, otherwise default to "summary"
@@ -111,6 +111,7 @@ export function CallDetail() {
       setActiveTab={setActiveTab}
       refetchCall={refetch}
       invalidateCache={invalidateCache}
+      requestId={requestId}
     />
   );
 }
@@ -121,12 +122,14 @@ function CallDetailContent({
   setActiveTab,
   refetchCall,
   invalidateCache,
+  requestId,
 }: {
   call: Call;
   activeTab: "summary" | "transcript" | "overrides";
   setActiveTab: (tab: "summary" | "transcript" | "overrides") => void;
   refetchCall: () => Promise<void>;
   invalidateCache: () => void;
+  requestId: string | null;
 }) {
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
   const isReadOnly = selectedProfile?.id === "csa";
@@ -555,6 +558,19 @@ function CallDetailContent({
           />
         )}
       </div>
+
+      {/* Request ID Footer */}
+      {requestId && (
+        <div
+          className="mt-6 pt-4 border-t text-xs text-muted-foreground"
+          data-testid="call-detail-request-id"
+        >
+          <span className="font-medium">Request ID:</span>{' '}
+          <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
+            {requestId}
+          </code>
+        </div>
+      )}
     </div>
   );
 }

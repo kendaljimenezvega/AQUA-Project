@@ -8,19 +8,18 @@ name: CI Pipeline
 # PRs targeting main/master/develop will trigger CI regardless of source branch
 
 on:
-  push:
-    branches:
-      - main
-      - master
-      - develop
-      - "feature/**"
-      - "release/**"
-      - "hotfix/**"
+  # Full CI on pull requests - blocks merge if fails
   pull_request:
     branches:
       - main
       - master
       - develop
+  # Quick validation on main/master after merge (optional)
+  push:
+    branches:
+      - main
+      - master
+  # Manual trigger for testing
   workflow_dispatch:
     inputs:
       run_e2e:
