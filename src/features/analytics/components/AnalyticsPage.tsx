@@ -91,7 +91,11 @@ export function AnalyticsPage() {
         </Card>
       )}
 
-      <AnalyticsHeader filters={filters} onFiltersChange={setFilters} />
+      <AnalyticsHeader
+        filters={filters}
+        onFiltersChange={setFilters}
+        statistics={statistics}
+      />
 
       {/* Loading state */}
       {loading && (

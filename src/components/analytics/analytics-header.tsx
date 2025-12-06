@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ChevronDown, Loader2, X } from "lucide-react";
+import { ChevronDown, Loader2, X, Download, FileText, FileJson } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import {
   Popover,
@@ -13,23 +13,28 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 import { getCompanies } from "@/api/companies";
 import { getProjects } from "@/api/projects";
 import { getAgents } from "@/api/agents";
 import { handleApiError } from "@/api/client";
-import type { StatisticsFilters } from "@/types/statistics";
+import { exportAsCSV, exportAsJSON } from "@/lib/statistics-export";
+import type { StatisticsFilters, StatisticsResponse } from "@/types/statistics";
 import type { Company, Project, Agent } from "@/types";
 
 interface AnalyticsHeaderProps {
   filters: StatisticsFilters;
   onFiltersChange: (filters: StatisticsFilters) => void;
+  statistics?: StatisticsResponse | null;
 }
 
 export function AnalyticsHeader({
   filters,
   onFiltersChange,
+  statistics,
 }: AnalyticsHeaderProps) {
   const [dateOpen, setDateOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [agents, setAgents] = useState<Agent[]>([]);
@@ -150,11 +155,65 @@ export function AnalyticsHeader({
       ? `Select date, selected ${formatDateDisplay(dateString)}`
       : "Select date, no date selected";
 
+  // Handle export actions
+  const handleExportCSV = () => {
+    if (statistics) {
+      exportAsCSV(statistics, filters);
+      setExportMenuOpen(false);
+    }
+  };
+
+  const handleExportJSON = () => {
+    if (statistics) {
+      exportAsJSON(statistics, filters);
+      setExportMenuOpen(false);
+    }
+  };
+
+  const canExport = statistics && statistics.data.totalCalls > 0;
+
   return (
     <div className="space-y-4">
-      <h1 className="text-foreground font-inter text-[30px] font-semibold leading-9 tracking-[-0.225px]">
-        Analytics
-      </h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-foreground font-inter text-[30px] font-semibold leading-9 tracking-[-0.225px]">
+          Analytics
+        </h1>
+        {canExport && (
+          <Popover open={exportMenuOpen} onOpenChange={setExportMenuOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="default"
+                size="sm"
+                className="text-sm"
+                aria-label="Export statistics"
+              >
+                <Download className="h-4 w-4" />
+                <span>Export</span>
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-48 p-2" align="end">
+              <div className="space-y-1">
+                <Button
+                  variant="ghost"
+                  className="w-full justify-start gap-2"
+                  onClick={handleExportCSV}
+                >
+                  <FileText className="h-4 w-4" />
+                  <span>Export as CSV</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="w-full justify-start gap-2"
+                  onClick={handleExportJSON}
+                >
+                  <FileJson className="h-4 w-4" />
+                  <span>Export as JSON</span>
+                </Button>
+              </div>
+            </PopoverContent>
+          </Popover>
+        )}
+      </div>
       <div className="flex flex-wrap gap-4">
         {/* Date Filter */}
         <div className="space-y-1">
