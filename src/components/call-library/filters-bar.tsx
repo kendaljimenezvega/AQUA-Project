@@ -1,11 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Search, ChevronDown } from "lucide-react";
+import * as SelectPrimitive from "@radix-ui/react-select";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SelectSeparator,
 } from "@/components/ui/select";
 import {
   Popover,
@@ -38,20 +40,36 @@ function convertDateFilterToRange(value: string): {
       const yesterdayStr = yesterday.toISOString().split("T")[0];
       return { from: yesterdayStr, to: yesterdayStr };
     }
-    case "week": {
+    case "last7days": {
       const weekAgo = new Date(today);
       weekAgo.setDate(weekAgo.getDate() - 7);
       const weekAgoStr = weekAgo.toISOString().split("T")[0];
       const todayStr = today.toISOString().split("T")[0];
       return { from: weekAgoStr, to: todayStr };
     }
-    case "month": {
+    case "last30days": {
       const monthAgo = new Date(today);
-      monthAgo.setMonth(monthAgo.getMonth() - 1);
+      monthAgo.setDate(monthAgo.getDate() - 30);
       const monthAgoStr = monthAgo.toISOString().split("T")[0];
       const todayStr = today.toISOString().split("T")[0];
       return { from: monthAgoStr, to: todayStr };
     }
+    case "thismonth": {
+      const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+      const firstDayStr = firstDayOfMonth.toISOString().split("T")[0];
+      const todayStr = today.toISOString().split("T")[0];
+      return { from: firstDayStr, to: todayStr };
+    }
+    case "lastmonth": {
+      const firstDayOfLastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      const lastDayOfLastMonth = new Date(today.getFullYear(), today.getMonth(), 0);
+      const firstDayStr = firstDayOfLastMonth.toISOString().split("T")[0];
+      const lastDayStr = lastDayOfLastMonth.toISOString().split("T")[0];
+      return { from: firstDayStr, to: lastDayStr };
+    }
+    case "custom":
+      // Custom range - not yet functional
+      return {}; // No date filter for now
     case "all":
     default:
       return {}; // No date filter
@@ -73,24 +91,90 @@ const FLAG_BFF_TO_UI_MAP: Record<string, string> = {
   low: "good",
 };
 
+/**
+ * Map date filter values to display text
+ */
+const DATE_FILTER_DISPLAY_MAP: Record<string, string> = {
+  today: "Today",
+  yesterday: "Yesterday",
+  last7days: "Last 7 days",
+  last30days: "Last 30 days",
+  thismonth: "This month",
+  lastmonth: "Last month",
+  custom: "Custom Range...",
+  all: "All Time",
+};
+
 export function FiltersBar() {
   const { filters, updateFilter } = useCallStore();
   const [searchQuery, setSearchQuery] = useState("");
-  const [dateFilter, setDateFilter] = useState("all");
+  const [dateFilter, setDateFilter] = useState("today");
   const [selectedFlags, setSelectedFlags] = useState<string[]>([]);
   const [scoreFilter, setScoreFilter] = useState("all");
   const [flagPopoverOpen, setFlagPopoverOpen] = useState(false);
+  const isUserSelectionRef = useRef(false);
 
   // Note: Search input is displayed per Figma design but not connected to API
   // API does not currently support full-text search parameter
 
-  // Initialize from store filters
+  // Initialize from store filters - only on mount or when filters change externally
   useEffect(() => {
-    if (filters.date_from || filters.date_to) {
-      // Determine which date filter matches current filters
-      // For simplicity, default to "all" if dates are set
-      setDateFilter("all");
+    // Don't override user selection
+    if (isUserSelectionRef.current) {
+      isUserSelectionRef.current = false;
+      return;
     }
+
+    if (filters.date_from || filters.date_to) {
+      // Try to detect which preset matches the current date filters
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const todayStr = today.toISOString().split("T")[0];
+
+      const yesterday = new Date(today);
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yesterdayStr = yesterday.toISOString().split("T")[0];
+
+      const weekAgo = new Date(today);
+      weekAgo.setDate(weekAgo.getDate() - 7);
+      const weekAgoStr = weekAgo.toISOString().split("T")[0];
+
+      const monthAgo = new Date(today);
+      monthAgo.setDate(monthAgo.getDate() - 30);
+      const monthAgoStr = monthAgo.toISOString().split("T")[0];
+
+      const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+      const firstDayStr = firstDayOfMonth.toISOString().split("T")[0];
+
+      const firstDayOfLastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      const lastDayOfLastMonth = new Date(today.getFullYear(), today.getMonth(), 0);
+      const firstDayLastMonthStr = firstDayOfLastMonth.toISOString().split("T")[0];
+      const lastDayLastMonthStr = lastDayOfLastMonth.toISOString().split("T")[0];
+
+      // Check which preset matches
+      if (filters.date_from === todayStr && filters.date_to === todayStr) {
+        setDateFilter("today");
+      } else if (filters.date_from === yesterdayStr && filters.date_to === yesterdayStr) {
+        setDateFilter("yesterday");
+      } else if (filters.date_from === weekAgoStr && filters.date_to === todayStr) {
+        setDateFilter("last7days");
+      } else if (filters.date_from === monthAgoStr && filters.date_to === todayStr) {
+        setDateFilter("last30days");
+      } else if (filters.date_from === firstDayStr && filters.date_to === todayStr) {
+        setDateFilter("thismonth");
+      } else if (filters.date_from === firstDayLastMonthStr && filters.date_to === lastDayLastMonthStr) {
+        setDateFilter("lastmonth");
+      } else {
+        // If no preset matches, keep current selection or default to "all"
+        // Don't reset if user just made a selection
+      }
+    } else if (!filters.date_from && !filters.date_to) {
+      // No date filters - default to "today" if not already set
+      if (dateFilter === "all") {
+        setDateFilter("today");
+      }
+    }
+
     if (filters.flagged && filters.flagged.length > 0) {
       // Map BFF flagged array back to UI format
       const uiFlags = filters.flagged.map((f) => FLAG_BFF_TO_UI_MAP[f]);
@@ -156,6 +240,7 @@ export function FiltersBar() {
         <Select
           value={dateFilter}
           onValueChange={(value: string) => {
+            isUserSelectionRef.current = true;
             setDateFilter(value);
             const dateRange = convertDateFilterToRange(value);
             if (dateRange.from) {
@@ -171,14 +256,54 @@ export function FiltersBar() {
           }}
         >
           <SelectTrigger className="w-[140px] h-10">
-            <SelectValue placeholder="Today" />
+            <SelectValue placeholder="Today">
+              {DATE_FILTER_DISPLAY_MAP[dateFilter] || "Today"}
+            </SelectValue>
           </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="today">Today</SelectItem>
-            <SelectItem value="yesterday">Yesterday</SelectItem>
-            <SelectItem value="week">This Week</SelectItem>
-            <SelectItem value="month">This Month</SelectItem>
-            <SelectItem value="all">All Time</SelectItem>
+          <SelectContent className="w-44 rounded-bl-md rounded-br-md shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] border-l border-r border-b border-primary/80 p-[5px] [&>div[data-radix-select-viewport]]:p-0 bg-white dark:bg-popover">
+            <SelectItem
+              value="today"
+              className="pl-9 pr-2 py-1.5 bg-white dark:bg-popover hover:bg-primary/10 focus:bg-primary/10 data-[highlighted]:bg-primary/10 rounded-none [&>span:last-child]:text-primary [&>span:last-child]:text-sm [&>span:last-child]:font-medium [&>span:last-child]:font-['Inter'] [&>span:last-child]:leading-5"
+            >
+              Today
+            </SelectItem>
+            <SelectItem
+              value="yesterday"
+              className="pl-9 pr-2 py-1.5 bg-white dark:bg-popover hover:bg-primary/10 focus:bg-primary/10 data-[highlighted]:bg-primary/10 rounded-md [&>span:last-child]:text-primary [&>span:last-child]:text-sm [&>span:last-child]:font-medium [&>span:last-child]:font-['Inter'] [&>span:last-child]:leading-5"
+            >
+              Yesterday
+            </SelectItem>
+            <SelectItem
+              value="last7days"
+              className="pl-9 pr-2 py-1.5 bg-white dark:bg-popover hover:bg-primary/10 focus:bg-primary/10 data-[highlighted]:bg-primary/10 rounded-none [&>span:last-child]:text-primary [&>span:last-child]:text-sm [&>span:last-child]:font-medium [&>span:last-child]:font-['Inter'] [&>span:last-child]:leading-5"
+            >
+              Last 7 days
+            </SelectItem>
+            <SelectItem
+              value="last30days"
+              className="pl-9 pr-2 py-1.5 bg-white dark:bg-popover hover:bg-primary/10 focus:bg-primary/10 data-[highlighted]:bg-primary/10 rounded-none [&>span:last-child]:text-primary [&>span:last-child]:text-sm [&>span:last-child]:font-medium [&>span:last-child]:font-['Inter'] [&>span:last-child]:leading-5"
+            >
+              Last 30 days
+            </SelectItem>
+            <SelectItem
+              value="thismonth"
+              className="pl-9 pr-2 py-1.5 bg-white dark:bg-popover hover:bg-primary/10 focus:bg-primary/10 data-[highlighted]:bg-primary/10 rounded-none [&>span:last-child]:text-primary [&>span:last-child]:text-sm [&>span:last-child]:font-medium [&>span:last-child]:font-['Inter'] [&>span:last-child]:leading-5"
+            >
+              This month
+            </SelectItem>
+            <SelectItem
+              value="lastmonth"
+              className="pl-9 pr-2 py-1.5 bg-white dark:bg-popover hover:bg-primary/10 focus:bg-primary/10 data-[highlighted]:bg-primary/10 rounded-none [&>span:last-child]:text-primary [&>span:last-child]:text-sm [&>span:last-child]:font-medium [&>span:last-child]:font-['Inter'] [&>span:last-child]:leading-5"
+            >
+              Last month
+            </SelectItem>
+            <SelectSeparator className="h-0 outline outline-1 outline-offset-[-0.50px] outline-slate-100 dark:outline-slate-700 my-0 bg-white dark:bg-popover" />
+            <SelectItem
+              value="custom"
+              className="pl-9 pr-2 py-1.5 bg-white dark:bg-popover border-t border-primary/30 dark:border-primary/20 hover:bg-primary/10 focus:bg-primary/10 data-[highlighted]:bg-primary/10 rounded-none [&>span:last-child]:text-primary [&>span:last-child]:text-sm [&>span:last-child]:font-medium [&>span:last-child]:font-['Inter'] [&>span:last-child]:leading-5"
+            >
+              Custom Range...
+            </SelectItem>
           </SelectContent>
         </Select>
       </div>

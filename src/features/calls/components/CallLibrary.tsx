@@ -249,7 +249,7 @@ export function CallLibrary() {
         </div>
       ) : (
         <>
-          <div className="self-stretch text-muted-foreground font-inter text-sm font-normal leading-5">
+          <div className="text-muted-foreground font-inter text-sm font-normal leading-5">
             Showing {meta?.count ?? calls.length}{" "}
             {meta?.count === 1 ||
             (meta?.count === undefined && calls.length === 1)
