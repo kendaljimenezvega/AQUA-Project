@@ -8,10 +8,12 @@ import { useStatistics } from "../hooks/useStatistics";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Card, CardContent } from "@/components/ui/card";
-import { AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { AlertCircle, Download, FileJson } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useProfileStore } from "@/store/profileStore";
 import { ROUTES } from "@/constants/routes";
+import { exportAsCSV, exportAsJSON } from "@/lib/statistics-export";
 import type { StatisticsFilters } from "@/types/statistics";
 
 const ANALYTICS_FILTERS_STORAGE_KEY = "analytics-filters";
@@ -56,6 +58,19 @@ export function AnalyticsPage() {
 
   const { statistics, loading, error } = useStatistics(filters);
 
+  // Export handlers (US26)
+  const handleExportCSV = () => {
+    if (statistics) {
+      exportAsCSV(statistics, filters);
+    }
+  };
+
+  const handleExportJSON = () => {
+    if (statistics) {
+      exportAsJSON(statistics, filters);
+    }
+  };
+
   // Hide Analytics from CSA
   if (isCSA) {
     return <Navigate to={ROUTES.CALLS} replace />;
@@ -91,7 +106,34 @@ export function AnalyticsPage() {
         </Card>
       )}
 
-      <AnalyticsHeader filters={filters} onFiltersChange={setFilters} />
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex-1">
+          <AnalyticsHeader filters={filters} onFiltersChange={setFilters} />
+        </div>
+        {/* US26: Export buttons - only show when statistics are available */}
+        {!loading && !error && statistics && statistics.data.totalCalls > 0 && (
+          <div className="flex items-center gap-2 pt-8">
+            <Button
+              onClick={handleExportCSV}
+              disabled={!statistics}
+              className="flex items-center gap-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
+              aria-label="Export statistics as CSV"
+            >
+              <Download className="h-4 w-4" />
+              <span>Export CSV</span>
+            </Button>
+            <Button
+              onClick={handleExportJSON}
+              disabled={!statistics}
+              className="flex items-center gap-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
+              aria-label="Export statistics as JSON"
+            >
+              <FileJson className="h-4 w-4" />
+              <span>Export JSON</span>
+            </Button>
+          </div>
+        )}
+      </div>
 
       {/* Loading state */}
       {loading && (
