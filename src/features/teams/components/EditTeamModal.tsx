@@ -1,32 +1,32 @@
-import { useState, useEffect } from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import * as z from 'zod'
+import { useState, useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { updateTeam } from '@/api/teams'
-import { showSuccessToast, showErrorToast } from '@/lib/toast'
-import type { Team } from '@/types'
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { updateTeam } from "@/api/teams";
+import { showSuccessToast, showErrorToast } from "@/lib/toast";
+import type { Team } from "@/types";
 
 const teamFormSchema = z.object({
-  name: z.string().min(1, 'Team name is required'),
-})
+  name: z.string().min(1, "Team name is required"),
+});
 
-type TeamFormValues = z.infer<typeof teamFormSchema>
+type TeamFormValues = z.infer<typeof teamFormSchema>;
 
 interface EditTeamModalProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  team: Team | null
-  onSuccess?: () => void
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  team: Team | null;
+  onSuccess?: () => void;
 }
 
 export function EditTeamModal({
@@ -35,7 +35,7 @@ export function EditTeamModal({
   team,
   onSuccess,
 }: EditTeamModalProps) {
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(false);
 
   const {
     register,
@@ -45,41 +45,44 @@ export function EditTeamModal({
   } = useForm<TeamFormValues>({
     resolver: zodResolver(teamFormSchema),
     defaultValues: {
-      name: '',
+      name: "",
     },
-  })
+  });
 
   // Reset form when team changes
   useEffect(() => {
     if (team) {
       reset({
         name: team.name,
-      })
+      });
     }
-  }, [team, reset])
+  }, [team, reset]);
 
   const onSubmit = async (data: TeamFormValues) => {
-    if (!team) return
+    if (!team) return;
 
-    setLoading(true)
+    setLoading(true);
     try {
       await updateTeam(team.id, {
         name: data.name,
-      })
+      });
 
-      reset()
-      onOpenChange(false)
-      showSuccessToast('Team updated successfully')
-      onSuccess?.()
+      reset();
+      showSuccessToast("Team updated successfully");
+      // Close modal first, then trigger refetch
+      onOpenChange(false);
+      // Call onSuccess to trigger refetch in parent component
+      onSuccess?.();
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to update team'
-      showErrorToast(errorMessage)
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to update team";
+      showErrorToast(errorMessage);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
-  if (!team) return null
+  if (!team) return null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -92,13 +95,11 @@ export function EditTeamModal({
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="name">Team Name</Label>
-              <Input
-                id="name"
-                {...register('name')}
-                placeholder="Team Name"
-              />
+              <Input id="name" {...register("name")} placeholder="Team Name" />
               {errors.name && (
-                <p className="text-sm text-destructive">{errors.name.message}</p>
+                <p className="text-sm text-destructive">
+                  {errors.name.message}
+                </p>
               )}
             </div>
           </div>
@@ -112,14 +113,11 @@ export function EditTeamModal({
               Cancel
             </Button>
             <Button type="submit" disabled={loading}>
-              {loading ? 'Updating...' : 'Update Team'}
+              {loading ? "Updating..." : "Update Team"}
             </Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
-  )
+  );
 }
-
-
-

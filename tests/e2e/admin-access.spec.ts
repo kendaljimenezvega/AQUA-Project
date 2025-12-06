@@ -28,10 +28,18 @@ test.describe("Admin Access Control (FR7)", () => {
     // Navigate to Users page
     await page.click('nav a[href="/users"]');
     await page.waitForURL("**/users");
+    
+    // Wait for the page container to appear (lazy-loaded component)
+    await page.waitForSelector('[data-testid="users-page"]', { timeout: 15000 });
+    
+    // Wait for loading spinner to disappear
+    await page.waitForFunction(
+      () => !document.querySelector('[aria-label="Loading"]'),
+      { timeout: 15000 }
+    );
+    
+    // Wait for network to be idle
     await page.waitForLoadState("networkidle");
-
-    // Wait for lazy-loaded component to render
-    await page.waitForSelector("h1", { timeout: 10000 });
 
     // Verify Users page is accessible
     await expect(page.locator("h1:has-text('Users')")).toBeVisible({ timeout: 10000 });
@@ -44,10 +52,18 @@ test.describe("Admin Access Control (FR7)", () => {
     // Navigate to Roles page
     await page.click('nav a[href="/roles"]');
     await page.waitForURL("**/roles");
+    
+    // Wait for the page container to appear (lazy-loaded component)
+    await page.waitForSelector('[data-testid="roles-page"]', { timeout: 15000 });
+    
+    // Wait for loading spinner to disappear
+    await page.waitForFunction(
+      () => !document.querySelector('[aria-label="Loading"]'),
+      { timeout: 15000 }
+    );
+    
+    // Wait for network to be idle
     await page.waitForLoadState("networkidle");
-
-    // Wait for lazy-loaded component to render
-    await page.waitForSelector("h1", { timeout: 10000 });
 
     // Verify Roles page is accessible
     await expect(page.locator("h1:has-text('Roles')")).toBeVisible({ timeout: 10000 });
@@ -117,16 +133,27 @@ test.describe("Admin Access Control (FR7)", () => {
     // Navigate to Users page
     await page.click('nav a[href="/users"]');
     await page.waitForURL("**/users");
+    
+    // Wait for the page container to appear (lazy-loaded component)
+    await page.waitForSelector('[data-testid="users-page"]', { timeout: 15000 });
+    
+    // Wait for loading spinner to disappear
+    await page.waitForFunction(
+      () => !document.querySelector('[aria-label="Loading"]'),
+      { timeout: 15000 }
+    );
+    
+    // Wait for network to be idle
     await page.waitForLoadState("networkidle");
 
-    // Wait for lazy-loaded component and page header
+    // Wait for page header
     await page.waitForSelector("h1:has-text('Users')", { timeout: 10000 });
 
     // Wait for users table to load (either table or empty state)
-    await page.waitForSelector("table, [data-testid='empty-state']", { timeout: 10000 });
+    await page.waitForSelector('[data-testid="users-table"], [data-testid="empty-state"]', { timeout: 10000 });
 
     // If table exists, verify table headers
-    const table = page.locator("table");
+    const table = page.locator('[data-testid="users-table"]');
     let tableExists = false;
     try {
       tableExists = await table.isVisible({ timeout: 5000 });
@@ -158,16 +185,27 @@ test.describe("Admin Access Control (FR7)", () => {
     // Navigate to Roles page
     await page.click('nav a[href="/roles"]');
     await page.waitForURL("**/roles");
+    
+    // Wait for the page container to appear (lazy-loaded component)
+    await page.waitForSelector('[data-testid="roles-page"]', { timeout: 15000 });
+    
+    // Wait for loading spinner to disappear
+    await page.waitForFunction(
+      () => !document.querySelector('[aria-label="Loading"]'),
+      { timeout: 15000 }
+    );
+    
+    // Wait for network to be idle
     await page.waitForLoadState("networkidle");
 
-    // Wait for lazy-loaded component and page header
+    // Wait for page header
     await page.waitForSelector("h1:has-text('Roles')", { timeout: 10000 });
 
     // Wait for roles table to load (either table or empty state)
-    await page.waitForSelector("table, [data-testid='empty-state']", { timeout: 10000 });
+    await page.waitForSelector('[data-testid="roles-table"], [data-testid="empty-state"]', { timeout: 10000 });
 
     // If table exists, verify table headers
-    const table = page.locator("table");
+    const table = page.locator('[data-testid="roles-table"]');
     let tableExists = false;
     try {
       tableExists = await table.isVisible({ timeout: 5000 });

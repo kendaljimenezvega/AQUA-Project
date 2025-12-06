@@ -28,8 +28,10 @@ export async function getAgents(): Promise<AgentsResponse> {
  * Get agent by ID
  */
 export async function getAgentById(id: string): Promise<Agent> {
-  const response = await apiClient.get<Agent>(`${endpoints.agents()}/${id}`);
-  return response.data;
+  const response = await apiClient.get<{ data: Agent }>(
+    `${endpoints.adminAgents()}/${id}`
+  );
+  return response.data.data;
 }
 
 /**

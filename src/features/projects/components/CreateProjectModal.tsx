@@ -83,11 +83,14 @@ export function CreateProjectModal({
       });
 
       reset();
-      onOpenChange(false);
       showSuccessToast("Project created successfully");
+      // Close modal first, then trigger refetch
+      onOpenChange(false);
+      // Call onSuccess to trigger refetch in parent component
       onSuccess?.();
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Failed to create project";
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to create project";
       showErrorToast(errorMessage);
     } finally {
       setLoading(false);
@@ -187,4 +190,3 @@ export function CreateProjectModal({
     </Dialog>
   );
 }
-

@@ -137,8 +137,7 @@ export function TeamPage() {
         <CreateAgentModal
           open={modalOpen}
           onOpenChange={setModalOpen}
-          onSuccess={async () => {
-            setModalOpen(false);
+          onSuccess={() => {
             // Trigger refetch by incrementing the trigger
             setRefetchTrigger((prev) => prev + 1);
           }}

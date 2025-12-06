@@ -1,8 +1,8 @@
-import { useState } from 'react'
-import { useProjects } from '../hooks/useProjects'
-import { PageHeader } from '@/components/common/PageHeader'
-import { LoadingSpinner } from '@/components/common/LoadingSpinner'
-import { EmptyState } from '@/components/common/EmptyState'
+import { useState } from "react";
+import { useProjects } from "../hooks/useProjects";
+import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { EmptyState } from "@/components/common/EmptyState";
 import {
   Table,
   TableBody,
@@ -10,63 +10,63 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table'
-import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Edit, Trash2, Plus } from 'lucide-react'
-import { deleteProject } from '@/api/projects'
-import { DeleteConfirmationDialog } from '@/components/common/DeleteConfirmationDialog'
-import { showSuccessToast, showErrorToast } from '@/lib/toast'
-import { CreateProjectModal } from './CreateProjectModal'
-import { EditProjectModal } from './EditProjectModal'
-import { canManageEntities } from '@/lib/access-control'
-import type { Project } from '@/types'
-
+} from "@/components/ui/table";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Edit, Trash2, Plus } from "lucide-react";
+import { deleteProject } from "@/api/projects";
+import { DeleteConfirmationDialog } from "@/components/common/DeleteConfirmationDialog";
+import { showSuccessToast, showErrorToast } from "@/lib/toast";
+import { CreateProjectModal } from "./CreateProjectModal";
+import { EditProjectModal } from "./EditProjectModal";
+import { canManageEntities } from "@/lib/access-control";
+import type { Project } from "@/types";
 
 export function ProjectList() {
-  const { projects, loading, error, refetch } = useProjects()
-  const [createModalOpen, setCreateModalOpen] = useState(false)
-  const [editModalOpen, setEditModalOpen] = useState(false)
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null)
-  const [deleting, setDeleting] = useState(false)
+  const { projects, loading, error, refetch } = useProjects();
+  const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
-  const canManage = canManageEntities()
+  const canManage = canManageEntities();
 
   const handleDelete = async () => {
-    if (!selectedProject) return
+    if (!selectedProject) return;
 
-    setDeleting(true)
+    setDeleting(true);
     try {
-      await deleteProject(selectedProject.id)
-      showSuccessToast('Project deleted successfully')
-      await refetch()
-      setDeleteDialogOpen(false)
-      setSelectedProject(null)
+      await deleteProject(selectedProject.id);
+      showSuccessToast("Project deleted successfully");
+      await refetch();
+      setDeleteDialogOpen(false);
+      setSelectedProject(null);
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to delete project'
-      showErrorToast(errorMessage)
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to delete project";
+      showErrorToast(errorMessage);
     } finally {
-      setDeleting(false)
+      setDeleting(false);
     }
-  }
+  };
 
   const handleEdit = (project: Project) => {
-    setSelectedProject(project)
-    setEditModalOpen(true)
-  }
+    setSelectedProject(project);
+    setEditModalOpen(true);
+  };
 
   const handleDeleteClick = (project: Project) => {
-    setSelectedProject(project)
-    setDeleteDialogOpen(true)
-  }
+    setSelectedProject(project);
+    setDeleteDialogOpen(true);
+  };
 
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <LoadingSpinner size="lg" />
       </div>
-    )
+    );
   }
 
   if (error) {
@@ -76,7 +76,7 @@ export function ProjectList() {
           <p className="text-destructive">{error}</p>
         </CardContent>
       </Card>
-    )
+    );
   }
 
   return (
@@ -110,7 +110,9 @@ export function ProjectList() {
                 {projects.map((project) => (
                   <TableRow key={project.id}>
                     <TableCell>{project.id}</TableCell>
-                    <TableCell className="font-medium">{project.name}</TableCell>
+                    <TableCell className="font-medium">
+                      {project.name}
+                    </TableCell>
                     {canManage && (
                       <TableCell>
                         <div className="flex items-center gap-2">
@@ -147,8 +149,8 @@ export function ProjectList() {
             open={createModalOpen}
             onOpenChange={setCreateModalOpen}
             onSuccess={async () => {
-              setCreateModalOpen(false)
-              await refetch()
+              // Modal closes itself, just refetch the data
+              await refetch();
             }}
           />
 
@@ -159,9 +161,9 @@ export function ProjectList() {
                 onOpenChange={setEditModalOpen}
                 project={selectedProject}
                 onSuccess={async () => {
-                  setEditModalOpen(false)
-                  setSelectedProject(null)
-                  await refetch()
+                  // Modal closes itself, clear selection and refetch
+                  setSelectedProject(null);
+                  await refetch();
                 }}
               />
               <DeleteConfirmationDialog
@@ -177,6 +179,5 @@ export function ProjectList() {
         </>
       )}
     </div>
-  )
+  );
 }
-

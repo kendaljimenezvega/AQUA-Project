@@ -3,9 +3,9 @@
  * Handles all data endpoints: calls, companies, teams, projects, agents, roles, users, profiles, callSummary, configurations, notifications
  */
 
-import { AxiosInstance } from 'axios';
-import { createBaseClient, ClientConfig } from './base.client';
-import { getConfig } from '../config';
+import axios, { AxiosInstance } from "axios";
+import { createBaseClient, ClientConfig } from "./base.client";
+import { getConfig } from "../config";
 import type {
   CallsResponse,
   Call,
@@ -29,7 +29,7 @@ import type {
   Notification,
   ConfigurationsResponse,
   Configuration,
-} from '../types/api.types';
+} from "../types/api.types";
 
 export class JsonServerClient {
   private client: AxiosInstance;
@@ -52,13 +52,13 @@ export class JsonServerClient {
     const searchParams = new URLSearchParams();
 
     Object.entries(params).forEach(([key, value]) => {
-      if (value !== null && value !== undefined && value !== '') {
+      if (value !== null && value !== undefined && value !== "") {
         searchParams.append(key, String(value));
       }
     });
 
     const queryString = searchParams.toString();
-    return queryString ? `?${queryString}` : '';
+    return queryString ? `?${queryString}` : "";
   }
 
   // ============================================================================
@@ -70,12 +70,18 @@ export class JsonServerClient {
    */
   async getCalls(filters?: CallFilters): Promise<CallsResponse> {
     try {
-      const queryString = filters ? this.buildQueryString(filters as Record<string, unknown>) : '';
-      const response = await this.client.get<CallsResponse>(`/Calls${queryString}`);
+      const queryString = filters
+        ? this.buildQueryString(filters as Record<string, unknown>)
+        : "";
+      const response = await this.client.get<CallsResponse>(
+        `/Calls${queryString}`
+      );
       return response.data;
     } catch (error) {
       throw new Error(
-        `Failed to retrieve calls: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to retrieve calls: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -89,7 +95,9 @@ export class JsonServerClient {
       return response.data;
     } catch (error) {
       throw new Error(
-        `Failed to retrieve call ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to retrieve call ${id}: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -98,17 +106,25 @@ export class JsonServerClient {
    * Patch/update a call by ID
    * Note: JSON Server supports PATCH if the resource exists
    */
-  async patchCall(id: string, data: Partial<Call> & Record<string, unknown>): Promise<Call> {
+  async patchCall(
+    id: string,
+    data: Partial<Call> & Record<string, unknown>
+  ): Promise<Call> {
     try {
       const response = await this.client.patch<Call>(`/Calls/${id}`, data);
       return response.data;
     } catch (error: unknown) {
       const axiosError = error as { response?: { status?: number } };
-      if (axiosError.response?.status === 404 || axiosError.response?.status === 405) {
-        throw new Error('PATCH_NOT_SUPPORTED');
+      if (
+        axiosError.response?.status === 404 ||
+        axiosError.response?.status === 405
+      ) {
+        throw new Error("PATCH_NOT_SUPPORTED");
       }
       throw new Error(
-        `Failed to update call ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to update call ${id}: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -122,12 +138,18 @@ export class JsonServerClient {
    */
   async getCallSummary(filters?: CallFilters): Promise<CallSummaryResponse> {
     try {
-      const queryString = filters ? this.buildQueryString(filters as Record<string, unknown>) : '';
-      const response = await this.client.get<CallSummaryResponse>(`/CallSummary${queryString}`);
+      const queryString = filters
+        ? this.buildQueryString(filters as Record<string, unknown>)
+        : "";
+      const response = await this.client.get<CallSummaryResponse>(
+        `/CallSummary${queryString}`
+      );
       return response.data;
     } catch (error) {
       throw new Error(
-        `Failed to retrieve call summaries: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to retrieve call summaries: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -141,11 +163,13 @@ export class JsonServerClient {
    */
   async getCompanies(): Promise<CompaniesResponse> {
     try {
-      const response = await this.client.get<CompaniesResponse>('/Companies');
+      const response = await this.client.get<CompaniesResponse>("/Companies");
       return response.data;
     } catch (error) {
       throw new Error(
-        `Failed to retrieve companies: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to retrieve companies: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -158,8 +182,23 @@ export class JsonServerClient {
       const response = await this.client.get<Company>(`/Companies/${id}`);
       return response.data;
     } catch (error) {
+      if (axios.isAxiosError(error)) {
+        if (error.response?.status === 404) {
+          throw new Error(`Company with ID ${id} not found`);
+        }
+        const status = error.response?.status;
+        const message =
+          error.response?.data?.message || error.message || "Unknown error";
+        throw new Error(
+          `Failed to retrieve company ${id}: ${
+            status ? `HTTP ${status} - ` : ""
+          }${message}`
+        );
+      }
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       throw new Error(
-        `Failed to retrieve company ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to retrieve company ${id}: ${errorMessage || "Unknown error"}`
       );
     }
   }
@@ -169,11 +208,13 @@ export class JsonServerClient {
    */
   async createCompany(company: Company): Promise<Company> {
     try {
-      const response = await this.client.post<Company>('/Companies', company);
+      const response = await this.client.post<Company>("/Companies", company);
       return response.data;
     } catch (error) {
       throw new Error(
-        `Failed to create company: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to create company: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -183,11 +224,29 @@ export class JsonServerClient {
    */
   async updateCompany(id: string, company: Partial<Company>): Promise<Company> {
     try {
-      const response = await this.client.patch<Company>(`/Companies/${id}`, company);
+      const response = await this.client.patch<Company>(
+        `/Companies/${id}`,
+        company
+      );
       return response.data;
     } catch (error) {
+      if (axios.isAxiosError(error)) {
+        if (error.response?.status === 404) {
+          throw new Error(`Company with ID ${id} not found`);
+        }
+        const status = error.response?.status;
+        const message =
+          error.response?.data?.message || error.message || "Unknown error";
+        throw new Error(
+          `Failed to update company ${id}: ${
+            status ? `HTTP ${status} - ` : ""
+          }${message}`
+        );
+      }
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       throw new Error(
-        `Failed to update company ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to update company ${id}: ${errorMessage || "Unknown error"}`
       );
     }
   }
@@ -197,10 +256,28 @@ export class JsonServerClient {
    */
   async deleteCompany(id: string): Promise<void> {
     try {
-      await this.client.delete(`/Companies/${id}`);
+      const response = await this.client.delete(`/Companies/${id}`);
+      // JSON Server returns 200 or 204 on successful deletion
+      if (response.status >= 200 && response.status < 300) {
+        return;
+      }
     } catch (error) {
+      if (axios.isAxiosError(error)) {
+        if (error.response?.status === 404) {
+          throw new Error(`Company with ID ${id} not found`);
+        }
+        const status = error.response?.status;
+        const message = error.response?.data?.message || error.message;
+        throw new Error(
+          `Failed to delete company ${id}: ${
+            status ? `HTTP ${status} - ` : ""
+          }${message}`
+        );
+      }
       throw new Error(
-        `Failed to delete company ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to delete company ${id}: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -214,11 +291,13 @@ export class JsonServerClient {
    */
   async getProjects(): Promise<ProjectsResponse> {
     try {
-      const response = await this.client.get<ProjectsResponse>('/Projects');
+      const response = await this.client.get<ProjectsResponse>("/Projects");
       return response.data;
     } catch (error) {
       throw new Error(
-        `Failed to retrieve projects: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to retrieve projects: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -231,8 +310,23 @@ export class JsonServerClient {
       const response = await this.client.get<Project>(`/Projects/${id}`);
       return response.data;
     } catch (error) {
+      if (axios.isAxiosError(error)) {
+        if (error.response?.status === 404) {
+          throw new Error(`Project with ID ${id} not found`);
+        }
+        const status = error.response?.status;
+        const message =
+          error.response?.data?.message || error.message || "Unknown error";
+        throw new Error(
+          `Failed to retrieve project ${id}: ${
+            status ? `HTTP ${status} - ` : ""
+          }${message}`
+        );
+      }
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       throw new Error(
-        `Failed to retrieve project ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to retrieve project ${id}: ${errorMessage || "Unknown error"}`
       );
     }
   }
@@ -242,11 +336,13 @@ export class JsonServerClient {
    */
   async createProject(project: Project): Promise<Project> {
     try {
-      const response = await this.client.post<Project>('/Projects', project);
+      const response = await this.client.post<Project>("/Projects", project);
       return response.data;
     } catch (error) {
       throw new Error(
-        `Failed to create project: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to create project: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -256,11 +352,29 @@ export class JsonServerClient {
    */
   async updateProject(id: string, project: Partial<Project>): Promise<Project> {
     try {
-      const response = await this.client.patch<Project>(`/Projects/${id}`, project);
+      const response = await this.client.patch<Project>(
+        `/Projects/${id}`,
+        project
+      );
       return response.data;
     } catch (error) {
+      if (axios.isAxiosError(error)) {
+        if (error.response?.status === 404) {
+          throw new Error(`Project with ID ${id} not found`);
+        }
+        const status = error.response?.status;
+        const message =
+          error.response?.data?.message || error.message || "Unknown error";
+        throw new Error(
+          `Failed to update project ${id}: ${
+            status ? `HTTP ${status} - ` : ""
+          }${message}`
+        );
+      }
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       throw new Error(
-        `Failed to update project ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to update project ${id}: ${errorMessage || "Unknown error"}`
       );
     }
   }
@@ -270,10 +384,28 @@ export class JsonServerClient {
    */
   async deleteProject(id: string): Promise<void> {
     try {
-      await this.client.delete(`/Projects/${id}`);
+      const response = await this.client.delete(`/Projects/${id}`);
+      // JSON Server returns 200 or 204 on successful deletion
+      if (response.status >= 200 && response.status < 300) {
+        return;
+      }
     } catch (error) {
+      if (axios.isAxiosError(error)) {
+        if (error.response?.status === 404) {
+          throw new Error(`Project with ID ${id} not found`);
+        }
+        const status = error.response?.status;
+        const message = error.response?.data?.message || error.message;
+        throw new Error(
+          `Failed to delete project ${id}: ${
+            status ? `HTTP ${status} - ` : ""
+          }${message}`
+        );
+      }
       throw new Error(
-        `Failed to delete project ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to delete project ${id}: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -287,11 +419,13 @@ export class JsonServerClient {
    */
   async getTeams(): Promise<TeamsResponse> {
     try {
-      const response = await this.client.get<TeamsResponse>('/Teams');
+      const response = await this.client.get<TeamsResponse>("/Teams");
       return response.data;
     } catch (error) {
       throw new Error(
-        `Failed to retrieve teams: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to retrieve teams: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -304,8 +438,23 @@ export class JsonServerClient {
       const response = await this.client.get<Team>(`/Teams/${id}`);
       return response.data;
     } catch (error) {
+      if (axios.isAxiosError(error)) {
+        if (error.response?.status === 404) {
+          throw new Error(`Team with ID ${id} not found`);
+        }
+        const status = error.response?.status;
+        const message =
+          error.response?.data?.message || error.message || "Unknown error";
+        throw new Error(
+          `Failed to retrieve team ${id}: ${
+            status ? `HTTP ${status} - ` : ""
+          }${message}`
+        );
+      }
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       throw new Error(
-        `Failed to retrieve team ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to retrieve team ${id}: ${errorMessage || "Unknown error"}`
       );
     }
   }
@@ -315,11 +464,13 @@ export class JsonServerClient {
    */
   async createTeam(team: Team): Promise<Team> {
     try {
-      const response = await this.client.post<Team>('/Teams', team);
+      const response = await this.client.post<Team>("/Teams", team);
       return response.data;
     } catch (error) {
       throw new Error(
-        `Failed to create team: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to create team: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -332,8 +483,23 @@ export class JsonServerClient {
       const response = await this.client.patch<Team>(`/Teams/${id}`, team);
       return response.data;
     } catch (error) {
+      if (axios.isAxiosError(error)) {
+        if (error.response?.status === 404) {
+          throw new Error(`Team with ID ${id} not found`);
+        }
+        const status = error.response?.status;
+        const message =
+          error.response?.data?.message || error.message || "Unknown error";
+        throw new Error(
+          `Failed to update team ${id}: ${
+            status ? `HTTP ${status} - ` : ""
+          }${message}`
+        );
+      }
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       throw new Error(
-        `Failed to update team ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to update team ${id}: ${errorMessage || "Unknown error"}`
       );
     }
   }
@@ -343,10 +509,28 @@ export class JsonServerClient {
    */
   async deleteTeam(id: string): Promise<void> {
     try {
-      await this.client.delete(`/Teams/${id}`);
+      const response = await this.client.delete(`/Teams/${id}`);
+      // JSON Server returns 200 or 204 on successful deletion
+      if (response.status >= 200 && response.status < 300) {
+        return;
+      }
     } catch (error) {
+      if (axios.isAxiosError(error)) {
+        if (error.response?.status === 404) {
+          throw new Error(`Team with ID ${id} not found`);
+        }
+        const status = error.response?.status;
+        const message = error.response?.data?.message || error.message;
+        throw new Error(
+          `Failed to delete team ${id}: ${
+            status ? `HTTP ${status} - ` : ""
+          }${message}`
+        );
+      }
       throw new Error(
-        `Failed to delete team ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to delete team ${id}: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -360,11 +544,13 @@ export class JsonServerClient {
    */
   async getAgents(): Promise<AgentsResponse> {
     try {
-      const response = await this.client.get<AgentsResponse>('/Agents');
+      const response = await this.client.get<AgentsResponse>("/Agents");
       return response.data;
     } catch (error) {
       throw new Error(
-        `Failed to retrieve agents: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to retrieve agents: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -377,9 +563,67 @@ export class JsonServerClient {
       const response = await this.client.get<Agent>(`/Agents/${id}`);
       return response.data;
     } catch (error) {
-      throw new Error(
-        `Failed to retrieve agent ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
-      );
+      // Handle 404 - agent not found
+      if (axios.isAxiosError(error)) {
+        const status = error.response?.status;
+        if (status === 404) {
+          throw new Error(`Agent with ID ${id} not found`);
+        }
+        // For other HTTP errors, try to extract meaningful message
+        let message = "Unknown error";
+        if (error.response?.data) {
+          const data = error.response.data;
+          // Try to get message from response data
+          if (typeof data === "string") {
+            message = data;
+          } else if (data && typeof data === "object") {
+            // Handle object response - try common error fields
+            if (typeof data.message === "string") {
+              message = data.message;
+            } else if (typeof data.error === "string") {
+              message = data.error;
+            } else {
+              // Last resort: stringify the object
+              try {
+                message = JSON.stringify(data);
+              } catch {
+                message = String(data);
+              }
+            }
+          } else {
+            message = String(data);
+          }
+        } else if (error.message) {
+          message = error.message;
+        }
+        throw new Error(
+          `Failed to retrieve agent ${id}: ${
+            status ? `HTTP ${status} - ` : ""
+          }${message}`
+        );
+      }
+      // For non-axios errors, preserve the original error message
+      let errorMessage = "Unknown error";
+      if (error instanceof Error) {
+        errorMessage = error.message || String(error);
+      } else if (error && typeof error === "object") {
+        // Handle object errors - try to extract meaningful message
+        try {
+          if ("message" in error && typeof error.message === "string") {
+            errorMessage = error.message;
+          } else if ("error" in error && typeof error.error === "string") {
+            errorMessage = error.error;
+          } else {
+            // Try to stringify the object
+            errorMessage = JSON.stringify(error);
+          }
+        } catch {
+          errorMessage = String(error);
+        }
+      } else if (error) {
+        errorMessage = String(error);
+      }
+      throw new Error(`Failed to retrieve agent ${id}: ${errorMessage}`);
     }
   }
 
@@ -388,11 +632,13 @@ export class JsonServerClient {
    */
   async createAgent(agent: Agent): Promise<Agent> {
     try {
-      const response = await this.client.post<Agent>('/Agents', agent);
+      const response = await this.client.post<Agent>("/Agents", agent);
       return response.data;
     } catch (error) {
       throw new Error(
-        `Failed to create agent: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to create agent: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -406,7 +652,9 @@ export class JsonServerClient {
       return response.data;
     } catch (error) {
       throw new Error(
-        `Failed to update agent ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to update agent ${id}: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -416,10 +664,30 @@ export class JsonServerClient {
    */
   async deleteAgent(id: string): Promise<void> {
     try {
-      await this.client.delete(`/Agents/${id}`);
+      const response = await this.client.delete(`/Agents/${id}`);
+      // JSON Server returns 200 or 204 on successful deletion
+      if (response.status >= 200 && response.status < 300) {
+        return;
+      }
     } catch (error) {
+      // Handle 404 - agent not found
+      if (axios.isAxiosError(error)) {
+        if (error.response?.status === 404) {
+          throw new Error(`Agent with ID ${id} not found`);
+        }
+        // For other HTTP errors, include status and message
+        const status = error.response?.status;
+        const message = error.response?.data?.message || error.message;
+        throw new Error(
+          `Failed to delete agent ${id}: ${
+            status ? `HTTP ${status} - ` : ""
+          }${message}`
+        );
+      }
       throw new Error(
-        `Failed to delete agent ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to delete agent ${id}: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -433,11 +701,13 @@ export class JsonServerClient {
    */
   async getRoles(): Promise<RolesResponse> {
     try {
-      const response = await this.client.get<RolesResponse>('/Roles');
+      const response = await this.client.get<RolesResponse>("/Roles");
       return response.data;
     } catch (error) {
       throw new Error(
-        `Failed to retrieve roles: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to retrieve roles: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -451,7 +721,9 @@ export class JsonServerClient {
       return response.data;
     } catch (error) {
       throw new Error(
-        `Failed to retrieve role ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to retrieve role ${id}: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -465,11 +737,13 @@ export class JsonServerClient {
    */
   async getUsers(): Promise<UsersResponse> {
     try {
-      const response = await this.client.get<UsersResponse>('/Users');
+      const response = await this.client.get<UsersResponse>("/Users");
       return response.data;
     } catch (error) {
       throw new Error(
-        `Failed to retrieve users: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to retrieve users: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -483,7 +757,9 @@ export class JsonServerClient {
       return response.data;
     } catch (error) {
       throw new Error(
-        `Failed to retrieve user ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to retrieve user ${id}: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -497,11 +773,13 @@ export class JsonServerClient {
    */
   async getProfiles(): Promise<ProfilesResponse> {
     try {
-      const response = await this.client.get<ProfilesResponse>('/Profiles');
+      const response = await this.client.get<ProfilesResponse>("/Profiles");
       return response.data;
     } catch (error) {
       throw new Error(
-        `Failed to retrieve profiles: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to retrieve profiles: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -515,7 +793,9 @@ export class JsonServerClient {
       return response.data;
     } catch (error) {
       throw new Error(
-        `Failed to retrieve profile ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to retrieve profile ${id}: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -529,11 +809,15 @@ export class JsonServerClient {
    */
   async getNotifications(): Promise<NotificationsResponse> {
     try {
-      const response = await this.client.get<NotificationsResponse>('/Notifications');
+      const response = await this.client.get<NotificationsResponse>(
+        "/Notifications"
+      );
       return response.data;
     } catch (error) {
       throw new Error(
-        `Failed to retrieve notifications: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to retrieve notifications: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -543,11 +827,15 @@ export class JsonServerClient {
    */
   async getNotificationById(id: string): Promise<Notification> {
     try {
-      const response = await this.client.get<Notification>(`/Notifications/${id}`);
+      const response = await this.client.get<Notification>(
+        `/Notifications/${id}`
+      );
       return response.data;
     } catch (error) {
       throw new Error(
-        `Failed to retrieve notification ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to retrieve notification ${id}: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -561,11 +849,15 @@ export class JsonServerClient {
    */
   async getConfigurations(): Promise<ConfigurationsResponse> {
     try {
-      const response = await this.client.get<ConfigurationsResponse>('/Configurations');
+      const response = await this.client.get<ConfigurationsResponse>(
+        "/Configurations"
+      );
       return response.data;
     } catch (error) {
       throw new Error(
-        `Failed to retrieve configurations: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to retrieve configurations: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -575,11 +867,15 @@ export class JsonServerClient {
    */
   async getConfigurationById(id: string): Promise<Configuration> {
     try {
-      const response = await this.client.get<Configuration>(`/Configurations/${id}`);
+      const response = await this.client.get<Configuration>(
+        `/Configurations/${id}`
+      );
       return response.data;
     } catch (error) {
       throw new Error(
-        `Failed to retrieve configuration ${id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to retrieve configuration ${id}: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
       );
     }
   }
@@ -589,4 +885,3 @@ export class JsonServerClient {
  * Default instance using config from environment
  */
 export const jsonServerClient = new JsonServerClient();
-

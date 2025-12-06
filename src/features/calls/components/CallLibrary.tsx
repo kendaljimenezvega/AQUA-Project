@@ -1,9 +1,10 @@
 import { useState, useRef, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import { StatsCards } from "@/components/call-library/stats-cards";
 import { FiltersBar } from "@/components/call-library/filters-bar";
 import { CallsTable } from "@/components/call-library/calls-table";
 import { Pagination } from "@/components/call-library/pagination";
+import { BottomPlayerBar } from "@/components/call-library/BottomPlayerBar";
 import { UploadModal } from "@/components/upload/UploadModal";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { EmptyState } from "@/components/common/EmptyState";
@@ -14,6 +15,7 @@ import { useProfileStore } from "@/store/profileStore";
 import { ingestAudio } from "@/api/audio";
 import { parseCallsLibraryUrlParams } from "@/lib/drillthrough-helpers";
 import type { CallRecord } from "@/lib/call-mappers";
+import { ROUTES } from "@/constants/routes";
 import {
   safeSessionStorageSet,
   safeSessionStorageGet,
@@ -22,7 +24,9 @@ import {
 
 export function CallLibrary() {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+  const [playingCall, setPlayingCall] = useState<CallRecord | null>(null);
   const { calls, loading, error, meta, refetch } = useCalls();
   const { qcChangeTimestamp, setFilters, filters } = useCallStore();
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
@@ -99,7 +103,7 @@ export function CallLibrary() {
     // Return undefined if no filtering was applied (use original calls)
     const hasDateFilter = filters.date_from && filters.date_to && filters.date_from !== "" && filters.date_to !== "";
     const hasScoreFilter = filters.scoreMin !== undefined && filters.scoreMax !== undefined;
-    
+
     if (!hasDateFilter && !hasScoreFilter) {
       return undefined;
     }
@@ -364,7 +368,18 @@ export function CallLibrary() {
               ? "record"
               : "records"}
           </div>
-          <CallsTable filteredCalls={filteredCalls as CallRecord[] | undefined} />
+          <CallsTable
+            filteredCalls={filteredCalls as CallRecord[] | undefined}
+            onPlayClick={(call) => {
+              // Toggle: if same call is clicked, close player; otherwise switch to new call
+              if (playingCall?.callId === call.callId) {
+                setPlayingCall(null);
+              } else {
+                setPlayingCall(call);
+              }
+            }}
+            playingCallId={playingCall?.callId || null}
+          />
           <Pagination />
         </>
       ) : (
@@ -375,6 +390,21 @@ export function CallLibrary() {
             description="No call recordings available at this time."
           />
         </div>
+      )}
+
+      {/* Bottom Player Bar */}
+      {playingCall && (
+        <BottomPlayerBar
+          call={playingCall}
+          onClose={() => setPlayingCall(null)}
+          onTranscriptClick={() => {
+            navigate(`${ROUTES.CALL_DETAIL(playingCall.callId)}?tab=transcript`);
+          }}
+          onNotesClick={() => {
+            // Navigate to call detail with overrides tab (where notes/feedback are)
+            navigate(`${ROUTES.CALL_DETAIL(playingCall.callId)}?tab=overrides`);
+          }}
+        />
       )}
     </div>
   );

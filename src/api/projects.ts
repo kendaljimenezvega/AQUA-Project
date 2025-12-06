@@ -28,10 +28,10 @@ export async function getProjects(): Promise<ProjectsResponse> {
  * Get project by ID
  */
 export async function getProjectById(id: string): Promise<Project> {
-  const response = await apiClient.get<Project>(
-    `${endpoints.projects()}/${id}`
+  const response = await apiClient.get<{ data: Project }>(
+    `${endpoints.adminProjects()}/${id}`
   );
-  return response.data;
+  return response.data.data;
 }
 
 /**

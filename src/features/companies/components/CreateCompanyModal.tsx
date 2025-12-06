@@ -1,46 +1,46 @@
-import { useState } from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import * as z from 'zod'
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select'
-import { createCompany } from '@/api/companies'
-import { TIMEZONES } from '@/constants/timezones'
-import { showSuccessToast, showErrorToast } from '@/lib/toast'
+} from "@/components/ui/select";
+import { createCompany } from "@/api/companies";
+import { TIMEZONES } from "@/constants/timezones";
+import { showSuccessToast, showErrorToast } from "@/lib/toast";
 
 const companyFormSchema = z.object({
-  companyName: z.string().min(1, 'Company name is required'),
-  companyAddress: z.string().min(1, 'Company address is required'),
-  mainContactFullName: z.string().min(1, 'Full name is required'),
-  mainContactEmail: z.string().email('Invalid email address'),
-  mainContactPhone: z.string().min(1, 'Phone number is required'),
-  escalationContactFullName: z.string().min(1, 'Full name is required'),
-  escalationContactEmail: z.string().email('Invalid email address'),
-  escalationContactPhone: z.string().min(1, 'Phone number is required'),
-  escalationContactTimezone: z.string().min(1, 'Timezone is required'),
-})
+  companyName: z.string().min(1, "Company name is required"),
+  companyAddress: z.string().min(1, "Company address is required"),
+  mainContactFullName: z.string().min(1, "Full name is required"),
+  mainContactEmail: z.string().email("Invalid email address"),
+  mainContactPhone: z.string().min(1, "Phone number is required"),
+  escalationContactFullName: z.string().min(1, "Full name is required"),
+  escalationContactEmail: z.string().email("Invalid email address"),
+  escalationContactPhone: z.string().min(1, "Phone number is required"),
+  escalationContactTimezone: z.string().min(1, "Timezone is required"),
+});
 
-type CompanyFormValues = z.infer<typeof companyFormSchema>
+type CompanyFormValues = z.infer<typeof companyFormSchema>;
 
 interface CreateCompanyModalProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  onSuccess?: () => void
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSuccess?: () => void;
 }
 
 export function CreateCompanyModal({
@@ -48,7 +48,7 @@ export function CreateCompanyModal({
   onOpenChange,
   onSuccess,
 }: CreateCompanyModalProps) {
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(false);
 
   const {
     register,
@@ -60,45 +60,46 @@ export function CreateCompanyModal({
   } = useForm<CompanyFormValues>({
     resolver: zodResolver(companyFormSchema),
     defaultValues: {
-      companyName: '',
-      companyAddress: '',
-      mainContactFullName: '',
-      mainContactEmail: '',
-      mainContactPhone: '',
-      escalationContactFullName: '',
-      escalationContactEmail: '',
-      escalationContactPhone: '',
-      escalationContactTimezone: '',
+      companyName: "",
+      companyAddress: "",
+      mainContactFullName: "",
+      mainContactEmail: "",
+      mainContactPhone: "",
+      escalationContactFullName: "",
+      escalationContactEmail: "",
+      escalationContactPhone: "",
+      escalationContactTimezone: "",
     },
-  })
+  });
 
   const onSubmit = async (data: CompanyFormValues) => {
-    setLoading(true)
+    setLoading(true);
     try {
       // Create company with name (API may accept additional fields)
       await createCompany({
         name: data.companyName,
         // Additional fields can be passed if API supports them
         // For now, we'll use the name field as required by the type
-      })
+      });
 
-      reset()
-      onOpenChange(false)
-      showSuccessToast('Company created successfully')
-      onSuccess?.()
+      reset();
+      showSuccessToast("Company created successfully");
+      // Close modal first, then trigger refetch
+      onOpenChange(false);
+      // Call onSuccess to trigger refetch in parent component
+      onSuccess?.();
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to create company'
-      showErrorToast(errorMessage)
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to create company";
+      showErrorToast(errorMessage);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="w-[512px] max-w-[512px] p-6 gap-4 rounded-lg"
-      >
+      <DialogContent className="w-[512px] max-w-[512px] p-6 gap-4 rounded-lg">
         <DialogHeader>
           <DialogTitle>Add New Company</DialogTitle>
         </DialogHeader>
@@ -111,7 +112,7 @@ export function CreateCompanyModal({
                 <Label htmlFor="companyName">Company Name</Label>
                 <Input
                   id="companyName"
-                  {...register('companyName')}
+                  {...register("companyName")}
                   placeholder="Company Name"
                 />
                 {errors.companyName && (
@@ -125,7 +126,7 @@ export function CreateCompanyModal({
                 <Label htmlFor="companyAddress">Company Address</Label>
                 <Input
                   id="companyAddress"
-                  {...register('companyAddress')}
+                  {...register("companyAddress")}
                   placeholder="Company Address"
                 />
                 {errors.companyAddress && (
@@ -138,13 +139,15 @@ export function CreateCompanyModal({
 
             {/* Main Contact Point */}
             <div className="space-y-[10px]">
-              <h3 className="font-semibold text-foreground">Main Contact Point</h3>
+              <h3 className="font-semibold text-foreground">
+                Main Contact Point
+              </h3>
 
               <div className="space-y-2">
                 <Label htmlFor="mainContactFullName">Full Name</Label>
                 <Input
                   id="mainContactFullName"
-                  {...register('mainContactFullName')}
+                  {...register("mainContactFullName")}
                   placeholder="Full Name"
                 />
                 {errors.mainContactFullName && (
@@ -160,7 +163,7 @@ export function CreateCompanyModal({
                   <Input
                     id="mainContactEmail"
                     type="email"
-                    {...register('mainContactEmail')}
+                    {...register("mainContactEmail")}
                     placeholder="Email"
                   />
                   {errors.mainContactEmail && (
@@ -175,7 +178,7 @@ export function CreateCompanyModal({
                   <Input
                     id="mainContactPhone"
                     type="tel"
-                    {...register('mainContactPhone')}
+                    {...register("mainContactPhone")}
                     placeholder="Phone"
                   />
                   {errors.mainContactPhone && (
@@ -189,13 +192,15 @@ export function CreateCompanyModal({
 
             {/* Escalation Contact Point */}
             <div className="space-y-[10px]">
-              <h3 className="font-semibold text-foreground">Escalation Contact Point</h3>
+              <h3 className="font-semibold text-foreground">
+                Escalation Contact Point
+              </h3>
 
               <div className="space-y-2">
                 <Label htmlFor="escalationContactFullName">Full Name</Label>
                 <Input
                   id="escalationContactFullName"
-                  {...register('escalationContactFullName')}
+                  {...register("escalationContactFullName")}
                   placeholder="Full Name"
                 />
                 {errors.escalationContactFullName && (
@@ -211,7 +216,7 @@ export function CreateCompanyModal({
                   <Input
                     id="escalationContactEmail"
                     type="email"
-                    {...register('escalationContactEmail')}
+                    {...register("escalationContactEmail")}
                     placeholder="Email"
                   />
                   {errors.escalationContactEmail && (
@@ -226,7 +231,7 @@ export function CreateCompanyModal({
                   <Input
                     id="escalationContactPhone"
                     type="tel"
-                    {...register('escalationContactPhone')}
+                    {...register("escalationContactPhone")}
                     placeholder="Phone"
                   />
                   {errors.escalationContactPhone && (
@@ -240,8 +245,10 @@ export function CreateCompanyModal({
               <div className="space-y-2">
                 <Label htmlFor="escalationContactTimezone">Timezone</Label>
                 <Select
-                  value={watch('escalationContactTimezone')}
-                  onValueChange={(value) => setValue('escalationContactTimezone', value)}
+                  value={watch("escalationContactTimezone")}
+                  onValueChange={(value) =>
+                    setValue("escalationContactTimezone", value)
+                  }
                 >
                   <SelectTrigger id="escalationContactTimezone">
                     <SelectValue placeholder="Select..." />
@@ -272,12 +279,11 @@ export function CreateCompanyModal({
               Cancel
             </Button>
             <Button type="submit" disabled={loading}>
-              {loading ? 'Adding...' : 'Add Company'}
+              {loading ? "Adding..." : "Add Company"}
             </Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
-  )
+  );
 }
-

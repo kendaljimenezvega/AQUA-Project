@@ -28,10 +28,10 @@ export async function getCompanies(): Promise<CompaniesResponse> {
  * Get company by ID
  */
 export async function getCompanyById(id: string): Promise<Company> {
-  const response = await apiClient.get<Company>(
-    `${endpoints.companies()}/${id}`
+  const response = await apiClient.get<{ data: Company }>(
+    `${endpoints.adminCompanies()}/${id}`
   );
-  return response.data;
+  return response.data.data;
 }
 
 /**

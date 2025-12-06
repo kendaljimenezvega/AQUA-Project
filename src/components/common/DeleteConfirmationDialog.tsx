@@ -29,8 +29,22 @@ export function DeleteConfirmationDialog({
   entityType,
   loading = false,
 }: DeleteConfirmationDialogProps) {
-  const handleConfirm = async () => {
-    await onConfirm();
+  const handleConfirm = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (loading) {
+      return; // Prevent multiple clicks
+    }
+
+    try {
+      await onConfirm();
+      // Dialog will be closed by the parent component after successful deletion
+    } catch (error) {
+      // Error handling is done in the parent component
+      // Don't close dialog on error so user can see the error message
+      console.error("Delete confirmation error:", error);
+    }
   };
 
   return (
@@ -39,8 +53,8 @@ export function DeleteConfirmationDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Are you sure?</AlertDialogTitle>
           <AlertDialogDescription>
-            This action cannot be undone. This will permanently delete the {entityType}{" "}
-            <strong>{entityName}</strong>.
+            This action cannot be undone. This will permanently delete the{" "}
+            {entityType} <strong>{entityName}</strong>.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -48,6 +62,7 @@ export function DeleteConfirmationDialog({
           <AlertDialogAction
             onClick={handleConfirm}
             disabled={loading}
+            type="button"
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
             {loading ? "Deleting..." : "Delete"}
@@ -57,6 +72,3 @@ export function DeleteConfirmationDialog({
     </AlertDialog>
   );
 }
-
-
-

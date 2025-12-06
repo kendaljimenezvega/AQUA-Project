@@ -1,30 +1,30 @@
-import { useState } from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import * as z from 'zod'
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { createTeam } from '@/api/teams'
-import { showSuccessToast, showErrorToast } from '@/lib/toast'
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { createTeam } from "@/api/teams";
+import { showSuccessToast, showErrorToast } from "@/lib/toast";
 
 const teamFormSchema = z.object({
-  name: z.string().min(1, 'Team name is required'),
-})
+  name: z.string().min(1, "Team name is required"),
+});
 
-type TeamFormValues = z.infer<typeof teamFormSchema>
+type TeamFormValues = z.infer<typeof teamFormSchema>;
 
 interface CreateTeamModalProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  onSuccess?: () => void
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSuccess?: () => void;
 }
 
 export function CreateTeamModal({
@@ -32,7 +32,7 @@ export function CreateTeamModal({
   onOpenChange,
   onSuccess,
 }: CreateTeamModalProps) {
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(false);
 
   const {
     register,
@@ -42,28 +42,31 @@ export function CreateTeamModal({
   } = useForm<TeamFormValues>({
     resolver: zodResolver(teamFormSchema),
     defaultValues: {
-      name: '',
+      name: "",
     },
-  })
+  });
 
   const onSubmit = async (data: TeamFormValues) => {
-    setLoading(true)
+    setLoading(true);
     try {
       await createTeam({
         name: data.name,
-      })
+      });
 
-      reset()
-      onOpenChange(false)
-      showSuccessToast('Team created successfully')
-      onSuccess?.()
+      reset();
+      showSuccessToast("Team created successfully");
+      // Close modal first, then trigger refetch
+      onOpenChange(false);
+      // Call onSuccess to trigger refetch in parent component
+      onSuccess?.();
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to create team'
-      showErrorToast(errorMessage)
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to create team";
+      showErrorToast(errorMessage);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -76,9 +79,9 @@ export function CreateTeamModal({
             <Label htmlFor="name">Team Name</Label>
             <Input
               id="name"
-              {...register('name')}
+              {...register("name")}
               placeholder="Enter team name"
-              className={errors.name ? 'border-destructive' : ''}
+              className={errors.name ? "border-destructive" : ""}
             />
             {errors.name && (
               <p className="text-sm text-destructive">{errors.name.message}</p>
@@ -95,14 +98,11 @@ export function CreateTeamModal({
               Cancel
             </Button>
             <Button type="submit" disabled={loading}>
-              {loading ? 'Creating...' : 'Create Team'}
+              {loading ? "Creating..." : "Create Team"}
             </Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
-  )
+  );
 }
-
-
-

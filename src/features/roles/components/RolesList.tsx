@@ -35,7 +35,7 @@ export function RolesList() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-testid="roles-page">
       <PageHeader
         title="Roles"
         description="View available roles: QC, CSA, Supervisor, Viewer, Tenant Admin (read-only)"
@@ -45,7 +45,7 @@ export function RolesList() {
       ) : (
         <Card>
           <CardContent className="pt-6">
-            <Table>
+            <Table data-testid="roles-table">
               <TableHeader>
                 <TableRow>
                   <TableHead>ID</TableHead>

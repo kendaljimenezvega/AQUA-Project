@@ -1,32 +1,32 @@
-import { useState, useEffect } from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import * as z from 'zod'
+import { useState, useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { updateCompany } from '@/api/companies'
-import { showSuccessToast, showErrorToast } from '@/lib/toast'
-import type { Company } from '@/types'
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { updateCompany } from "@/api/companies";
+import { showSuccessToast, showErrorToast } from "@/lib/toast";
+import type { Company } from "@/types";
 
 const companyFormSchema = z.object({
-  name: z.string().min(1, 'Company name is required'),
-})
+  name: z.string().min(1, "Company name is required"),
+});
 
-type CompanyFormValues = z.infer<typeof companyFormSchema>
+type CompanyFormValues = z.infer<typeof companyFormSchema>;
 
 interface EditCompanyModalProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  company: Company | null
-  onSuccess?: () => void
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  company: Company | null;
+  onSuccess?: () => void;
 }
 
 export function EditCompanyModal({
@@ -35,7 +35,7 @@ export function EditCompanyModal({
   company,
   onSuccess,
 }: EditCompanyModalProps) {
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(false);
 
   const {
     register,
@@ -45,41 +45,44 @@ export function EditCompanyModal({
   } = useForm<CompanyFormValues>({
     resolver: zodResolver(companyFormSchema),
     defaultValues: {
-      name: '',
+      name: "",
     },
-  })
+  });
 
   // Reset form when company changes
   useEffect(() => {
     if (company) {
       reset({
         name: company.name,
-      })
+      });
     }
-  }, [company, reset])
+  }, [company, reset]);
 
   const onSubmit = async (data: CompanyFormValues) => {
-    if (!company) return
+    if (!company) return;
 
-    setLoading(true)
+    setLoading(true);
     try {
       await updateCompany(company.id, {
         name: data.name,
-      })
+      });
 
-      reset()
-      onOpenChange(false)
-      showSuccessToast('Company updated successfully')
-      onSuccess?.()
+      reset();
+      showSuccessToast("Company updated successfully");
+      // Close modal first, then trigger refetch
+      onOpenChange(false);
+      // Call onSuccess to trigger refetch in parent component
+      onSuccess?.();
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to update company'
-      showErrorToast(errorMessage)
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to update company";
+      showErrorToast(errorMessage);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
-  if (!company) return null
+  if (!company) return null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -94,11 +97,13 @@ export function EditCompanyModal({
               <Label htmlFor="name">Company Name</Label>
               <Input
                 id="name"
-                {...register('name')}
+                {...register("name")}
                 placeholder="Company Name"
               />
               {errors.name && (
-                <p className="text-sm text-destructive">{errors.name.message}</p>
+                <p className="text-sm text-destructive">
+                  {errors.name.message}
+                </p>
               )}
             </div>
           </div>
@@ -112,14 +117,11 @@ export function EditCompanyModal({
               Cancel
             </Button>
             <Button type="submit" disabled={loading}>
-              {loading ? 'Updating...' : 'Update Company'}
+              {loading ? "Updating..." : "Update Company"}
             </Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
-  )
+  );
 }
-
-
-

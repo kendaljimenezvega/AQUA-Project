@@ -179,8 +179,10 @@ export function EditAgentModal({
       })
 
       reset()
-      onOpenChange(false)
       showSuccessToast('Agent updated successfully')
+      // Close modal first, then trigger refetch
+      onOpenChange(false)
+      // Call onSuccess to trigger refetch in parent component
       onSuccess?.()
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to update agent'

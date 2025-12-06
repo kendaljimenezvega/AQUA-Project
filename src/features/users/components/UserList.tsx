@@ -34,7 +34,7 @@ export function UserList() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-testid="users-page">
       <PageHeader
         title="Users"
         description="View users with roles: QC, CSA, Supervisor, Viewer, Tenant Admin (read-only)"
@@ -44,7 +44,7 @@ export function UserList() {
       ) : (
         <Card>
           <CardContent className="pt-6">
-            <Table>
+            <Table data-testid="users-table">
               <TableHeader>
                 <TableRow>
                   <TableHead>ID</TableHead>

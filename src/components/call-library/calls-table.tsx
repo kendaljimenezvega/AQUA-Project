@@ -23,7 +23,6 @@ import { useCallStore } from "@/store/useCallStore";
 import { useProfileStore } from "@/store/profileStore";
 import type { CallRecord } from "@/lib/call-mappers";
 import { ChevronUp, ChevronDown, FileText, Pause } from "lucide-react";
-import { AudioPlayer } from "@/components/audio/AudioPlayer";
 import { useState } from "react";
 
 type FlagType = "Good" | "Warning" | "Critical";
@@ -55,14 +54,16 @@ const DEFAULT_COLUMN_ORDER: ColumnId[] = [
 
 export function CallsTable({
   filteredCalls,
+  onPlayClick,
+  playingCallId,
 }: {
   filteredCalls?: CallRecord[];
+  onPlayClick?: (call: CallRecord) => void;
+  playingCallId?: string | null;
 }) {
   const navigate = useNavigate();
   const { calls, filters, updateFilter } = useCallStore();
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
-  const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
-  const [playingRowId, setPlayingRowId] = useState<string | null>(null);
   const [columnOrder, setColumnOrder] =
     useState<ColumnId[]>(DEFAULT_COLUMN_ORDER);
   const [draggedColumnId, setDraggedColumnId] = useState<ColumnId | null>(null);
@@ -81,26 +82,9 @@ export function CallsTable({
     navigate(ROUTES.CALL_DETAIL(callId));
   };
 
-  const handlePlayClick = (e: React.MouseEvent, callId: string) => {
+  const handlePlayClick = (e: React.MouseEvent, call: CallRecord) => {
     e.stopPropagation();
-
-    if (expandedRowId === callId) {
-      // Collapse row
-      setExpandedRowId(null);
-      setPlayingRowId(null);
-    } else {
-      // Expand row (accordion: collapse previous)
-      setExpandedRowId(callId);
-      setPlayingRowId(null); // Reset playing state when expanding new row
-    }
-  };
-
-  const handleAudioPlay = (callId: string) => {
-    setPlayingRowId(callId);
-  };
-
-  const handleAudioPause = (_callId?: string) => {
-    setPlayingRowId(null);
+    onPlayClick?.(call);
   };
 
   const handleSort = (
@@ -520,17 +504,16 @@ export function CallsTable({
             <div className="flex justify-center items-center gap-2">
               <button
                 type="button"
-                onClick={(e) => handlePlayClick(e, call.callId)}
+                onClick={(e) => handlePlayClick(e, call)}
                 disabled={isReadOnly}
                 className="p-1 hover:bg-muted rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 aria-label={
-                  expandedRowId === call.callId && playingRowId === call.callId
+                  playingCallId === call.callId
                     ? "Pause audio"
                     : "Play audio"
                 }
               >
-                {expandedRowId === call.callId &&
-                playingRowId === call.callId ? (
+                {playingCallId === call.callId ? (
                   <Pause className="w-6 h-6 text-muted-foreground" />
                 ) : (
                   <svg
@@ -638,28 +621,6 @@ export function CallsTable({
                         renderColumnCell(columnId, call)
                       )}
                     </TableRow>
-                    {/* Expandable Row with Audio Player */}
-                    {expandedRowId === call.callId && (
-                      <TableRow
-                        key={`${call.id}-expanded`}
-                        className="bg-muted/30"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <TableCell
-                          colSpan={columnOrder.length}
-                          className="py-4 px-2 sm:px-3"
-                        >
-                          <div className="w-full">
-                            <AudioPlayer
-                              audioUrl={null}
-                              callId={call.callId}
-                              onPlay={() => handleAudioPlay(call.callId)}
-                              onPause={() => handleAudioPause()}
-                            />
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    )}
                   </Fragment>
                 ))
               )}

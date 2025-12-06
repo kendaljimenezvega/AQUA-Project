@@ -146,7 +146,7 @@ export function TeamList() {
             open={createModalOpen}
             onOpenChange={setCreateModalOpen}
             onSuccess={async () => {
-              setCreateModalOpen(false)
+              // Modal closes itself, just refetch the data
               await refetch()
             }}
           />
@@ -158,7 +158,7 @@ export function TeamList() {
                 onOpenChange={setEditModalOpen}
                 team={selectedTeam}
                 onSuccess={async () => {
-                  setEditModalOpen(false)
+                  // Modal closes itself, clear selection and refetch
                   setSelectedTeam(null)
                   await refetch()
                 }}
