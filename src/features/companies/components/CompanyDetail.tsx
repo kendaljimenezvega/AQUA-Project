@@ -129,13 +129,6 @@ export function CompanyDetail() {
   );
   const company = apiCompany ? adaptCompanyToDetailData(apiCompany) : null;
 
-  // Debug logging
-  console.log("[CompanyDetail] ID:", id);
-  console.log("[CompanyDetail] Loading:", loading);
-  console.log("[CompanyDetail] Error:", error);
-  console.log("[CompanyDetail] API Company:", apiCompany);
-  console.log("[CompanyDetail] Adapted Company:", company);
-
   // Loading state
   if (loading) {
     return (
@@ -197,7 +190,6 @@ export function CompanyDetail() {
           <Button
             onClick={() => {
               // TODO: Implement edit functionality
-              console.log("Edit company");
             }}
             className="bg-slate-900 dark:bg-foreground text-white dark:text-background"
           >
@@ -486,7 +478,6 @@ export function CompanyDetail() {
         companyId={id}
         onSuccess={() => {
           // TODO: Refresh projects list
-          console.log("Project created successfully");
         }}
       />
     </div>
