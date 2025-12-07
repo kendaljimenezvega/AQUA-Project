@@ -20,93 +20,18 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { Pagination } from "@/components/call-library/pagination";
 import { EditAgentModal } from "./EditAgentModal";
 import {
   SentimentIcon,
   sentimentConfig,
 } from "@/components/common/SentimentIcon";
-
-interface TeamMemberDetail {
-  id: string;
-  name: string;
-  role: string;
-  email: string;
-  phone: string;
-  location: string;
-  timezone: string;
-  supervisor: string;
-  teamLead: string;
-  companies: string[];
-  projects: string[];
-  flags: {
-    good: number;
-    warning: number;
-    critical: number;
-  };
-  score: number;
-}
-
-// Dummy data for team members
-const teamMembersData: Record<string, TeamMemberDetail> = {
-  "1": {
-    id: "1",
-    name: "David Kim",
-    role: "Agent",
-    email: "davidkim@company.com",
-    phone: "(+01) 123 456 7890",
-    location: "Bogotá, Colombia",
-    timezone: "GMT-5",
-    supervisor: "Maria Torres",
-    teamLead: "L. Fernández",
-    companies: ["Acme"],
-    projects: ["Retention"],
-    flags: {
-      good: 84,
-      warning: 24,
-      critical: 12,
-    },
-    score: 78,
-  },
-  "2": {
-    id: "2",
-    name: "Aisha Mohamed",
-    role: "Agent",
-    email: "aishamohamed@company.com",
-    phone: "(+44) 123 456 7890",
-    location: "London, UK",
-    timezone: "GMT+0",
-    supervisor: "John Smith",
-    teamLead: "L. Fernández",
-    companies: ["Softline Solutions"],
-    projects: ["Sales Outreach"],
-    flags: {
-      good: 92,
-      warning: 15,
-      critical: 8,
-    },
-    score: 92,
-  },
-  "3": {
-    id: "3",
-    name: "Priya Sharma",
-    role: "Agent",
-    email: "priyasharma@company.com",
-    phone: "(+81) 123 456 7890",
-    location: "Tokyo, Japan",
-    timezone: "GMT+9",
-    supervisor: "Maria Torres",
-    teamLead: "L. Fernández",
-    companies: ["Fintek Global"],
-    projects: ["Support Desk"],
-    flags: {
-      good: 100,
-      warning: 0,
-      critical: 0,
-    },
-    score: 100,
-  },
-};
+import { useAgentById } from "@/features/agents/hooks/useAgentById";
+import {
+  adaptAgentToTeamMemberDetail,
+  type TeamMemberDetail,
+} from "../utils/teamMemberAdapter";
 
 // Get calls filtered by agent name
 function getCallsForAgent(agentName: string) {
@@ -189,16 +114,46 @@ export function TeamMemberDetail() {
   const [selectedScore, setSelectedScore] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
 
-  const teamMember = id ? teamMembersData[id] : null;
+  const { agent, loading, error, refetch } = useAgentById(id || "");
+  const teamMember = agent ? adaptAgentToTeamMemberDetail(agent) : null;
 
-  if (!teamMember) {
+  // Debug logging
+  console.log("[TeamMemberDetail] ID:", id);
+  console.log("[TeamMemberDetail] Loading:", loading);
+  console.log("[TeamMemberDetail] Error:", error);
+  console.log("[TeamMemberDetail] API Agent:", agent);
+  console.log("[TeamMemberDetail] Adapted Team Member:", teamMember);
+
+  // Loading state
+  if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
+        <LoadingSpinner size="lg" />
+      </div>
+    );
+  }
+
+  // Error state
+  if (error || !teamMember) {
+    // Check if error is access denied (403/FORBIDDEN) - don't show retry for permission errors
+    const isAccessDenied = error?.toLowerCase().includes("access denied") ||
+                          error?.toLowerCase().includes("forbidden") ||
+                          error?.includes("403");
+
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
         <div className="text-center">
-          <p className="text-destructive mb-4">Team member not found</p>
-          <Button asChild>
-            <Link to={ROUTES.TEAMS}>Back to Team</Link>
-          </Button>
+          <p className="text-destructive mb-4">{error || "Team member not found"}</p>
+          <div className="flex gap-2 justify-center">
+            {!isAccessDenied && (
+              <Button onClick={() => refetch()} variant="outline">
+                Retry
+              </Button>
+            )}
+            <Button asChild variant="outline">
+              <Link to={ROUTES.TEAMS}>Back to Team</Link>
+            </Button>
+          </div>
         </div>
       </div>
     );
