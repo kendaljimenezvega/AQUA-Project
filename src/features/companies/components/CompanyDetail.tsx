@@ -24,82 +24,18 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { ProjectsTab } from "./ProjectsTab";
 import { AgentsTab } from "./AgentsTab";
 import { CreateProjectModal } from "@/features/projects/components/CreateProjectModal";
+import { useCompanyById } from "../hooks/useCompanyById";
+import {
+  adaptCompanyToDetailData,
+  type CompanyDetailData,
+} from "../utils/companyAdapter";
 
 type CompanyStatus = "Active" | "On hold" | "Archived";
 type TabType = "overview" | "projects" | "agents";
-
-interface CompanyContact {
-  name: string;
-  role: string;
-  phone?: string;
-  email: string;
-}
-
-interface CompanyActivity {
-  date: string;
-  description: string;
-}
-
-interface RecentProject {
-  name: string;
-  status: CompanyStatus;
-  progress: number;
-}
-
-interface CompanyDetailData {
-  id: string;
-  name: string;
-  address: string;
-  timezone: string;
-  status: CompanyStatus;
-  activeProjects: number;
-  assignedAgents: number;
-  averageScore: number;
-  contacts: CompanyContact[];
-  activities: CompanyActivity[];
-  recentProjects: RecentProject[];
-}
-
-// Dummy data matching the screenshot
-const dummyCompanyData: CompanyDetailData = {
-  id: "1",
-  name: "Acme Corp",
-  address: "2450 Market Street, Suite 300\nSan Francisco, CA 94114",
-  timezone: "America/New_York (UTC-5) — Eastern Time",
-  status: "Active",
-  activeProjects: 6,
-  assignedAgents: 24,
-  averageScore: 87,
-  contacts: [
-    {
-      name: "John Carter",
-      role: "Operations Manager (Main)",
-      phone: "+1 (555) 234-9900",
-      email: "john.carter@acmecorp.com",
-    },
-    {
-      name: "Emily Wong",
-      role: "Customer Success (Escalation)",
-      email: "emily.wong@acmecorp.com",
-    },
-  ],
-  activities: [
-    {
-      date: "Yesterday",
-      description: 'Project "Retention Q3" marked as Completed',
-    },
-    { date: "Oct 22", description: 'Added 2 new agents to "Support Desk"' },
-    { date: "Oct 20", description: "Updated SLA documents" },
-  ],
-  recentProjects: [
-    { name: "Retention Q3", status: "Active", progress: 84 },
-    { name: "Softline Solutions", status: "On hold", progress: 92 },
-    { name: "Fintek Global", status: "Archived", progress: 100 },
-  ],
-};
 
 function StatusBadge({ status }: { status: CompanyStatus }) {
   switch (status) {
@@ -191,9 +127,50 @@ export function CompanyDetail() {
   const [isCreateProjectModalOpen, setIsCreateProjectModalOpen] =
     useState(false);
 
-  // In a real app, fetch company data by ID
-  // For now, use dummy data
-  const company = dummyCompanyData;
+  const { company: apiCompany, loading, error, refetch } = useCompanyById(
+    id || ""
+  );
+  const company = apiCompany ? adaptCompanyToDetailData(apiCompany) : null;
+
+  // Debug logging
+  console.log("[CompanyDetail] ID:", id);
+  console.log("[CompanyDetail] Loading:", loading);
+  console.log("[CompanyDetail] Error:", error);
+  console.log("[CompanyDetail] API Company:", apiCompany);
+  console.log("[CompanyDetail] Adapted Company:", company);
+
+  // Loading state
+  if (loading) {
+    return (
+      <div className="w-full px-5 py-6 flex items-center justify-center min-h-[400px]">
+        <LoadingSpinner size="lg" />
+      </div>
+    );
+  }
+
+  // Error state
+  if (error || !company) {
+    // Check if error is access denied (403/FORBIDDEN) - don't show retry for permission errors
+    const isAccessDenied = error?.toLowerCase().includes("access denied") ||
+                          error?.toLowerCase().includes("forbidden") ||
+                          error?.includes("403");
+
+    return (
+      <div className="w-full px-5 py-6 flex flex-col items-center justify-center min-h-[400px] gap-4">
+        <p className="text-destructive text-center">{error || "Company not found"}</p>
+        <div className="flex gap-2 justify-center">
+          {!isAccessDenied && (
+            <Button onClick={() => refetch()} variant="outline">
+              Retry
+            </Button>
+          )}
+          <Button asChild variant="outline">
+            <Link to={ROUTES.COMPANIES}>Back to Companies</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full px-5 py-6 flex flex-col justify-center items-start gap-4">
