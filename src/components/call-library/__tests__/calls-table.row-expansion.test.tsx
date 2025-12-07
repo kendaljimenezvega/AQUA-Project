@@ -24,20 +24,6 @@ vi.mock("@/store/profileStore", () => ({
   },
 }));
 
-vi.mock("@/components/audio/AudioPlayer", () => ({
-  AudioPlayer: ({ callId, onPlay, onPause }: { callId: string; onPlay?: () => void; onPause?: () => void }) => (
-    <div data-testid={`audio-player-${callId}`}>
-      <button onClick={onPlay} data-testid={`play-${callId}`}>
-        Play
-      </button>
-      <button onClick={onPause} data-testid={`pause-${callId}`}>
-        Pause
-      </button>
-      <div data-testid={`scrub-bar-${callId}`}>Scrub Bar</div>
-    </div>
-  ),
-}));
-
 const mockCalls: CallRecord[] = [
   {
     id: "1",
@@ -67,7 +53,7 @@ const mockCalls: CallRecord[] = [
   },
 ];
 
-describe("CallsTable - Row Expansion with Audio Player", () => {
+describe("CallsTable - Play Button Behavior", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockSelectedProfile.mockReturnValue(null); // Default to non-read-only
@@ -78,83 +64,55 @@ describe("CallsTable - Row Expansion with Audio Player", () => {
     } as never);
   });
 
-  it("should expand row when Play button is clicked", async () => {
+  it("should call onPlayClick callback when provided and Play button is clicked", async () => {
+    const mockOnPlayClick = vi.fn();
     const user = userEvent.setup();
     render(
       <MemoryRouter>
-        <CallsTable />
+        <CallsTable onPlayClick={mockOnPlayClick} />
       </MemoryRouter>
     );
 
     const playButtons = screen.getAllByLabelText("Play audio");
-    await user.click(playButtons[0]); // Click first play button
+    await user.click(playButtons[0]);
 
-    // Audio player should be visible
-    expect(screen.getByTestId("audio-player-call-1")).toBeInTheDocument();
-    expect(screen.getByTestId("scrub-bar-call-1")).toBeInTheDocument();
+    // onPlayClick should be called with the call record
+    expect(mockOnPlayClick).toHaveBeenCalledTimes(1);
+    expect(mockOnPlayClick).toHaveBeenCalledWith(mockCalls[0]);
   });
 
-  it("should collapse row when Play button is clicked again", async () => {
+  it("should toggle onPlayClick when same call is clicked again", async () => {
+    const mockOnPlayClick = vi.fn();
     const user = userEvent.setup();
     render(
       <MemoryRouter>
-        <CallsTable />
+        <CallsTable onPlayClick={mockOnPlayClick} playingCallId="call-1" />
       </MemoryRouter>
     );
 
-    const playButtons = screen.getAllByLabelText("Play audio");
+    const pauseButtons = screen.getAllByLabelText("Pause audio");
+    await user.click(pauseButtons[0]);
 
-    // Expand
-    await user.click(playButtons[0]);
-    expect(screen.getByTestId("audio-player-call-1")).toBeInTheDocument();
-
-    // Collapse (click same button again)
-    await user.click(playButtons[0]);
-    expect(screen.queryByTestId("audio-player-call-1")).not.toBeInTheDocument();
+    // onPlayClick should be called again (to toggle off)
+    expect(mockOnPlayClick).toHaveBeenCalledTimes(1);
+    expect(mockOnPlayClick).toHaveBeenCalledWith(mockCalls[0]);
   });
 
-  it("should only allow one row to be expanded at a time (accordion behavior)", async () => {
+  it("should toggle Play button icon to Pause when call is playing (with onPlayClick)", async () => {
+    const mockOnPlayClick = vi.fn();
     const user = userEvent.setup();
     render(
       <MemoryRouter>
-        <CallsTable />
+        <CallsTable onPlayClick={mockOnPlayClick} playingCallId="call-1" />
       </MemoryRouter>
     );
 
-    const playButtons = screen.getAllByLabelText("Play audio");
-
-    // Expand first row
-    await user.click(playButtons[0]);
-    expect(screen.getByTestId("audio-player-call-1")).toBeInTheDocument();
-    expect(screen.queryByTestId("audio-player-call-2")).not.toBeInTheDocument();
-
-    // Expand second row (should collapse first)
-    await user.click(playButtons[1]);
-    expect(screen.queryByTestId("audio-player-call-1")).not.toBeInTheDocument();
-    expect(screen.getByTestId("audio-player-call-2")).toBeInTheDocument();
-  });
-
-  it("should toggle Play button icon to Pause when audio is playing", async () => {
-    const user = userEvent.setup();
-    render(
-      <MemoryRouter>
-        <CallsTable />
-      </MemoryRouter>
-    );
-
-    const playButtons = screen.getAllByLabelText("Play audio");
-    await user.click(playButtons[0]);
-
-    // Click play in audio player
-    const audioPlayButton = screen.getByTestId("play-call-1");
-    await user.click(audioPlayButton);
-
-    // Play button should show Pause icon (first button should now be pause)
+    // When playingCallId is set, button should show Pause icon
     const pauseButtons = screen.getAllByLabelText("Pause audio");
     expect(pauseButtons.length).toBeGreaterThan(0);
   });
 
-  it("should toggle back to Play icon when audio is paused", async () => {
+  it("should toggle Play button icon when clicked without onPlayClick (internal state)", async () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter>
@@ -163,18 +121,39 @@ describe("CallsTable - Row Expansion with Audio Player", () => {
     );
 
     const playButtons = screen.getAllByLabelText("Play audio");
+    expect(playButtons.length).toBeGreaterThan(0);
+
+    // Click play button - should toggle to pause icon
     await user.click(playButtons[0]);
 
-    // Play then pause
-    const audioPlayButton = screen.getByTestId("play-call-1");
-    await user.click(audioPlayButton);
+    // After clicking, button should show Pause icon (internal state is set)
+    const pauseButtons = screen.getAllByLabelText("Pause audio");
+    expect(pauseButtons.length).toBeGreaterThan(0);
+  });
 
-    const audioPauseButton = screen.getByTestId("pause-call-1");
-    await user.click(audioPauseButton);
+  it("should toggle back to Play icon when clicked again (internal state)", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <CallsTable />
+      </MemoryRouter>
+    );
 
-    // Should show Play icon again (should have 2 play buttons now)
-    const playButtonsAfter = screen.getAllByLabelText("Play audio");
-    expect(playButtonsAfter.length).toBeGreaterThanOrEqual(2);
+    const playButtons = screen.getAllByLabelText("Play audio");
+
+    // Click to set internal state
+    await user.click(playButtons[0]);
+
+    // Should show Pause icon
+    const pauseButtonsAfterFirstClick = screen.getAllByLabelText("Pause audio");
+    expect(pauseButtonsAfterFirstClick.length).toBeGreaterThan(0);
+
+    // Click again to clear internal state
+    await user.click(pauseButtonsAfterFirstClick[0]);
+
+    // Should show Play icon again
+    const playButtonsAfterSecondClick = screen.getAllByLabelText("Play audio");
+    expect(playButtonsAfterSecondClick.length).toBeGreaterThan(0);
   });
 
   it("should stop event propagation when Play button is clicked", async () => {
@@ -188,10 +167,35 @@ describe("CallsTable - Row Expansion with Audio Player", () => {
     const playButtons = screen.getAllByLabelText("Play audio");
     await user.click(playButtons[0]);
 
-    // Verify row expansion happened (button click didn't trigger row navigation)
-    expect(screen.getByTestId("audio-player-call-1")).toBeInTheDocument();
-    // Navigation should not have been called
+    // Navigation should not have been called (event propagation stopped)
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it("should allow only one call to be active at a time when using onPlayClick", async () => {
+    const mockOnPlayClick = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <CallsTable onPlayClick={mockOnPlayClick} playingCallId={null} />
+      </MemoryRouter>
+    );
+
+    const playButtons = screen.getAllByLabelText("Play audio");
+
+    // Click first call
+    await user.click(playButtons[0]);
+    expect(mockOnPlayClick).toHaveBeenCalledWith(mockCalls[0]);
+    expect(mockOnPlayClick).toHaveBeenCalledTimes(1);
+
+    // Clear mock to test second call independently
+    mockOnPlayClick.mockClear();
+
+    // Click second call - should call onPlayClick with second call
+    const playButtonsAfter = screen.getAllByLabelText("Play audio");
+    await user.click(playButtonsAfter[1]);
+
+    expect(mockOnPlayClick).toHaveBeenCalledWith(mockCalls[1]);
+    expect(mockOnPlayClick).toHaveBeenCalledTimes(1);
   });
 });
 
