@@ -98,9 +98,8 @@ describe("CallsTable - Play Button Behavior", () => {
     expect(mockOnPlayClick).toHaveBeenCalledWith(mockCalls[0]);
   });
 
-  it("should toggle Play button icon to Pause when call is playing (with onPlayClick)", async () => {
+  it("should toggle Play button icon to Pause when call is playing (with onPlayClick)", () => {
     const mockOnPlayClick = vi.fn();
-    const user = userEvent.setup();
     render(
       <MemoryRouter>
         <CallsTable onPlayClick={mockOnPlayClick} playingCallId="call-1" />
