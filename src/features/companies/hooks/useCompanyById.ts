@@ -19,12 +19,9 @@ export function useCompanyById(id: string) {
     setError(null);
 
     try {
-      console.log("[useCompanyById] Fetching company with ID:", id);
       const companyData = await getCompanyById(id);
-      console.log("[useCompanyById] Company data received:", companyData);
       setCompany(companyData);
     } catch (err) {
-      console.error("[useCompanyById] Error fetching company:", err);
       const apiError = handleApiError(err);
       setError(apiError.message || "Failed to load company details");
     } finally {
@@ -50,15 +47,12 @@ export function useCompanyById(id: string) {
       }
 
       try {
-        console.log("[useCompanyById] Fetching company with ID:", id);
         const companyData = await getCompanyById(id);
         if (!cancelled) {
-          console.log("[useCompanyById] Company data received:", companyData);
           setCompany(companyData);
         }
       } catch (err) {
         if (cancelled) return;
-        console.error("[useCompanyById] Error fetching company:", err);
         const apiError = handleApiError(err);
         setError(apiError.message || "Failed to load company details");
       } finally {

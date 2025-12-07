@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
 import { ChevronLeft, Pencil } from "lucide-react";
@@ -32,78 +32,91 @@ import {
   adaptAgentToTeamMemberDetail,
   type TeamMemberDetail,
 } from "../utils/teamMemberAdapter";
+import { getCalls } from "@/api/calls";
+import { handleApiError } from "@/api/client";
 
-// Get calls filtered by agent name
-function getCallsForAgent(agentName: string) {
-  // This would normally come from an API, but for now we'll filter dummy data
-  const allCalls = [
-    {
-      id: "01234",
-      callId: "01234",
-      dateTime: "2025-09-12 10:34",
-      agent: "David Kim",
-      company: "Acme Corp",
-      project: "Retention Q3",
-      aiScore: 78,
-      flag: "Good" as const,
-      sentiment: "Happy" as const,
-      finalScore: 78,
-      status: "complete" as const,
-    },
-    {
-      id: "01235",
-      callId: "01235",
-      dateTime: "2025-09-12 11:05",
-      agent: "David Kim",
-      company: "Acme Corp",
-      project: "Retention Q3",
-      aiScore: 82,
-      flag: "Good" as const,
-      sentiment: "Calm" as const,
-      finalScore: 82,
-      status: "complete" as const,
-    },
-    {
-      id: "01236",
-      callId: "01236",
-      dateTime: "2025-09-11 16:47",
-      agent: "David Kim",
-      company: "Acme Corp",
-      project: "Sales Outreach",
-      aiScore: 75,
-      flag: "Warning" as const,
-      sentiment: "Sad" as const,
-      finalScore: 75,
-      status: "complete" as const,
-    },
-    {
-      id: "01237",
-      callId: "01237",
-      dateTime: "2025-09-11 09:22",
-      agent: "Aisha Mohamed",
-      company: "Softline Solutions",
-      project: "Sales Outreach",
-      aiScore: 70,
-      flag: "Good" as const,
-      sentiment: "Calm" as const,
-      finalScore: 60,
-      status: "complete" as const,
-    },
-    {
-      id: "01238",
-      callId: "01238",
-      dateTime: "2025-09-10 14:15",
-      agent: "Aisha Mohamed",
-      company: "Softline Solutions",
-      project: "Sales Outreach",
-      aiScore: 78,
-      flag: "Warning" as const,
-      sentiment: "Grateful" as const,
-      finalScore: 80,
-      status: "complete" as const,
-    },
-  ];
-  return allCalls.filter((call) => call.agent === agentName);
+// Type for call data used in TeamMemberDetail component
+interface TeamMemberCall {
+  id: string;
+  callId: string;
+  dateTime: string;
+  agent: string;
+  company: string;
+  project: string;
+  aiScore: number | null;
+  flag: "Good" | "Warning" | "Critical" | null;
+  sentiment: "Happy" | "Sad" | "Calm" | "Grateful" | "Upset" | null;
+  finalScore: number | null;
+  status: "complete" | "processing";
+}
+
+// Hook to fetch calls for a specific agent
+function useCallsByAgentId(agentId: string | undefined) {
+  const [calls, setCalls] = useState<TeamMemberCall[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchCalls = useCallback(async () => {
+    if (!agentId) {
+      setLoading(false);
+      setCalls([]);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      const callItems = await getCalls({ agentId });
+
+      // Map CallListItem to TeamMemberCall format
+      const mappedCalls: TeamMemberCall[] = callItems.map((item) => {
+        // Determine flag from flags array (highest severity)
+        const highestFlag = item.flags.length > 0
+          ? item.flags.reduce((highest, flag) => {
+              const severity = flag.severity === 'high' ? 3 : flag.severity === 'medium' ? 2 : 1;
+              const currentHighest = highest.severity === 'high' ? 3 : highest.severity === 'medium' ? 2 : 1;
+              return severity > currentHighest ? flag : highest;
+            })
+          : null;
+
+        const flagType: "Good" | "Warning" | "Critical" | null = highestFlag
+          ? (highestFlag.severity === 'high' ? 'Critical' : highestFlag.severity === 'medium' ? 'Warning' : 'Good')
+          : null;
+
+        // Map status: 'done' -> 'complete', others -> 'processing'
+        const status: "complete" | "processing" = item.status === 'done' ? 'complete' : 'processing';
+
+        return {
+          id: item.id,
+          callId: item.callId,
+          dateTime: item.dateTime,
+          agent: item.agent?.name || 'Unknown',
+          company: item.company?.name || 'N/A',
+          project: item.project?.name || 'N/A',
+          aiScore: item.aiScore,
+          flag: flagType,
+          sentiment: null, // Sentiment not available in CallListItem, would need separate API call
+          finalScore: item.finalScore,
+          status,
+        };
+      });
+
+      setCalls(mappedCalls);
+    } catch (err) {
+      const apiError = handleApiError(err);
+      setError(apiError.message || "Failed to load calls");
+      setCalls([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [agentId]);
+
+  useEffect(() => {
+    fetchCalls();
+  }, [fetchCalls]);
+
+  return { calls, loading, error, refetch: fetchCalls };
 }
 
 export function TeamMemberDetail() {
@@ -116,16 +129,10 @@ export function TeamMemberDetail() {
 
   const { agent, loading, error, refetch } = useAgentById(id || "");
   const teamMember = agent ? adaptAgentToTeamMemberDetail(agent) : null;
-
-  // Debug logging
-  console.log("[TeamMemberDetail] ID:", id);
-  console.log("[TeamMemberDetail] Loading:", loading);
-  console.log("[TeamMemberDetail] Error:", error);
-  console.log("[TeamMemberDetail] API Agent:", agent);
-  console.log("[TeamMemberDetail] Adapted Team Member:", teamMember);
+  const { calls: agentCalls, loading: callsLoading } = useCallsByAgentId(id);
 
   // Loading state
-  if (loading) {
+  if (loading || callsLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <LoadingSpinner size="lg" />
@@ -179,6 +186,7 @@ export function TeamMemberDetail() {
       setSelectedScore={setSelectedScore}
       modalOpen={modalOpen}
       setModalOpen={setModalOpen}
+      calls={agentCalls}
     />
   );
 }
@@ -196,6 +204,7 @@ function TeamMemberDetailContent({
   setSelectedScore,
   modalOpen,
   setModalOpen,
+  calls,
 }: {
   teamMember: TeamMemberDetail;
   initials: string;
@@ -209,8 +218,56 @@ function TeamMemberDetailContent({
   setSelectedScore: (value: string) => void;
   modalOpen: boolean;
   setModalOpen: (value: boolean) => void;
+  calls: TeamMemberCall[];
 }) {
-  const callsForAgent = getCallsForAgent(teamMember.name);
+  // Filter calls based on search and filters
+  const filteredCalls = calls.filter((call) => {
+    // Search filter - search by callId, company, or project
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      const matchesSearch =
+        call.callId.toLowerCase().includes(query) ||
+        call.company.toLowerCase().includes(query) ||
+        call.project.toLowerCase().includes(query);
+      if (!matchesSearch) {
+        return false;
+      }
+    }
+    // Company filter - compare against actual company name from API
+    if (selectedCompany && selectedCompany !== "all") {
+      // Map dropdown values to actual company names (or compare directly if using names)
+      const companyMap: Record<string, string> = {
+        acme: "Acme Corp",
+        softline: "Softline Solutions",
+        fintek: "Fintek Global",
+      };
+      const expectedCompany = companyMap[selectedCompany] || selectedCompany;
+      if (call.company !== expectedCompany) {
+        return false;
+      }
+    }
+    // Project filter - compare against actual project name from API
+    if (selectedProject && selectedProject !== "all") {
+      // Map dropdown values to actual project names (or compare directly if using names)
+      const projectMap: Record<string, string> = {
+        retention: "Retention Q3",
+        sales: "Sales Outreach",
+        support: "Support Desk",
+      };
+      const expectedProject = projectMap[selectedProject] || selectedProject;
+      if (call.project !== expectedProject) {
+        return false;
+      }
+    }
+    // Score filter
+    if (selectedScore && selectedScore !== "all") {
+      const score = call.finalScore ?? call.aiScore ?? 0;
+      if (selectedScore === "high" && score < 80) return false;
+      if (selectedScore === "medium" && (score < 60 || score >= 80)) return false;
+      if (selectedScore === "low" && score >= 60) return false;
+    }
+    return true;
+  });
 
   return (
     <div className="flex flex-col items-start space-y-6 bg-background min-h-screen">
@@ -425,12 +482,12 @@ function TeamMemberDetailContent({
 
       {/* Records Count */}
       <div className="self-stretch text-muted-foreground font-inter text-sm font-normal leading-5">
-        Showing {callsForAgent.length} records
+        Showing {filteredCalls.length} records
       </div>
 
-      {/* Calls Table - Note: We'll need to modify CallsTable to accept filtered data */}
+      {/* Calls Table */}
       <div className="self-stretch">
-        <CallsTableForAgent agentName={teamMember.name} />
+        <CallsTableForAgent calls={filteredCalls} />
       </div>
 
       {/* Pagination */}
@@ -446,10 +503,9 @@ function TeamMemberDetailContent({
   );
 }
 
-// Wrapper component to filter calls by agent
-function CallsTableForAgent({ agentName }: { agentName: string }) {
+// Wrapper component to display calls table
+function CallsTableForAgent({ calls }: { calls: TeamMemberCall[] }) {
   const navigate = useNavigate();
-  const filteredCalls = getCallsForAgent(agentName);
 
   const handleRowClick = (callId: string) => {
     navigate(ROUTES.CALL_DETAIL(callId));
@@ -508,11 +564,11 @@ function CallsTableForAgent({ agentName }: { agentName: string }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {filteredCalls.map((call, idx) => (
+          {calls.map((call, idx) => (
             <TableRow
               key={call.id}
               className={`hover:bg-transparent cursor-pointer ${
-                idx < filteredCalls.length - 1 ? "border-b border-border" : ""
+                idx < calls.length - 1 ? "border-b border-border" : ""
               }`}
               onClick={() => handleRowClick(call.callId)}
             >

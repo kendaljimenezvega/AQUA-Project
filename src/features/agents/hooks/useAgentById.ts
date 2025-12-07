@@ -19,12 +19,9 @@ export function useAgentById(id: string) {
     setError(null);
 
     try {
-      console.log("[useAgentById] Fetching agent with ID:", id);
       const agentData = await getAgentById(id);
-      console.log("[useAgentById] Agent data received:", agentData);
       setAgent(agentData);
     } catch (err) {
-      console.error("[useAgentById] Error fetching agent:", err);
       const apiError = handleApiError(err);
       setError(apiError.message || "Failed to load agent details");
     } finally {
@@ -50,15 +47,12 @@ export function useAgentById(id: string) {
       }
 
       try {
-        console.log("[useAgentById] Fetching agent with ID:", id);
         const agentData = await getAgentById(id);
         if (!cancelled) {
-          console.log("[useAgentById] Agent data received:", agentData);
           setAgent(agentData);
         }
       } catch (err) {
         if (cancelled) return;
-        console.error("[useAgentById] Error fetching agent:", err);
         const apiError = handleApiError(err);
         setError(apiError.message || "Failed to load agent details");
       } finally {

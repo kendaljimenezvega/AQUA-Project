@@ -31,8 +31,8 @@ export function adaptAgentToTeamMemberDetail(agent: Agent): TeamMemberDetail {
   // Convert company string to array
   const companies = agent.company ? [agent.company] : [];
 
-  // Use project array or empty array
-  const projects = agent.project || [];
+  // Use project array only when it's a valid array, otherwise fallback
+  const projects = Array.isArray(agent.project) ? agent.project : [];
 
   // Derive location from timezone or use empty string
   const location = agent.timezoneDisplay || agent.timezone || "";
