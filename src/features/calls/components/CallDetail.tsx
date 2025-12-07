@@ -56,6 +56,7 @@ import {
 } from "@/components/ui/tooltip";
 import { AlertTriangle } from "lucide-react";
 import type { Call, SentimentAnalysis } from "@/types/call";
+import { CoachingRecommendations } from "./CoachingRecommendations";
 
 export function CallDetail() {
   const { id } = useParams<{ id: string }>();
@@ -3460,6 +3461,9 @@ function OverridesTab({
 
         {/* Coaching Feedback Summary */}
         <CoachingFeedbackSummary call={call} />
+
+        {/* US23: Automated Coaching Recommendations (Prototype) */}
+        <CoachingRecommendations call={call} />
       </div>
 
       <div className="flex-1 inline-flex flex-col justify-start items-start gap-5">
