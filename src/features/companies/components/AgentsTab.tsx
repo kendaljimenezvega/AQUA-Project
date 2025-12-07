@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   Phone,
   Search,
@@ -20,6 +20,11 @@ import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { useAgents } from "@/features/agents/hooks/useAgents";
 import { TrendIcon } from "./TrendIcon";
 import type { AgentTrend } from "@/types";
+import { getCalls } from "@/api/calls";
+import { calculateTotalCalls, calculateFlagsFromCalls, calculateAverageScore } from "@/lib/agent-statistics";
+import { CONFIG } from "@/constants/config";
+import { handleApiError } from "@/api/client";
+import type { CallListItem } from "@/types/call";
 
 interface AgentDetail {
   id: string;
@@ -66,10 +71,36 @@ export function AgentsTab({ companyId }: AgentsTabProps) {
   const [sortDirection, setSortDirection] = useState<"asc" | "desc" | null>(
     null
   );
-  const pageSize = 10;
+  const pageSize = CONFIG.PAGINATION.DEFAULT_PAGE_SIZE;
 
   // Fetch agents from API filtered by companyId
   const { agents, loading, error } = useAgents(companyId ? { companyId } : undefined);
+
+  // Fetch calls for statistics calculation
+  const [allCalls, setAllCalls] = useState<CallListItem[]>([]);
+  const [callsLoading, setCallsLoading] = useState(false);
+  const [callsError, setCallsError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchCallsForStatistics = async () => {
+      setCallsLoading(true);
+      setCallsError(null);
+      try {
+        // Fetch all calls, optionally filtered by companyId
+        const filters = companyId ? { companyId: Number(companyId) } : undefined;
+        const calls = await getCalls(filters);
+        setAllCalls(calls);
+      } catch (err) {
+        const apiError = handleApiError(err);
+        setCallsError(apiError.message || "Failed to load calls for statistics");
+        setAllCalls([]);
+      } finally {
+        setCallsLoading(false);
+      }
+    };
+
+    fetchCallsForStatistics();
+  }, [companyId]);
 
   // Transform API agents to AgentDetail format with defaults
   const agentsWithDefaults = useMemo(() => {
@@ -131,12 +162,29 @@ export function AgentsTab({ companyId }: AgentsTabProps) {
     return filtered;
   }, [agentsWithDefaults, searchQuery, projectFilter, scoreFilter, sortDirection]);
 
-  // Calculate summary stats (simplified - would need actual call data)
-  const totalCalls = 0; // TODO: Calculate from calls data
-  const flags = { good: 0, warning: 0, critical: 0 }; // TODO: Calculate from calls data
-  const averageScore = agentsWithDefaults.length > 0
-    ? Math.round(agentsWithDefaults.reduce((sum, a) => sum + a.score, 0) / agentsWithDefaults.length)
-    : 0;
+  /**
+   * Calculate summary statistics from actual calls data
+   * Uses real API data instead of hardcoded values
+   */
+  const { totalCalls, flags, averageScore } = useMemo(() => {
+    if (callsLoading || callsError || !allCalls || allCalls.length === 0) {
+      // Fallback to agent-based average if calls not available
+      const agentAvg = agentsWithDefaults.length > 0
+        ? Math.round(agentsWithDefaults.reduce((sum, a) => sum + a.score, 0) / agentsWithDefaults.length)
+        : 0;
+      return {
+        totalCalls: 0,
+        flags: { good: 0, warning: 0, critical: 0 },
+        averageScore: agentAvg,
+      };
+    }
+
+    return {
+      totalCalls: calculateTotalCalls(allCalls),
+      flags: calculateFlagsFromCalls(allCalls),
+      averageScore: calculateAverageScore(allCalls),
+    };
+  }, [allCalls, callsLoading, callsError, agentsWithDefaults]);
 
   // Pagination
   const totalPages = Math.ceil(filteredAgents.length / pageSize);

@@ -23,6 +23,7 @@ import {
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { useProjects } from "@/features/projects/hooks/useProjects";
 import type { Project, ProjectStatus } from "@/types";
+import { CONFIG } from "@/constants/config";
 
 interface ProjectDetail extends Project {
   status: ProjectStatus;
@@ -96,7 +97,7 @@ export function ProjectsTab({ companyId }: ProjectsTabProps) {
   const [fromDate, setFromDate] = useState<string>("");
   const [toDate, setToDate] = useState<string>("");
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 10;
+  const pageSize = CONFIG.PAGINATION.DEFAULT_PAGE_SIZE;
 
   // Fetch projects from API
   const { projects, loading, error } = useProjects(companyId);

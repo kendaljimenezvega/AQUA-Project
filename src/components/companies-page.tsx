@@ -28,6 +28,7 @@ import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { canManageEntities } from "@/lib/access-control";
 import { TablePagination } from "@/components/common/TablePagination";
 import { SortableTableHeader } from "@/components/common/SortableTableHeader";
+import { CONFIG } from "@/constants/config";
 import { StandardTableHeader } from "@/components/common/StandardTableHeader";
 import { StandardTableCell } from "@/components/common/StandardTableCell";
 import {
@@ -124,7 +125,7 @@ export function CompaniesPage() {
   const showingCount = filteredCompanies.length;
 
   // Pagination calculations
-  const pageSize = 10;
+  const pageSize = CONFIG.PAGINATION.DEFAULT_PAGE_SIZE;
   const totalPages = Math.ceil(sortedCompanies.length / pageSize);
   const startIndex = (currentPage - 1) * pageSize;
   const endIndex = startIndex + pageSize;

@@ -34,6 +34,8 @@ import {
 } from "../utils/teamMemberAdapter";
 import { getCalls } from "@/api/calls";
 import { handleApiError } from "@/api/client";
+import { calculateFlagsFromCalls } from "@/lib/agent-statistics";
+import { useMemo } from "react";
 
 // Type for call data used in TeamMemberDetail component
 interface TeamMemberCall {
@@ -53,6 +55,7 @@ interface TeamMemberCall {
 // Hook to fetch calls for a specific agent
 function useCallsByAgentId(agentId: string | undefined) {
   const [calls, setCalls] = useState<TeamMemberCall[]>([]);
+  const [callListItems, setCallListItems] = useState<any[]>([]); // Store raw CallListItem for flag calculation
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -96,7 +99,7 @@ function useCallsByAgentId(agentId: string | undefined) {
           project: item.project?.name || 'N/A',
           aiScore: item.aiScore,
           flag: flagType,
-          sentiment: null, // Sentiment not available in CallListItem, would need separate API call
+          sentiment: null, // Sentiment not available in CallListItem response - requires separate API call to get full call details
           finalScore: item.finalScore,
           status,
         };
@@ -107,6 +110,7 @@ function useCallsByAgentId(agentId: string | undefined) {
       const apiError = handleApiError(err);
       setError(apiError.message || "Failed to load calls");
       setCalls([]);
+      setCallListItems([]);
     } finally {
       setLoading(false);
     }
@@ -116,7 +120,7 @@ function useCallsByAgentId(agentId: string | undefined) {
     fetchCalls();
   }, [fetchCalls]);
 
-  return { calls, loading, error, refetch: fetchCalls };
+  return { calls, callListItems, loading, error, refetch: fetchCalls };
 }
 
 export function TeamMemberDetail() {
@@ -128,8 +132,24 @@ export function TeamMemberDetail() {
   const [modalOpen, setModalOpen] = useState(false);
 
   const { agent, loading, error, refetch } = useAgentById(id || "");
-  const teamMember = agent ? adaptAgentToTeamMemberDetail(agent) : null;
-  const { calls: agentCalls, loading: callsLoading } = useCallsByAgentId(id);
+  const baseTeamMember = agent ? adaptAgentToTeamMemberDetail(agent) : null;
+  const { calls: agentCalls, callListItems, loading: callsLoading } = useCallsByAgentId(id);
+
+  // Calculate flags from actual calls data
+  const teamMember = useMemo(() => {
+    if (!baseTeamMember) return null;
+
+    // Calculate flags from calls if available
+    if (callListItems && callListItems.length > 0) {
+      const calculatedFlags = calculateFlagsFromCalls(callListItems);
+      return {
+        ...baseTeamMember,
+        flags: calculatedFlags,
+      };
+    }
+
+    return baseTeamMember;
+  }, [baseTeamMember, callListItems]);
 
   // Loading state
   if (loading || callsLoading) {

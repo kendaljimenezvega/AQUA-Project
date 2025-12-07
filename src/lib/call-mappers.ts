@@ -70,7 +70,7 @@ export function mapCallListItemToCallRecord(item: CallListItem): CallRecord {
     companyProject,
     aiScore: item.aiScore,
     flag: flagType,
-    sentiment: null, // Not in BFF response, may need separate call or calculation
+    sentiment: null, // Not in BFF CallListItem response - sentiment data requires fetching full call details via separate API call
     finalScore: item.finalScore,
     status,
     isOverridden,
