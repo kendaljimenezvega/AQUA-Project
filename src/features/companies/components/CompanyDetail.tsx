@@ -29,10 +29,7 @@ import { ProjectsTab } from "./ProjectsTab";
 import { AgentsTab } from "./AgentsTab";
 import { CreateProjectModal } from "@/features/projects/components/CreateProjectModal";
 import { useCompanyById } from "../hooks/useCompanyById";
-import {
-  adaptCompanyToDetailData,
-  type CompanyDetailData,
-} from "../utils/companyAdapter";
+import { adaptCompanyToDetailData } from "../utils/companyAdapter";
 
 type CompanyStatus = "Active" | "On hold" | "Archived";
 type TabType = "overview" | "projects" | "agents";
