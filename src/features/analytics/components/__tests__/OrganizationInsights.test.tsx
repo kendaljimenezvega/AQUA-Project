@@ -3,7 +3,9 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { OrganizationInsights } from "../OrganizationInsights";
 import type { StatisticsData, StatisticsFilters } from "@/types/statistics";
 
@@ -95,28 +97,48 @@ describe("OrganizationInsights", () => {
     expect(categoryBadges.length).toBeGreaterThan(0);
   });
 
-  it("should display impact metric", async () => {
-    const { container } = render(
-      <OrganizationInsights statistics={baseStatistics} filters={baseFilters} />
+  it("should display impact metric when expanded", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <OrganizationInsights statistics={baseStatistics} filters={baseFilters} />
+      </MemoryRouter>
     );
 
-    // Verify component renders
+    // Verify component renders with header
     expect(
       screen.getByText("Strategic Insights & Actions")
     ).toBeInTheDocument();
 
-    // Find and click the card title to expand (cards are clickable)
-    const cardTitle = screen.getByText("Address High-Severity Flag Trend");
-    cardTitle.click();
+    // Verify insight title is visible (collapsed state)
+    expect(
+      screen.getByText("Address High-Severity Flag Trend")
+    ).toBeInTheDocument();
 
-    // Should show impact after expansion (wait for it to appear)
-    const impactText = await screen.findByText(/Impact:/i, {}, { timeout: 2000 });
-    expect(impactText).toBeInTheDocument();
+    // Find and click the expand button
+    const expandButton = screen.getByLabelText(/expand insight details/i);
+    await user.click(expandButton);
+
+    // Wait for expanded content to appear - check for description text
+    await waitFor(() => {
+      // The description contains the call count and percentage
+      const description = screen.queryByText(/10 calls.*10\.0%.*have high-severity flags/i);
+      if (!description) {
+        // Try alternative pattern
+        expect(screen.getByText(/systemic issues requiring immediate attention/i)).toBeInTheDocument();
+      }
+    }, { timeout: 3000 });
+
+    // Impact should be visible after expansion
+    expect(screen.getByText(/Impact:/i)).toBeInTheDocument();
   });
 
-  it("should display drill-through link", async () => {
+  it("should display drill-through link when expanded", async () => {
+    const user = userEvent.setup();
     render(
-      <OrganizationInsights statistics={baseStatistics} filters={baseFilters} />
+      <MemoryRouter>
+        <OrganizationInsights statistics={baseStatistics} filters={baseFilters} />
+      </MemoryRouter>
     );
 
     // Verify component renders
@@ -124,13 +146,17 @@ describe("OrganizationInsights", () => {
       screen.getByText("Strategic Insights & Actions")
     ).toBeInTheDocument();
 
-    // Find and click the card title to expand
-    const cardTitle = screen.getByText("Address High-Severity Flag Trend");
-    cardTitle.click();
+    // Find and click the expand button
+    const expandButton = screen.getByLabelText(/expand insight details/i);
+    await user.click(expandButton);
 
-    // Should show drill-through button after expansion (wait for it)
-    const drillThroughLink = await screen.findByText(/View Related Calls/i, {}, { timeout: 2000 });
-    expect(drillThroughLink).toBeInTheDocument();
+    // Wait for expanded content
+    await waitFor(() => {
+      expect(screen.getByText(/calls.*have high-severity flags/i)).toBeInTheDocument();
+    }, { timeout: 3000 });
+
+    // Should show drill-through button after expansion
+    expect(screen.getByText(/View Related Calls/i)).toBeInTheDocument();
   });
 
   it("should handle multiple insights", () => {
@@ -165,6 +191,7 @@ describe("OrganizationInsights", () => {
   });
 
   it("should preserve filters in drill-through links", async () => {
+    const user = userEvent.setup();
     const filters: StatisticsFilters = {
       dateFrom: "2024-01-01",
       dateTo: "2024-01-31",
@@ -172,7 +199,9 @@ describe("OrganizationInsights", () => {
     };
 
     render(
-      <OrganizationInsights statistics={baseStatistics} filters={filters} />
+      <MemoryRouter>
+        <OrganizationInsights statistics={baseStatistics} filters={filters} />
+      </MemoryRouter>
     );
 
     // Verify component renders
@@ -180,12 +209,17 @@ describe("OrganizationInsights", () => {
       screen.getByText("Strategic Insights & Actions")
     ).toBeInTheDocument();
 
-    // Find and click the card title to expand
-    const cardTitle = screen.getByText("Address High-Severity Flag Trend");
-    cardTitle.click();
+    // Find and click the expand button
+    const expandButton = screen.getByLabelText(/expand insight details/i);
+    await user.click(expandButton);
 
-    // Check that drill-through links contain filter params (wait for it)
-    const drillThroughLink = await screen.findByText(/View Related Calls/i, {}, { timeout: 2000 });
+    // Wait for expanded content
+    await waitFor(() => {
+      expect(screen.getByText(/calls.*have high-severity flags/i)).toBeInTheDocument();
+    }, { timeout: 3000 });
+
+    // Check that drill-through links contain filter params
+    const drillThroughLink = screen.getByText(/View Related Calls/i);
     expect(drillThroughLink).toBeInTheDocument();
     const linkElement = drillThroughLink.closest("a");
     expect(linkElement?.getAttribute("href")).toContain("date_from");
@@ -203,8 +237,11 @@ describe("OrganizationInsights", () => {
   });
 
   it("should show evidence when expanded", async () => {
+    const user = userEvent.setup();
     render(
-      <OrganizationInsights statistics={baseStatistics} filters={baseFilters} />
+      <MemoryRouter>
+        <OrganizationInsights statistics={baseStatistics} filters={baseFilters} />
+      </MemoryRouter>
     );
 
     // Verify component renders
@@ -212,19 +249,27 @@ describe("OrganizationInsights", () => {
       screen.getByText("Strategic Insights & Actions")
     ).toBeInTheDocument();
 
-    // Find and click the card title to expand
-    const cardTitle = screen.getByText("Address High-Severity Flag Trend");
-    cardTitle.click();
+    // Find and click the expand button
+    const expandButton = screen.getByLabelText(/expand insight details/i);
+    await user.click(expandButton);
 
-    // Wait for expanded content and find "View evidence"
-    const evidenceSummary = await screen.findByText("View evidence", {}, { timeout: 2000 });
+    // Wait for expanded content
+    await waitFor(() => {
+      expect(screen.getByText(/systemic issues requiring immediate attention/i)).toBeInTheDocument();
+    }, { timeout: 3000 });
+
+    // Find "View evidence" summary
+    const evidenceSummary = screen.getByText("View evidence");
     expect(evidenceSummary).toBeInTheDocument();
 
     // Click to expand evidence
-    evidenceSummary.click();
+    await user.click(evidenceSummary);
 
-    // Should show evidence text
-    expect(screen.getByText(/Based on/i)).toBeInTheDocument();
+    // Should show evidence text - be more specific to avoid multiple matches
+    await waitFor(() => {
+      const evidenceText = screen.getByText(/Based on.*high-severity flags out of.*total calls/i);
+      expect(evidenceText).toBeInTheDocument();
+    });
   });
 });
 
