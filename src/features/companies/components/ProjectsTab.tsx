@@ -20,6 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { useProjects } from "@/features/projects/hooks/useProjects";
 import type { Project, ProjectStatus } from "@/types";
 
 interface ProjectDetail extends Project {
@@ -29,64 +31,6 @@ interface ProjectDetail extends Project {
   endDate: string | "TBD";
   progress: number;
 }
-
-// Dummy data matching the design
-const dummyProjects: ProjectDetail[] = [
-  {
-    id: "1",
-    name: "Retention Q3",
-    status: "Active",
-    assignedAgents: 12,
-    startDate: "Mar 12, 2025",
-    endDate: "Dec 31, 2025",
-    progress: 84,
-  },
-  {
-    id: "2",
-    name: "Sales Outreach",
-    status: "On hold",
-    assignedAgents: 8,
-    startDate: "Apr 10, 2025",
-    endDate: "TBD",
-    progress: 92,
-  },
-  {
-    id: "3",
-    name: "Support Desk",
-    status: "Archived",
-    assignedAgents: 15,
-    startDate: "Nov 2024",
-    endDate: "Nov 2024",
-    progress: 100,
-  },
-  {
-    id: "4",
-    name: "Claims Follow-up",
-    status: "Active",
-    assignedAgents: 6,
-    startDate: "Mar 12, 2025",
-    endDate: "Feb 2025",
-    progress: 73,
-  },
-  {
-    id: "5",
-    name: "Holiday Campaign",
-    status: "Active",
-    assignedAgents: 9,
-    startDate: "Apr 10, 2025",
-    endDate: "Feb 2025",
-    progress: 61,
-  },
-  {
-    id: "6",
-    name: "Customer Retention",
-    status: "Active",
-    assignedAgents: 10,
-    startDate: "Nov 2024",
-    endDate: "Feb 2025",
-    progress: 93,
-  },
-];
 
 function StatusBadge({ status }: { status: ProjectStatus }) {
   switch (status) {
@@ -146,7 +90,7 @@ interface ProjectsTabProps {
   companyId?: string;
 }
 
-export function ProjectsTab({ companyId: _companyId }: ProjectsTabProps) {
+export function ProjectsTab({ companyId }: ProjectsTabProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [fromDate, setFromDate] = useState<string>("");
@@ -154,9 +98,24 @@ export function ProjectsTab({ companyId: _companyId }: ProjectsTabProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
 
+  // Fetch projects from API
+  const { projects, loading, error } = useProjects(companyId);
+
+  // Transform API projects to ProjectDetail format with defaults
+  const projectsWithDefaults = useMemo(() => {
+    return projects.map((project): ProjectDetail => ({
+      ...project,
+      status: project.status || "Active",
+      assignedAgents: project.assignedAgents || 0,
+      startDate: project.startDate || "N/A",
+      endDate: project.endDate || "TBD",
+      progress: project.progress || 0,
+    }));
+  }, [projects]);
+
   // Filter projects
   const filteredProjects = useMemo(() => {
-    let filtered = [...dummyProjects];
+    let filtered = [...projectsWithDefaults];
 
     // Filter by search query
     if (searchQuery) {
@@ -174,17 +133,17 @@ export function ProjectsTab({ companyId: _companyId }: ProjectsTabProps) {
     // For now, just return all if dates are set
 
     return filtered;
-  }, [searchQuery, statusFilter, fromDate, toDate]);
+  }, [projectsWithDefaults, searchQuery, statusFilter, fromDate, toDate]);
 
   // Calculate summary stats
-  const totalProjects = dummyProjects.length;
-  const activeProjects = dummyProjects.filter(
+  const totalProjects = projectsWithDefaults.length;
+  const activeProjects = projectsWithDefaults.filter(
     (p) => p.status === "Active"
   ).length;
-  const onHoldProjects = dummyProjects.filter(
+  const onHoldProjects = projectsWithDefaults.filter(
     (p) => p.status === "On hold"
   ).length;
-  const archivedProjects = dummyProjects.filter(
+  const archivedProjects = projectsWithDefaults.filter(
     (p) => p.status === "Archived"
   ).length;
 
@@ -194,7 +153,25 @@ export function ProjectsTab({ companyId: _companyId }: ProjectsTabProps) {
   const endIndex = startIndex + pageSize;
   const paginatedProjects = filteredProjects.slice(startIndex, endIndex);
   const showingCount = filteredProjects.length;
-  const totalCount = 456; // Dummy total
+  const totalCount = projectsWithDefaults.length;
+
+  // Loading state
+  if (loading) {
+    return (
+      <div className="w-full flex items-center justify-center min-h-[400px]">
+        <LoadingSpinner size="lg" />
+      </div>
+    );
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <div className="w-full flex flex-col items-center justify-center min-h-[400px] gap-4">
+        <p className="text-destructive text-center">{error}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full flex flex-col gap-4">

@@ -16,6 +16,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { useAgents } from "@/features/agents/hooks/useAgents";
 import { TrendIcon } from "./TrendIcon";
 import type { AgentTrend } from "@/types";
 
@@ -29,70 +31,6 @@ interface AgentDetail {
   score: number;
   trend: AgentTrend;
 }
-
-// Dummy data matching the design
-const dummyAgents: AgentDetail[] = [
-  {
-    id: "1",
-    name: "David Kim",
-    role: "Agent",
-    assignments: 6,
-    timezone: "America/New_York (UTC-5)",
-    timezoneDisplay: "Eastern Time",
-    score: 84,
-    trend: "down",
-  },
-  {
-    id: "2",
-    name: "Aisha Mohamed",
-    role: "Agent",
-    assignments: 2,
-    timezone: "Europe/London (UTC+0)",
-    timezoneDisplay: "Greenwich Mean Time",
-    score: 92,
-    trend: "up",
-  },
-  {
-    id: "3",
-    name: "Priya Sharma",
-    role: "Agent",
-    assignments: 9,
-    timezone: "Asia/Tokyo (UTC+9)",
-    timezoneDisplay: "Japan Standard Time",
-    score: 100,
-    trend: "neutral",
-  },
-  {
-    id: "4",
-    name: "Michael Johnson",
-    role: "Shift Lead",
-    assignments: 8,
-    timezone: "Australia/Sydney (UTC+10)",
-    timezoneDisplay: "Australian Eastern Time",
-    score: 73,
-    trend: "down",
-  },
-  {
-    id: "5",
-    name: "Emma Schneider",
-    role: "Team Lead",
-    assignments: 5,
-    timezone: "America/Mexico_City (UTC-6)",
-    timezoneDisplay: "Central Standard Time (Mexico)",
-    score: 61,
-    trend: "up",
-  },
-  {
-    id: "6",
-    name: "Oleksandr Shevchenko",
-    role: "Agent",
-    assignments: 2,
-    timezone: "Europe/Berlin (UTC+1)",
-    timezoneDisplay: "Central European Time",
-    score: 93,
-    trend: "neutral",
-  },
-];
 
 function ProgressBar({ progress }: { progress: number }) {
   const getProgressColor = () => {
@@ -120,7 +58,7 @@ interface AgentsTabProps {
   companyId?: string;
 }
 
-export function AgentsTab({ companyId: _companyId }: AgentsTabProps) {
+export function AgentsTab({ companyId }: AgentsTabProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [projectFilter, setProjectFilter] = useState<string>("all");
   const [scoreFilter, setScoreFilter] = useState<string>("all");
@@ -130,9 +68,26 @@ export function AgentsTab({ companyId: _companyId }: AgentsTabProps) {
   );
   const pageSize = 10;
 
+  // Fetch agents from API filtered by companyId
+  const { agents, loading, error } = useAgents(companyId ? { companyId } : undefined);
+
+  // Transform API agents to AgentDetail format with defaults
+  const agentsWithDefaults = useMemo(() => {
+    return agents.map((agent): AgentDetail => ({
+      id: agent.id,
+      name: `${agent.firstname} ${agent.lastname}`,
+      role: agent.role || "Agent",
+      assignments: agent.assignments || agent.project?.length || 0,
+      timezone: agent.timezone || agent.timezoneDisplay || "N/A",
+      timezoneDisplay: agent.timezoneDisplay || agent.timezone || "",
+      score: agent.score || 0,
+      trend: agent.trend || "neutral",
+    }));
+  }, [agents]);
+
   // Filter agents
   const filteredAgents = useMemo(() => {
-    let filtered = [...dummyAgents];
+    let filtered = [...agentsWithDefaults];
 
     // Filter by search query
     if (searchQuery) {
@@ -144,8 +99,17 @@ export function AgentsTab({ companyId: _companyId }: AgentsTabProps) {
     // Filter by project (simplified - would need project assignment data in real app)
     // For now, just return all if "all" is selected
 
-    // Filter by score (simplified - would need score range in real app)
-    // For now, just return all if "all" is selected
+    // Filter by score range
+    if (scoreFilter !== "all") {
+      const [min, max] = scoreFilter.split("-").map(Number);
+      filtered = filtered.filter((agent) => {
+        const score = agent.score;
+        if (max === undefined) {
+          return score >= min;
+        }
+        return score >= min && score <= max;
+      });
+    }
 
     // Sort by name if sort is enabled
     if (sortDirection) {
@@ -159,18 +123,38 @@ export function AgentsTab({ companyId: _companyId }: AgentsTabProps) {
     }
 
     return filtered;
-  }, [searchQuery, projectFilter, scoreFilter, sortDirection]);
+  }, [agentsWithDefaults, searchQuery, projectFilter, scoreFilter, sortDirection]);
 
-  // Calculate summary stats
-  const totalCalls = 120;
-  const flags = { good: 84, warning: 24, critical: 12 };
-  const averageScore = 78;
+  // Calculate summary stats (simplified - would need actual call data)
+  const totalCalls = 0; // TODO: Calculate from calls data
+  const flags = { good: 0, warning: 0, critical: 0 }; // TODO: Calculate from calls data
+  const averageScore = agentsWithDefaults.length > 0
+    ? Math.round(agentsWithDefaults.reduce((sum, a) => sum + a.score, 0) / agentsWithDefaults.length)
+    : 0;
 
   // Pagination
   const totalPages = Math.ceil(filteredAgents.length / pageSize);
   const startIndex = (currentPage - 1) * pageSize;
   const endIndex = startIndex + pageSize;
   const paginatedAgents = filteredAgents.slice(startIndex, endIndex);
+
+  // Loading state
+  if (loading) {
+    return (
+      <div className="w-full flex items-center justify-center min-h-[400px]">
+        <LoadingSpinner size="lg" />
+      </div>
+    );
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <div className="w-full flex flex-col items-center justify-center min-h-[400px] gap-4">
+        <p className="text-destructive text-center">{error}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full flex flex-col gap-4">

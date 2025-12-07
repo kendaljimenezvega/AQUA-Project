@@ -1,18 +1,22 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { getAgents } from '@/api/agents'
 import { handleApiError } from '@/api/client'
 import type { Agent } from '@/types'
 
-export function useAgents() {
+interface UseAgentsFilters {
+  companyId?: string;
+}
+
+export function useAgents(filters?: UseAgentsFilters) {
   const [agents, setAgents] = useState<Agent[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const fetchAgents = async () => {
+  const fetchAgents = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const data = await getAgents()
+      const data = await getAgents(filters)
       setAgents(data)
     } catch (err) {
       const apiError = handleApiError(err)
@@ -20,11 +24,11 @@ export function useAgents() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [filters?.companyId])
 
   useEffect(() => {
     fetchAgents()
-  }, [])
+  }, [fetchAgents])
 
   return { agents, loading, error, refetch: fetchAgents }
 }

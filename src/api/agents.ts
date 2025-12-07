@@ -5,11 +5,20 @@ import type { Agent, AgentsResponse } from "@/types";
 /**
  * Get all agents
  */
-export async function getAgents(): Promise<AgentsResponse> {
+export async function getAgents(filters?: { companyId?: string }): Promise<AgentsResponse> {
+  const params = new URLSearchParams();
+  if (filters?.companyId) {
+    params.append("companyId", filters.companyId);
+  }
+  
+  const url = filters?.companyId 
+    ? `${endpoints.adminAgents()}?${params.toString()}`
+    : endpoints.agents();
+  
   const response = await apiClient.get<
     | { data: AgentsResponse; meta: { count: number; cached: boolean } }
     | AgentsResponse
-  >(endpoints.agents());
+  >(url);
   // BFF returns { data: [...], meta: {...} }, extract the data array
   const responseData = response.data;
   if (
