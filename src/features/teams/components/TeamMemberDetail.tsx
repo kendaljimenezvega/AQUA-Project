@@ -34,7 +34,6 @@ import {
 } from "../utils/teamMemberAdapter";
 import { getCalls } from "@/api/calls";
 import { handleApiError } from "@/api/client";
-import type { CallListItem } from "@/types/call";
 
 // Type for call data used in TeamMemberDetail component
 interface TeamMemberCall {
