@@ -24,7 +24,7 @@ export function useAgents(filters?: UseAgentsFilters) {
     } finally {
       setLoading(false)
     }
-  }, [filters?.companyId])
+  }, [filters?.companyId]) // Only depend on companyId to avoid unnecessary refetches
 
   useEffect(() => {
     fetchAgents()

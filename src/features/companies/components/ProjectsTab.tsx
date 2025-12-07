@@ -105,11 +105,12 @@ export function ProjectsTab({ companyId }: ProjectsTabProps) {
   const projectsWithDefaults = useMemo(() => {
     return projects.map((project): ProjectDetail => ({
       ...project,
+      name: project.name || "Unnamed Project",
       status: project.status || "Active",
-      assignedAgents: project.assignedAgents || 0,
+      assignedAgents: project.assignedAgents ?? 0,
       startDate: project.startDate || "N/A",
       endDate: project.endDate || "TBD",
-      progress: project.progress || 0,
+      progress: project.progress ?? 0,
     }));
   }, [projects]);
 
@@ -120,7 +121,7 @@ export function ProjectsTab({ companyId }: ProjectsTabProps) {
     // Filter by search query
     if (searchQuery) {
       filtered = filtered.filter((project) =>
-        project.name.toLowerCase().includes(searchQuery.toLowerCase())
+        project.name?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false
       );
     }
 

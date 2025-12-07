@@ -75,12 +75,12 @@ export function AgentsTab({ companyId }: AgentsTabProps) {
   const agentsWithDefaults = useMemo(() => {
     return agents.map((agent): AgentDetail => ({
       id: agent.id,
-      name: `${agent.firstname} ${agent.lastname}`,
+      name: `${agent.firstname || ""} ${agent.lastname || ""}`.trim() || "Unknown Agent",
       role: agent.role || "Agent",
-      assignments: agent.assignments || agent.project?.length || 0,
+      assignments: agent.assignments || (Array.isArray(agent.project) ? agent.project.length : 0),
       timezone: agent.timezone || agent.timezoneDisplay || "N/A",
       timezoneDisplay: agent.timezoneDisplay || agent.timezone || "",
-      score: agent.score || 0,
+      score: agent.score ?? 0,
       trend: agent.trend || "neutral",
     }));
   }, [agents]);
@@ -101,14 +101,20 @@ export function AgentsTab({ companyId }: AgentsTabProps) {
 
     // Filter by score range
     if (scoreFilter !== "all") {
-      const [min, max] = scoreFilter.split("-").map(Number);
-      filtered = filtered.filter((agent) => {
-        const score = agent.score;
-        if (max === undefined) {
-          return score >= min;
-        }
-        return score >= min && score <= max;
-      });
+      const parts = scoreFilter.split("-");
+      const min = Number(parts[0]);
+      const max = parts[1] ? Number(parts[1]) : undefined;
+      
+      // Only filter if we have valid numbers
+      if (!isNaN(min)) {
+        filtered = filtered.filter((agent) => {
+          const score = agent.score ?? 0;
+          if (max === undefined || isNaN(max)) {
+            return score >= min;
+          }
+          return score >= min && score <= max;
+        });
+      }
     }
 
     // Sort by name if sort is enabled

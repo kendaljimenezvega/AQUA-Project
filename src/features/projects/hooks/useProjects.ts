@@ -14,7 +14,7 @@ export function useProjects(companyId?: string) {
     try {
       const data = await getProjects()
       // Filter by companyId if provided
-      const filtered = companyId 
+      const filtered = companyId
         ? data.filter(p => p.companyId === companyId)
         : data
       setProjects(filtered)

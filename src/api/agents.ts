@@ -10,11 +10,11 @@ export async function getAgents(filters?: { companyId?: string }): Promise<Agent
   if (filters?.companyId) {
     params.append("companyId", filters.companyId);
   }
-  
-  const url = filters?.companyId 
+
+  const url = filters?.companyId
     ? `${endpoints.adminAgents()}?${params.toString()}`
     : endpoints.agents();
-  
+
   const response = await apiClient.get<
     | { data: AgentsResponse; meta: { count: number; cached: boolean } }
     | AgentsResponse
