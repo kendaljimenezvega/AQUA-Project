@@ -36,6 +36,7 @@ import { getCalls } from "@/api/calls";
 import { handleApiError } from "@/api/client";
 import { calculateFlagsFromCalls } from "@/lib/agent-statistics";
 import { useMemo } from "react";
+import type { CallListItem } from "@/types/call";
 
 // Type for call data used in TeamMemberDetail component
 interface TeamMemberCall {
@@ -55,7 +56,7 @@ interface TeamMemberCall {
 // Hook to fetch calls for a specific agent
 function useCallsByAgentId(agentId: string | undefined) {
   const [calls, setCalls] = useState<TeamMemberCall[]>([]);
-  const [callListItems, setCallListItems] = useState<any[]>([]); // Store raw CallListItem for flag calculation
+  const [callListItems, setCallListItems] = useState<CallListItem[]>([]); // Store raw CallListItem for flag calculation
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -106,6 +107,7 @@ function useCallsByAgentId(agentId: string | undefined) {
       });
 
       setCalls(mappedCalls);
+      setCallListItems(callItems); // Store raw CallListItem for flag calculation
     } catch (err) {
       const apiError = handleApiError(err);
       setError(apiError.message || "Failed to load calls");

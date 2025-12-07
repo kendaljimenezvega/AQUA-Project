@@ -62,7 +62,7 @@ export function AudioPlayer({
       audio.removeEventListener("loadedmetadata", updateDuration);
       audio.removeEventListener("ended", handleEnded);
     };
-  }, [isDragging]);
+  }, [isDragging, onPause]);
 
   useEffect(() => {
     if (audioRef.current) {

@@ -135,7 +135,7 @@ export function ProjectsTab({ companyId }: ProjectsTabProps) {
     // For now, just return all if dates are set
 
     return filtered;
-  }, [projectsWithDefaults, searchQuery, statusFilter, fromDate, toDate]);
+  }, [projectsWithDefaults, searchQuery, statusFilter]);
 
   // Calculate summary stats
   const totalProjects = projectsWithDefaults.length;

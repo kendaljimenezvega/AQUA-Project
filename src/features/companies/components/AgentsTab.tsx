@@ -160,7 +160,7 @@ export function AgentsTab({ companyId }: AgentsTabProps) {
     }
 
     return filtered;
-  }, [agentsWithDefaults, searchQuery, projectFilter, scoreFilter, sortDirection]);
+  }, [agentsWithDefaults, searchQuery, scoreFilter, sortDirection]);
 
   /**
    * Calculate summary statistics from actual calls data

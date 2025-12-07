@@ -5,52 +5,76 @@ alwaysApply: true
 ## Technology Choices
 
 ### Core Framework
+
 **React 18+ with TypeScript**
+
 - Component-based architecture
 - Type safety throughout codebase
-- Strong ecosystem and community support
 - Excellent performance with concurrent features
 
 ### State Management
- Zustand**
+
+Zustand\*\*
+
 - Centralized state management
 - DevTools for debugging
 - Middleware for async operations
 - Type-safe actions and reducers
 
 ### Styling
+
 **Tailwind CSS + shadcn/ui**
+
 - Utility-first CSS
 - Consistent design system
 - Pre-built accessible components
 - Dark mode support
 
 ### Build Tool
+
 **Vite**
+
 - Fast HMR (Hot Module Replacement)
 - Optimized production builds
 - Plugin ecosystem
 - ESM-first approach
 
+## Git Workflow Rules
+
+**NEVER push to git without:**
+
+- Providing a brief summary of the changes made
+- Getting explicit approval from the user
+- Ensuring all changes are reviewed and tested
+
+**Before pushing:**
+
+1. Summarize what was changed and why
+2. Wait for user approval
+3. Only then proceed with git push
+
 include:
-  - src/**
-  - api/**
-  - server/**
-  - json-server/**
-  - docs/**
-  - vite.config.ts
-  - package.json
+
+- src/\*\*
+- api/\*\*
+- server/\*\*
+- json-server/\*\*
+- docs/\*\*
+- vite.config.ts
+- package.json
 
 ignore:
-  - node_modules/**
-  - dist/**
-  - .git/**
-  - .cursor/**
-  - coverage/**
+
+- node_modules/\*\*
+- dist/\*\*
+- .git/\*\*
+- .cursor/\*\*
+- coverage/\*\*
 
 priority:
-  - docs/PRD. AQUA MVP. Hackathon Outcome.docx
-  - docs/API and Endpoints. AQUA MVP.docx
-  - docs/Backlog. AQUA MVP. Current vs wanted state.docx
-  - docs/Product Architecture Design. AQUA MVP.docx
-  - json-server/**
+
+- PRD-Docs/Documents/PRD. AQUA MVP. Hackathon Outcome.md
+- PRD-Docs/Documents/API and Endpoints. AQUA MVP.md
+- PRD-Docs/Documents/Backlog. AQUA MVP. Current vs wanted state.md
+- PRD-Docs/Documents/Product Architecture Design. AQUA MVP.md
+- json-server/\*\*
