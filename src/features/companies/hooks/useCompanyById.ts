@@ -33,8 +33,47 @@ export function useCompanyById(id: string) {
   }, [id]);
 
   useEffect(() => {
-    fetchCompany();
-  }, [fetchCompany]);
+    let cancelled = false;
+
+    const fetchWithCancellation = async () => {
+      if (!id) {
+        if (!cancelled) {
+          setLoading(false);
+          setError("No company ID provided");
+        }
+        return;
+      }
+
+      if (!cancelled) {
+        setLoading(true);
+        setError(null);
+      }
+
+      try {
+        console.log("[useCompanyById] Fetching company with ID:", id);
+        const companyData = await getCompanyById(id);
+        if (!cancelled) {
+          console.log("[useCompanyById] Company data received:", companyData);
+          setCompany(companyData);
+        }
+      } catch (err) {
+        if (cancelled) return;
+        console.error("[useCompanyById] Error fetching company:", err);
+        const apiError = handleApiError(err);
+        setError(apiError.message || "Failed to load company details");
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchWithCancellation();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
 
   return { company, loading, error, refetch: fetchCompany };
 }
