@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
 import { ChevronLeft, Pencil } from "lucide-react";
@@ -55,19 +55,37 @@ function useCallsByAgentId(agentId: string | undefined) {
   const [calls, setCalls] = useState<TeamMemberCall[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const requestIdRef = useRef(0);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const fetchCalls = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
+
     if (!agentId) {
-      setLoading(false);
-      setCalls([]);
+      if (isMountedRef.current && requestId === requestIdRef.current) {
+        setLoading(false);
+        setCalls([]);
+      }
       return;
     }
 
-    setLoading(true);
-    setError(null);
+    if (isMountedRef.current && requestId === requestIdRef.current) {
+      setLoading(true);
+      setError(null);
+    }
 
     try {
       const callItems = await getCalls({ agentId });
+
+      if (!isMountedRef.current || requestId !== requestIdRef.current) {
+        return;
+      }
 
       // Map CallListItem to TeamMemberCall format
       const mappedCalls: TeamMemberCall[] = callItems.map((item) => {
@@ -102,13 +120,21 @@ function useCallsByAgentId(agentId: string | undefined) {
         };
       });
 
-      setCalls(mappedCalls);
+      if (isMountedRef.current && requestId === requestIdRef.current) {
+        setCalls(mappedCalls);
+      }
     } catch (err) {
+      if (!isMountedRef.current || requestId !== requestIdRef.current) {
+        return;
+      }
+
       const apiError = handleApiError(err);
       setError(apiError.message || "Failed to load calls");
       setCalls([]);
     } finally {
-      setLoading(false);
+      if (isMountedRef.current && requestId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
   }, [agentId]);
 
