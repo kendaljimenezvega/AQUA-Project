@@ -146,7 +146,7 @@ export function generateOrganizationInsights(
   const poorScoreCount = statistics.scoreDistribution.poor.count;
   const poorScorePercentage = statistics.scoreDistribution.poor.percentage;
 
-  if (poorScoreCount > 0 && poorScorePercentage >= 10 && insights.length < 3) {
+  if (poorScoreCount > 0 && poorScorePercentage >= 10) {
     insights.push({
       id: "insight-poor-scores",
       title: "Address Poor Performance Calls",
