@@ -104,7 +104,7 @@ export function AgentsTab({ companyId }: AgentsTabProps) {
       const parts = scoreFilter.split("-");
       const min = Number(parts[0]);
       const max = parts[1] ? Number(parts[1]) : undefined;
-      
+
       // Only filter if we have valid numbers
       if (!isNaN(min)) {
         filtered = filtered.filter((agent) => {
