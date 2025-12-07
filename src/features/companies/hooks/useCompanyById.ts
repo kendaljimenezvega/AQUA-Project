@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { getCompanyById } from "@/api/companies";
 import { handleApiError } from "@/api/client";
 import type { Company } from "@/types";
@@ -7,67 +7,57 @@ export function useCompanyById(id: string) {
   const [company, setCompany] = useState<Company | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const latestRequestRef = useRef(0);
+  const isMountedRef = useRef(true);
+
+  const safeUpdate = useCallback((requestId: number, updater: () => void) => {
+    if (!isMountedRef.current) return;
+    if (requestId !== latestRequestRef.current) return;
+    updater();
+  }, []);
 
   const fetchCompany = useCallback(async () => {
+    const requestId = ++latestRequestRef.current;
+
     if (!id) {
-      setLoading(false);
-      setError("No company ID provided");
+      safeUpdate(requestId, () => {
+        setLoading(false);
+        setError("No company ID provided");
+      });
       return;
     }
 
-    setLoading(true);
-    setError(null);
+    safeUpdate(requestId, () => {
+      setLoading(true);
+      setError(null);
+    });
 
     try {
       const companyData = await getCompanyById(id);
-      setCompany(companyData);
+      safeUpdate(requestId, () => {
+        setCompany(companyData);
+      });
     } catch (err) {
       const apiError = handleApiError(err);
-      setError(apiError.message || "Failed to load company details");
+      safeUpdate(requestId, () => {
+        setError(apiError.message || "Failed to load company details");
+      });
     } finally {
-      setLoading(false);
+      safeUpdate(requestId, () => {
+        setLoading(false);
+      });
     }
-  }, [id]);
+  }, [id, safeUpdate]);
 
   useEffect(() => {
-    let cancelled = false;
+    fetchCompany();
+  }, [fetchCompany]);
 
-    const fetchWithCancellation = async () => {
-      if (!id) {
-        if (!cancelled) {
-          setLoading(false);
-          setError("No company ID provided");
-        }
-        return;
-      }
-
-      if (!cancelled) {
-        setLoading(true);
-        setError(null);
-      }
-
-      try {
-        const companyData = await getCompanyById(id);
-        if (!cancelled) {
-          setCompany(companyData);
-        }
-      } catch (err) {
-        if (cancelled) return;
-        const apiError = handleApiError(err);
-        setError(apiError.message || "Failed to load company details");
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    };
-
-    fetchWithCancellation();
-
+  useEffect(() => {
     return () => {
-      cancelled = true;
+      isMountedRef.current = false;
     };
-  }, [id]);
+  }, []);
 
   return { company, loading, error, refetch: fetchCompany };
 }

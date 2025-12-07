@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { getAgentById } from "@/api/agents";
 import { handleApiError } from "@/api/client";
 import type { Agent } from "@/types";
@@ -7,67 +7,57 @@ export function useAgentById(id: string) {
   const [agent, setAgent] = useState<Agent | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const latestRequestRef = useRef(0);
+  const isMountedRef = useRef(true);
+
+  const safeUpdate = useCallback((requestId: number, updater: () => void) => {
+    if (!isMountedRef.current) return;
+    if (requestId !== latestRequestRef.current) return;
+    updater();
+  }, []);
 
   const fetchAgent = useCallback(async () => {
+    const requestId = ++latestRequestRef.current;
+
     if (!id) {
-      setLoading(false);
-      setError("No agent ID provided");
+      safeUpdate(requestId, () => {
+        setLoading(false);
+        setError("No agent ID provided");
+      });
       return;
     }
 
-    setLoading(true);
-    setError(null);
+    safeUpdate(requestId, () => {
+      setLoading(true);
+      setError(null);
+    });
 
     try {
       const agentData = await getAgentById(id);
-      setAgent(agentData);
+      safeUpdate(requestId, () => {
+        setAgent(agentData);
+      });
     } catch (err) {
       const apiError = handleApiError(err);
-      setError(apiError.message || "Failed to load agent details");
+      safeUpdate(requestId, () => {
+        setError(apiError.message || "Failed to load agent details");
+      });
     } finally {
-      setLoading(false);
+      safeUpdate(requestId, () => {
+        setLoading(false);
+      });
     }
-  }, [id]);
+  }, [id, safeUpdate]);
 
   useEffect(() => {
-    let cancelled = false;
+    fetchAgent();
+  }, [fetchAgent]);
 
-    const fetchWithCancellation = async () => {
-      if (!id) {
-        if (!cancelled) {
-          setLoading(false);
-          setError("No agent ID provided");
-        }
-        return;
-      }
-
-      if (!cancelled) {
-        setLoading(true);
-        setError(null);
-      }
-
-      try {
-        const agentData = await getAgentById(id);
-        if (!cancelled) {
-          setAgent(agentData);
-        }
-      } catch (err) {
-        if (cancelled) return;
-        const apiError = handleApiError(err);
-        setError(apiError.message || "Failed to load agent details");
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    };
-
-    fetchWithCancellation();
-
+  useEffect(() => {
     return () => {
-      cancelled = true;
+      isMountedRef.current = false;
     };
-  }, [id]);
+  }, []);
 
   return { agent, loading, error, refetch: fetchAgent };
 }
