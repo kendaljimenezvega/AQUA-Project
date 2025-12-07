@@ -25,20 +25,26 @@ export function generateCoachingRecommendations(
   const recommendations: CoachingRecommendation[] = [];
 
   // Get the effective score (final if overridden, otherwise AI)
-  const effectiveScore = call.scores?.finalScore ?? call.scores?.aiScore ?? 0;
+  const finalScore = call.scores?.finalScore;
+  const aiScore = call.scores?.aiScore;
+  const scoreSource =
+    typeof finalScore === "number"
+      ? { value: finalScore, label: "final", field: "scores.finalScore" }
+      : typeof aiScore === "number"
+        ? { value: aiScore, label: "AI", field: "scores.aiScore" }
+        : null;
+  const effectiveScore = scoreSource?.value;
 
   // 1. Check for critical score threshold (<75% = Red flag per PRD)
-  if (effectiveScore < 75) {
+  if (scoreSource && scoreSource.value < 75) {
     recommendations.push({
       id: `score-low-${call.callId}`,
       title: "Address Low Performance Score",
-      description: `The call scored ${effectiveScore}%, which is below the acceptable threshold of 75%. Focus on improving core quality metrics across all evaluation categories.`,
+      description: `The call scored ${scoreSource.value}%, which is below the acceptable threshold of 75%. Focus on improving core quality metrics across all evaluation categories.`,
       priority: "high",
       category: "Process",
-      evidence: `Based on ${call.scores?.finalScore ? "final" : "AI"} score of ${effectiveScore}% (threshold: <75% triggers red flag)`,
-      sourceFields: [
-        call.scores?.finalScore ? "scores.finalScore" : "scores.aiScore",
-      ],
+      evidence: `Based on ${scoreSource.label} score of ${scoreSource.value}% (threshold: <75% triggers red flag)`,
+      sourceFields: [scoreSource.field],
     });
   }
 
@@ -142,7 +148,11 @@ export function generateCoachingRecommendations(
   // 6. Check for medium-severity flags (if no high-priority items yet)
   if (recommendations.length < 3) {
     const mediumFlags = call.flags?.filter((f) => f.severity === "medium") ?? [];
-    if (mediumFlags.length > 0 && effectiveScore >= 75) {
+    if (
+      mediumFlags.length > 0 &&
+      typeof effectiveScore === "number" &&
+      effectiveScore >= 75
+    ) {
       recommendations.push({
         id: `flags-medium-${call.callId}`,
         title: "Address Medium-Severity Issues",
