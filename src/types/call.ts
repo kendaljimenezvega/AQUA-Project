@@ -141,6 +141,8 @@ export interface CallFilters {
   scoreMin?: number;
   scoreMax?: number;
   scoreType?: "final" | "ai";
+  /** US27: Show only critical calls (Red flags OR score < 75%) */
+  showCriticalOnly?: boolean;
 }
 
 // BFF Types

@@ -1,17 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { CallsTable } from "../calls-table";
 import { useCallStore } from "@/store/useCallStore";
 import type { CallRecord } from "@/lib/call-mappers";
 
-const mockNavigate = vi.fn();
 vi.mock("react-router-dom", async () => {
   const actual = await vi.importActual("react-router-dom");
   return {
     ...actual,
-    useNavigate: () => mockNavigate,
+    useNavigate: () => vi.fn(),
   };
 });
 
@@ -33,7 +31,7 @@ const mockCalls: CallRecord[] = [
   },
 ];
 
-describe("CallsTable - Review Transcription Action", () => {
+describe("CallsTable - Actions Column", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(useCallStore).mockReturnValue({
@@ -43,50 +41,26 @@ describe("CallsTable - Review Transcription Action", () => {
     } as never);
   });
 
-  it("should render Review transcription button in Actions column", () => {
+  it("should render play button in Actions column", () => {
     render(
       <MemoryRouter>
         <CallsTable />
       </MemoryRouter>
     );
 
-    const reviewButton = screen.getByLabelText("Review transcription");
-    expect(reviewButton).toBeInTheDocument();
+    const playButton = screen.getByLabelText("Play audio");
+    expect(playButton).toBeInTheDocument();
   });
 
-  it("should navigate to Call Details with transcript tab when clicked", async () => {
-    const user = userEvent.setup();
+  it("should not render Review transcription button (removed per design)", () => {
     render(
       <MemoryRouter>
         <CallsTable />
       </MemoryRouter>
     );
 
-    const reviewButton = screen.getByLabelText("Review transcription");
-    await user.click(reviewButton);
-
-    expect(mockNavigate).toHaveBeenCalledWith("/calls/call-1?tab=transcript");
-  });
-
-  it("should stop event propagation when Review transcription button is clicked", async () => {
-    const user = userEvent.setup();
-
-    render(
-      <MemoryRouter>
-        <CallsTable />
-      </MemoryRouter>
-    );
-
-    const reviewButton = screen.getByLabelText("Review transcription");
-    const clickEvent = new MouseEvent("click", { bubbles: true });
-    Object.defineProperty(clickEvent, "stopPropagation", {
-      value: vi.fn(),
-    });
-
-    await user.click(reviewButton);
-
-    // Verify navigation was called (button click handler executed)
-    expect(mockNavigate).toHaveBeenCalled();
+    const reviewButton = screen.queryByLabelText("Review transcription");
+    expect(reviewButton).not.toBeInTheDocument();
   });
 });
 

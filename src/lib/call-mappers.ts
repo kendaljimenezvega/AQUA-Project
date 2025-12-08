@@ -31,6 +31,8 @@ export interface CallRecord {
     reason: string
     notes: string
   }
+  /** US27: Critical call indicator - true if Red flags present OR score < 75% */
+  isCritical?: boolean
 }
 
 /**
@@ -61,6 +63,11 @@ export function mapCallListItemToCallRecord(item: CallListItem): CallRecord {
   // Check if score is overridden
   const isOverridden = item.finalScore !== null && item.finalScore !== item.aiScore
 
+  // US27: Determine if call is critical (Red flags OR score < 75%)
+  // Use finalScore if available, otherwise fall back to aiScore
+  const effectiveScore = item.finalScore ?? item.aiScore ?? 100
+  const isCritical = flagType === 'Critical' || effectiveScore < 75
+
   return {
     id: item.id, // Keep for backward compatibility
     callId: item.callId, // Use callId for display and navigation
@@ -70,13 +77,14 @@ export function mapCallListItemToCallRecord(item: CallListItem): CallRecord {
     companyProject,
     aiScore: item.aiScore,
     flag: flagType,
-    sentiment: null, // Not in BFF CallListItem response - sentiment data requires fetching full call details via separate API call
+    sentiment: null, // Not in BFF response, may need separate call or calculation
     finalScore: item.finalScore,
     status,
     isOverridden,
     hasAI: true, // Assume AI analysis is available if we have a score
     hasCopy: true, // Can copy call details
     hasAlert: flagType === 'Critical', // Show alert for critical flags
+    isCritical, // US27: Critical call indicator
   }
 }
 
