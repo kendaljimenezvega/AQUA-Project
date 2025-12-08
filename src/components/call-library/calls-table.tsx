@@ -250,7 +250,7 @@ export function CallsTable({
             className={`min-w-[80px] sm:min-w-[100px] py-2 px-2 sm:px-3 ${dragClasses}`}
           >
             <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-              Call ID
+              ID
             </div>
           </TableHead>
         );
@@ -473,7 +473,7 @@ export function CallsTable({
                 </TooltipProvider>
               )}
               <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                {call.callId}
+                {call.id}
               </div>
             </div>
           </TableCell>

@@ -133,8 +133,8 @@ export function BottomPlayerBar({
       .padStart(2, "0")}`;
   };
 
-  // Format call info: callId | companyProject | agent | dateTime
-  const callInfo = `${call.callId} | ${call.companyProject} | ${call.agent} | ${call.dateTime}`;
+  // Format call info: id | companyProject | agent | dateTime
+  const callInfo = `${call.id} | ${call.companyProject} | ${call.agent} | ${call.dateTime}`;
 
   const progressPercentage = duration > 0 ? (currentTime / duration) * 100 : 0;
   const progressWidth = Math.min((progressPercentage / 100) * 384, 384);
