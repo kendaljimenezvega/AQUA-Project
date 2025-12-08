@@ -143,7 +143,10 @@ function CallDetailContent({
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
   const isReadOnly = selectedProfile?.id === "csa";
   const isQC = selectedProfile?.id === "qc";
+  const isSupervisor = selectedProfile?.id === "supervisor";
   const isViewer = selectedProfile?.id === "viewer";
+  // US27: Only QC and Supervisor can see critical emphasis
+  const canSeeCritical = isQC || isSupervisor;
 
   // Local state to update call after QC feedback save
   const [call, setCall] = useState<Call>(initialCall);
@@ -187,6 +190,12 @@ function CallDetailContent({
   const finalScore = scoreCalculations.finalScore;
   const confidence = scoreCalculations.confidence;
   const isOverridden = scoreCalculations.isOverridden;
+
+  // US27: Determine if call is critical (Red flags OR score < 75%)
+  const hasHighSeverityFlags =
+    call.flags?.some((flag) => flag.severity === "high") ?? false;
+  const effectiveScore = finalScore ?? aiScore ?? 100;
+  const isCritical = hasHighSeverityFlags || effectiveScore < 75;
 
   // Callback for when score override is saved
   const handleScoreOverrideSaved = (updatedCall: Call) => {
@@ -262,6 +271,38 @@ function CallDetailContent({
           Powered by AQUA AI Scoring Engine — Results may require human review.
         </span>
       </div>
+
+      {/* US27: Critical Alert Banner (only visible to QC and Supervisor) */}
+      {isCritical && canSeeCritical && (
+        <Card className="w-full border-destructive bg-destructive/10">
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center gap-3">
+              <AlertTriangle className="h-5 w-5 text-destructive flex-shrink-0" />
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <Badge
+                    variant="destructive"
+                    className="bg-destructive text-destructive-foreground"
+                  >
+                    Critical
+                  </Badge>
+                  <span className="text-destructive font-semibold text-base">
+                    Action Required
+                  </span>
+                </div>
+                <p className="text-sm text-muted-foreground mt-1">
+                  This call has {hasHighSeverityFlags ? "Red flags" : ""}
+                  {hasHighSeverityFlags && effectiveScore < 75 ? " and " : ""}
+                  {effectiveScore < 75
+                    ? `a score below 75% (${effectiveScore.toFixed(0)}%)`
+                    : ""}
+                  . Immediate review recommended.
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Top Cards Section */}
       <div className="flex gap-5 flex-wrap lg:flex-nowrap w-full">

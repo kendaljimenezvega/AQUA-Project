@@ -21,7 +21,7 @@ import {
 import { useCallStore } from "@/store/useCallStore";
 import { useProfileStore } from "@/store/profileStore";
 import type { CallRecord } from "@/lib/call-mappers";
-import { ChevronUp, ChevronDown, FileText, Pause } from "lucide-react";
+import { ChevronUp, ChevronDown, Pause } from "lucide-react";
 import { useState } from "react";
 
 type FlagType = "Good" | "Warning" | "Critical";
@@ -421,7 +421,7 @@ export function CallsTable({
             {...dragProps}
             className={`min-w-[80px] sm:min-w-[90px] py-2 px-2 sm:px-3 ${dragClasses}`}
           >
-            <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+            <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap text-center">
               Actions
             </div>
           </TableHead>
@@ -435,10 +435,46 @@ export function CallsTable({
   const renderColumnCell = (columnId: ColumnId, call: CallRecord) => {
     switch (columnId) {
       case "callId":
+        // US27: Show alert icon for critical calls (only for QC and Supervisor)
+        const isCritical = call.isCritical === true;
+        const canSeeCritical =
+          selectedProfile?.id === "qc" ||
+          selectedProfile?.id === "supervisor";
+        const showCriticalIcon = isCritical && canSeeCritical;
+
         return (
           <TableCell key={columnId} className="py-2 px-2 sm:px-3">
-            <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-              {call.callId}
+            <div className="flex items-center gap-2">
+              {showCriticalIcon && (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <div className="flex items-center cursor-pointer" role="button" tabIndex={0}>
+                        <svg
+                          width="20"
+                          height="20"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          xmlns="http://www.w3.org/2000/svg"
+                          aria-label="Critical call - Action required"
+                          className="flex-shrink-0"
+                        >
+                          <path
+                            d="M12 1C18.0751 1 23 5.92487 23 12C23 18.0751 18.0751 23 12 23C5.92487 23 1 18.0751 1 12C1 5.92487 5.92487 1 12 1ZM12 15C11.4477 15 11 15.4477 11 16C11 16.5523 11.4477 17 12 17H12.0098C12.5621 17 13.0098 16.5523 13.0098 16C13.0098 15.4477 12.5621 15 12.0098 15H12ZM12 7C11.4477 7 11 7.44772 11 8V12C11 12.5523 11.4477 13 12 13C12.5523 13 13 12.5523 13 12V8C13 7.44772 12.5523 7 12 7Z"
+                            fill="#FF0000"
+                          />
+                        </svg>
+                      </div>
+                    </TooltipTrigger>
+                    <TooltipContent className="bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800">
+                      <p className="text-foreground">Action required</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
+              <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+                {call.callId}
+              </div>
             </div>
           </TableCell>
         );
@@ -562,18 +598,6 @@ export function CallsTable({
                   </svg>
                 )}
               </button>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  navigate(`${ROUTES.CALL_DETAIL(call.callId)}?tab=transcript`);
-                }}
-                disabled={isReadOnly}
-                className="p-1 hover:bg-muted rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                aria-label="Review transcription"
-              >
-                <FileText className="w-6 h-6 text-muted-foreground" />
-              </button>
             </div>
           </TableCell>
         );
@@ -613,33 +637,42 @@ export function CallsTable({
                   </TableCell>
                 </TableRow>
               ) : (
-                callsData.map((call, idx) => (
-                  <TableRow
-                    key={call.id}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`View details for call ${
-                      call.callId || call.id
-                    }`}
-                    data-call-row
-                    className={`hover:bg-transparent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                      idx < callsData.length - 1
-                        ? "border-b border-border"
-                        : ""
-                    }`}
-                    onClick={() => handleRowClick(call.callId)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        handleRowClick(call.callId);
-                      }
-                    }}
-                  >
-                    {columnOrder.map((columnId) =>
-                      renderColumnCell(columnId, call)
-                    )}
-                  </TableRow>
-                ))
+                callsData.map((call, idx) => {
+                  // US27: Track critical calls for icon display (only for QC and Supervisor)
+                  const isCritical = call.isCritical === true;
+                  const canSeeCritical =
+                    selectedProfile?.id === "qc" ||
+                    selectedProfile?.id === "supervisor";
+                  const showCriticalIcon = isCritical && canSeeCritical;
+                  return (
+                    <TableRow
+                      key={call.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`View details for call ${
+                        call.callId || call.id
+                      }${showCriticalIcon ? " - Critical" : ""}`}
+                      data-call-row
+                      data-critical={showCriticalIcon ? "true" : "false"}
+                      className={`hover:bg-transparent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                        idx < callsData.length - 1
+                          ? "border-b border-border"
+                          : ""
+                      }`}
+                      onClick={() => handleRowClick(call.callId)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleRowClick(call.callId);
+                        }
+                      }}
+                    >
+                      {columnOrder.map((columnId) =>
+                        renderColumnCell(columnId, call)
+                      )}
+                    </TableRow>
+                  );
+                })
               )}
             </TableBody>
           </Table>

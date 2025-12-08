@@ -100,11 +100,21 @@ export function CallLibrary() {
       });
     }
 
+    // US27: Apply critical filter if "Show critical only" is enabled
+    if (filters.showCriticalOnly === true) {
+      result = result.filter((call) => {
+        const callRecord = call as unknown as CallRecord;
+        // Filter to show only calls where isCritical is explicitly true
+        return callRecord.isCritical === true;
+      });
+    }
+
     // Return undefined if no filtering was applied (use original calls)
     const hasDateFilter = filters.date_from && filters.date_to && filters.date_from !== "" && filters.date_to !== "";
     const hasScoreFilter = filters.scoreMin !== undefined && filters.scoreMax !== undefined;
+    const hasCriticalFilter = filters.showCriticalOnly === true;
 
-    if (!hasDateFilter && !hasScoreFilter) {
+    if (!hasDateFilter && !hasScoreFilter && !hasCriticalFilter) {
       return undefined;
     }
 
@@ -119,6 +129,7 @@ export function CallLibrary() {
     filters.scoreMin,
     filters.scoreMax,
     filters.scoreType,
+    filters.showCriticalOnly, // US27: Critical filter dependency
   ]);
 
   // FR2a: Role-based access control for upload
@@ -348,7 +359,8 @@ export function CallLibrary() {
           (filters.flagged && filters.flagged.length > 0) ||
           filters.transactionId ||
           filters.fileExtension ||
-          (filters.scoreMin !== undefined && filters.scoreMax !== undefined);
+          (filters.scoreMin !== undefined && filters.scoreMax !== undefined) ||
+          filters.showCriticalOnly === true; // US27: Include critical filter
 
         // If filters are active, always show table (table will show "No calls match" message if empty)
         // If no filters and no calls, show empty state
