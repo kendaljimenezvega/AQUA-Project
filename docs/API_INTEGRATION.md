@@ -1,0 +1,535 @@
+# API Integration Guide
+
+This guide provides comprehensive information about integrating with the AQUA MVP API, including the API contract, endpoints, request/response formats, and best practices.
+
+## Table of Contents
+
+- [Overview](#overview)
+- [API Contract](#api-contract)
+- [API Providers](#api-providers)
+- [Endpoints](#endpoints)
+- [Request/Response Formats](#requestresponse-formats)
+- [Authentication & Authorization](#authentication--authorization)
+- [Error Handling](#error-handling)
+- [Pagination](#pagination)
+- [Filtering & Sorting](#filtering--sorting)
+- [Best Practices](#best-practices)
+- [Testing](#testing)
+
+## Overview
+
+The AQUA MVP uses a **frozen API contract** that must be strictly followed. The application supports two mock API providers:
+
+1. **JSON Server Mock API** (default) - Port 3001
+2. **.NET Mock API** - Port 8081
+
+Both APIs are accessed through a **Backend-for-Frontend (BFF)** service (Port 3002) that handles request routing, header injection, and error transformation.
+
+### API Contract Policy
+
+- **Frozen Contract**: The API contract is frozen for the hackathon window
+- **Non-Breaking Changes Only**: Only additive, optional changes are allowed
+- **Contract-First**: All changes must appear in the API specification first
+- **No Breaking Changes**: Endpoints, schemas, status codes, and paths cannot be changed
+
+## API Contract
+
+### Global Conventions
+
+The API follows OpenAPI conventions:
+
+#### Pagination
+
+- **Parameters**: `page`, `page_size` (or `offset`, `limit`)
+- **Example**: `?page=1&page_size=20`
+
+#### Filters
+
+- **Naming**: Use exact parameter names from OpenAPI spec
+- **Examples**: `date_from`, `date_to`, `company_id`, `project_id`, `agent_id`, `status`
+- **Date Format**: ISO 8601 (e.g., `2024-01-01T00:00:00Z`)
+
+#### Response Envelope
+
+When defined, responses follow this structure:
+
+```typescript
+{
+  data: T,           // Response data
+  meta: {            // Metadata
+    count: number,
+    cached?: boolean,
+    requestId?: string
+  },
+  error?: {          // Error information (if error)
+    code: string,
+    message: string
+  }
+}
+```
+
+#### Error Model
+
+```typescript
+{
+  error: {
+    code: string,      // Error code
+    message: string,   // Human-readable message
+    statusCode?: number // HTTP status code
+  }
+}
+```
+
+## API Providers
+
+### JSON Server Mock API
+
+- **URL**: `http://localhost:3001`
+- **Type**: Node.js with json-server library
+- **Default Provider**: Yes
+- **Features**: RESTful endpoints, filtering, sorting, pagination
+
+### .NET Mock API
+
+- **URL**: `http://localhost:8081`
+- **Type**: .NET Core Docker image
+- **Default Provider**: No
+- **Features**: RESTful endpoints matching JSON Server contract
+
+### Backend-for-Frontend (BFF)
+
+- **URL**: `http://localhost:3002`
+- **Purpose**: Request routing, header injection, error transformation
+- **Configuration**: Controlled via `VITE_API_PROVIDER` environment variable
+
+## Endpoints
+
+### Core Endpoints
+
+#### Calls
+
+- **GET** `/calls` - Get list of calls with filters
+- **GET** `/calls/:id` - Get call details by ID
+- **GET** `/callSummary` - Get call summaries
+
+#### Upload
+
+- **POST** `/uploads` - Upload audio files (via BFF)
+- **POST** `/IngestAudio` - Legacy upload endpoint (.NET API)
+
+#### Statistics
+
+- **GET** `/statistics` - Get statistics with filters (via BFF)
+- **GET** `/statistics/drillthrough` - Get drillthrough data (via BFF)
+
+#### Management
+
+- **GET** `/Companies` - Get companies list
+- **GET** `/Projects` - Get projects list
+- **GET** `/Teams` - Get teams list
+- **GET** `/Agents` - Get agents list
+- **GET** `/Users` - Get users list
+- **GET** `/Roles` - Get roles list
+- **GET** `/Profiles` - Get profiles list
+
+#### Admin (Write Operations)
+
+- **POST** `/admin/companies` - Create company
+- **DELETE** `/admin/companies/:id` - Delete company
+- **POST** `/admin/projects` - Create project
+- **DELETE** `/admin/projects/:id` - Delete project
+- **POST** `/admin/teams` - Create team
+- **DELETE** `/admin/teams/:id` - Delete team
+- **POST** `/admin/agents` - Create agent
+- **DELETE** `/admin/agents/:id` - Delete agent
+
+#### Profile
+
+- **GET** `/profile` - Get current user profile (via BFF)
+
+#### Health
+
+- **GET** `/health` - Health check endpoint
+
+### Endpoint Configuration
+
+Endpoints are configured in `src/constants/api.ts`:
+
+```typescript
+export const API_ENDPOINTS = {
+  CALLS: '/calls',
+  CALL_SUMMARY: '/callSummary',
+  COMPANIES: '/Companies',
+  // ...
+} as const;
+```
+
+## Request/Response Formats
+
+### Request Headers
+
+The BFF automatically injects role-based headers:
+
+```typescript
+{
+  'Content-Type': 'application/json',
+  'Accept': 'application/json',
+  'x-user-id': string,      // Injected by BFF
+  'x-role-id': string,       // Injected by BFF
+  'x-role-name': string,     // Injected by BFF
+  'x-request-id': string     // Generated by BFF
+}
+```
+
+### Example: Get Calls
+
+**Request:**
+
+```http
+GET /calls?page=1&page_size=20&company_id=123&date_from=2024-01-01&date_to=2024-12-31
+Headers:
+  x-user-id: user-123
+  x-role-id: role-456
+  x-role-name: Quality Control Agent
+```
+
+**Response:**
+
+```json
+{
+  "data": [
+    {
+      "id": "call-1",
+      "date": "2024-01-15T10:30:00Z",
+      "company": "Company A",
+      "project": "Project X",
+      "agent": "Agent 1",
+      "aiScore": 85,
+      "finalScore": 90,
+      "flags": ["high", "medium"],
+      "duration": 300
+    }
+  ],
+  "meta": {
+    "count": 1,
+    "cached": false,
+    "requestId": "req-abc123"
+  }
+}
+```
+
+### Example: Upload Audio
+
+**Request:**
+
+```http
+POST /uploads
+Content-Type: multipart/form-data
+
+Form Data:
+  files: [audio1.mp3, audio2.mp3]
+  agentId: agent-123
+  companyId: company-456
+  projectId: project-789
+```
+
+**Response:**
+
+```json
+{
+  "data": {
+    "transactionId": "txn-abc123",
+    "files": [
+      {
+        "id": "file-1",
+        "filename": "audio1.mp3",
+        "status": "queued"
+      }
+    ]
+  },
+  "meta": {
+    "requestId": "req-xyz789"
+  }
+}
+```
+
+## Authentication & Authorization
+
+### Role-Based Access Control (RBAC)
+
+The MVP uses a **role picker** (no real authentication). Roles are:
+
+- **Quality Control Agent (QC)**: Full access to calls, can override scores
+- **Customer Support Agent (CSA)**: Read-only access to own calls
+- **Supervisor**: Full read access, statistics, drillthrough
+- **Viewer**: Charts only, no PII
+- **Tenant Admin**: Admin operations (create/delete teams, agents, companies)
+
+### Header Injection
+
+The BFF automatically injects role headers based on the selected profile:
+
+```typescript
+// Headers added by BFF
+x-user-id: string      // User ID from profile
+x-role-id: string       // Role ID from profile
+x-role-name: string     // Role name (e.g., "Quality Control Agent")
+```
+
+### Role Name Mapping
+
+Role names are mapped to match backend expectations:
+
+```typescript
+// Frontend → Backend mapping
+"Tenant Admin" → "Entity Administrator"
+"Quality Control Agent" → "Quality Control Agent"
+// ...
+```
+
+## Error Handling
+
+### Error Response Format
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid date range",
+    "statusCode": 400
+  }
+}
+```
+
+### Error Types
+
+- **400 Bad Request**: Invalid parameters or validation errors
+- **401 Unauthorized**: Missing or invalid authentication
+- **403 Forbidden**: Insufficient permissions
+- **404 Not Found**: Resource not found
+- **500 Internal Server Error**: Server error
+
+### Frontend Error Handling
+
+The API client automatically transforms errors:
+
+```typescript
+import { apiClient } from '@/api/client';
+import { handleApiError } from '@/api/client';
+
+try {
+  const response = await apiClient.get('/calls');
+} catch (error) {
+  const apiError = handleApiError(error);
+  // apiError.message, apiError.statusCode, apiError.requestId
+}
+```
+
+## Pagination
+
+### Pagination Parameters
+
+- `page`: Page number (1-based)
+- `page_size`: Items per page
+
+### Example
+
+```http
+GET /calls?page=1&page_size=20
+```
+
+### Response Metadata
+
+```json
+{
+  "data": [...],
+  "meta": {
+    "count": 100,
+    "page": 1,
+    "page_size": 20,
+    "total_pages": 5
+  }
+}
+```
+
+## Filtering & Sorting
+
+### Filter Parameters
+
+Common filter parameters:
+
+- `company_id`: Filter by company
+- `project_id`: Filter by project
+- `agent_id`: Filter by agent
+- `date_from`: Start date (ISO 8601)
+- `date_to`: End date (ISO 8601)
+- `flagged`: Array of flag severities (`["high", "medium", "low"]`)
+- `status`: Filter by status
+
+### Sorting Parameters
+
+- `sortBy`: Field to sort by (e.g., `score`, `date`, `company`)
+- `sortOrder`: `asc` or `desc`
+
+### Example
+
+```http
+GET /calls?company_id=123&date_from=2024-01-01&date_to=2024-12-31&flagged[]=high&flagged[]=medium&sortBy=score&sortOrder=desc&page=1&page_size=20
+```
+
+## Best Practices
+
+### 1. Use the API Client
+
+Always use the configured API client:
+
+```typescript
+import { apiClient } from '@/api/client';
+
+// Good
+const response = await apiClient.get('/calls');
+
+// Bad - Don't use fetch directly
+const response = await fetch('/calls');
+```
+
+### 2. Use Endpoint Functions
+
+Use provided endpoint functions for type safety:
+
+```typescript
+import { getCalls } from '@/api/calls';
+
+// Good - Type-safe
+const calls = await getCalls({ company_id: '123' });
+
+// Bad - Manual API calls
+const response = await apiClient.get('/calls?company_id=123');
+```
+
+### 3. Handle Errors Gracefully
+
+```typescript
+import { useApi } from '@/hooks/useApi';
+import { getCalls } from '@/api/calls';
+
+function CallsList() {
+  const { data, loading, error } = useApi(() => getCalls());
+
+  if (loading) return <Loading />;
+  if (error) return <Error message={error.message} />;
+  return <CallsList data={data} />;
+}
+```
+
+### 4. Use TypeScript Types
+
+Always use TypeScript types for API responses:
+
+```typescript
+import type { Call, CallsListResponse } from '@/types';
+
+const calls: Call[] = await getCalls();
+```
+
+### 5. Follow OpenAPI Conventions
+
+- Use exact parameter names from the API spec
+- Use ISO 8601 for dates
+- Use arrays for multi-select filters
+- Follow pagination conventions
+
+### 6. Cache Responses When Appropriate
+
+```typescript
+// Use React Query or similar for caching
+const { data } = useQuery(['calls', filters], () => getCalls(filters));
+```
+
+## Testing
+
+### Testing API Calls
+
+Use Vitest with mocked API responses:
+
+```typescript
+import { describe, it, expect, vi } from 'vitest';
+import { getCalls } from '@/api/calls';
+
+vi.mock('@/api/client', () => ({
+  apiClient: {
+    get: vi.fn(() => Promise.resolve({
+      data: {
+        data: [{ id: '1', company: 'Company A' }],
+        meta: { count: 1 }
+      }
+    }))
+  }
+}));
+
+describe('getCalls', () => {
+  it('should fetch calls', async () => {
+    const calls = await getCalls();
+    expect(calls).toHaveLength(1);
+  });
+});
+```
+
+### E2E Testing
+
+Use Playwright to test API integration:
+
+```typescript
+import { test, expect } from '@playwright/test';
+
+test('should load calls list', async ({ page }) => {
+  // Mock API response
+  await page.route('**/calls**', route => {
+    route.fulfill({
+      status: 200,
+      body: JSON.stringify({
+        data: [{ id: '1', company: 'Company A' }],
+        meta: { count: 1 }
+      })
+    });
+  });
+
+  await page.goto('http://localhost:5173/calls');
+  await expect(page.locator('[data-testid="call-item"]')).toHaveCount(1);
+});
+```
+
+## Additional Resources
+
+- [API and Endpoints Document](../PRD-Docs/Documents/API%20and%20Endpoints.%20AQUA%20MVP.md) - Detailed API documentation
+- [Postman Collection](../PRD-Docs/JSON%20Server/Hackaton%20Collection.postman_collection.json) - Postman collection for testing
+- [Developer Guide](./DEVELOPER_GUIDE.md) - Development setup
+- [Architecture Guide](./ARCHITECTURE.md) - System architecture
+
+## Troubleshooting
+
+### Common Issues
+
+1. **CORS Errors**: Ensure BFF is running and CORS is configured
+2. **404 Errors**: Check endpoint paths match API spec exactly
+3. **401/403 Errors**: Verify role headers are being sent
+4. **Timeout Errors**: Increase timeout in API client configuration
+5. **Type Errors**: Ensure TypeScript types match API responses
+
+### Debugging
+
+Enable request/response logging:
+
+```typescript
+// In api/client.ts
+apiClient.interceptors.request.use(config => {
+  console.log('Request:', config.method, config.url, config.headers);
+  return config;
+});
+
+apiClient.interceptors.response.use(response => {
+  console.log('Response:', response.status, response.data);
+  return response;
+});
+```
+
