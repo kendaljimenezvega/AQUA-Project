@@ -88,7 +88,7 @@ class StatisticsService {
 
     // Flagged calls
     const flaggedCalls = filteredSummaries.filter(s => s.Flagged);
-    const flaggedByLevel = this.calculateFlagLevels(filteredSummaries);
+    const flaggedByLevel = this.calculateFlagLevels(filteredSummaries, callsMap);
 
     // Top issues
     const topIssues = this.calculateTopIssues(filteredSummaries);
@@ -133,13 +133,35 @@ class StatisticsService {
     };
   }
 
-  private calculateFlagLevels(summaries: CallSummary[]) {
+  private calculateFlagLevels(summaries: CallSummary[], callsMap?: Map<string, Call>) {
     const total = summaries.length;
 
+    const resolveScore = (summary: CallSummary) => {
+      if (callsMap) {
+        const call = callsMap.get(summary.callId);
+        if (call) {
+          const aiScore = calculateAiScore(call);
+          const callWithOverride = call as Call & { finalScore?: number };
+          const finalScore = callWithOverride.finalScore;
+          if (finalScore !== undefined && finalScore !== null && finalScore !== aiScore) {
+            return finalScore;
+          }
+          return aiScore;
+        }
+      }
+      return summary.scoreCard;
+    };
+
     // Flag severity based on PRD rules
-    const high = summaries.filter(s => s.scoreCard < 75 || this.hasCriticalIssue(s.Issues));
-    const medium = summaries.filter(s => s.Flagged && s.scoreCard >= 75 && s.scoreCard < 100);
-    const low = summaries.filter(s => !s.Flagged || s.scoreCard === 100);
+    const high = summaries.filter(s => resolveScore(s) < 75 || this.hasCriticalIssue(s.Issues));
+    const medium = summaries.filter(s => {
+      const score = resolveScore(s);
+      return s.Flagged && score >= 75 && score < 100;
+    });
+    const low = summaries.filter(s => {
+      const score = resolveScore(s);
+      return !s.Flagged || score === 100;
+    });
 
     return {
       high: { count: high.length, percentage: this.pct(high.length, total) },
