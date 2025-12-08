@@ -17,11 +17,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Search, Plus, Edit, Trash2 } from "lucide-react";
+import { Search, Plus, Edit, Trash2, Loader2, X } from "lucide-react";
 import { CreateCompanyModal } from "@/features/companies/components/CreateCompanyModal";
 import { EditCompanyModal } from "@/features/companies/components/EditCompanyModal";
 import { useCompanies } from "@/features/companies/hooks/useCompanies";
 import { deleteCompany } from "@/api/companies";
+import { getProjects } from "@/api/projects";
+import { useAgents } from "@/features/agents/hooks/useAgents";
+import type { Project } from "@/types";
 import { DeleteConfirmationDialog } from "@/components/common/DeleteConfirmationDialog";
 import { showSuccessToast, showErrorToast } from "@/lib/toast";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
@@ -49,7 +52,15 @@ type ColumnId =
 export function CompaniesPage() {
   const navigate = useNavigate();
   const { companies, loading, error, refetch } = useCompanies();
+  const { agents, loading: agentsLoading } = useAgents();
   const [searchQuery, setSearchQuery] = useState("");
+  const [projectFilter, setProjectFilter] = useState<string>("__all__");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [agentFilter, setAgentFilter] = useState<string>("__all__");
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [loadingFilters, setLoadingFilters] = useState({
+    projects: false,
+  });
   const [currentPage, setCurrentPage] = useState(1);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -83,6 +94,24 @@ export function CompaniesPage() {
   const [draggedOverColumnId, setDraggedOverColumnId] =
     useState<ColumnId | null>(null);
 
+  // Fetch projects on mount
+  useEffect(() => {
+    const fetchProjects = async () => {
+      setLoadingFilters((prev) => ({ ...prev, projects: true }));
+      try {
+        const projectsData = await getProjects();
+        setProjects(Array.isArray(projectsData) ? projectsData : []);
+      } catch (err) {
+        console.error("Failed to fetch projects:", err);
+        setProjects([]);
+      } finally {
+        setLoadingFilters((prev) => ({ ...prev, projects: false }));
+      }
+    };
+
+    fetchProjects();
+  }, []);
+
   // Update column order when canManage changes
   useEffect(() => {
     setColumnOrder((prevOrder) => {
@@ -96,9 +125,109 @@ export function CompaniesPage() {
     });
   }, [canManage]);
 
-  const filteredCompanies = companies.filter((company) =>
-    company.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Helper function to determine company status based on its projects
+  // Status priority: Active > On hold > Archived
+  // If company has at least one Active project, it's Active
+  // If no Active but has On hold projects, it's On hold
+  // If all projects are Archived, it's Archived
+  // If company has no projects, return null (doesn't match any status filter)
+  const getCompanyStatus = useMemo(() => {
+    return (
+      companyId: string
+    ): "Active" | "On hold" | "Archived" | null => {
+      const companyProjects = projects.filter(
+        (p) => p.companyId === companyId && p.status
+      );
+
+      if (companyProjects.length === 0) {
+        // No projects = return null (doesn't match any status filter)
+        return null;
+      }
+
+      // Check if any project is Active
+      const hasActive = companyProjects.some((p) => p.status === "Active");
+      if (hasActive) {
+        return "Active";
+      }
+
+      // Check if any project is On hold
+      const hasOnHold = companyProjects.some((p) => p.status === "On hold");
+      if (hasOnHold) {
+        return "On hold";
+      }
+
+      // All projects are Archived
+      return "Archived";
+    };
+  }, [projects]);
+
+  // Filter companies based on search query, project, agent, and status
+  const filteredCompanies = useMemo(() => {
+    let result = companies;
+
+    // Search filter - filter by company name
+    if (searchQuery.trim()) {
+      result = result.filter((company) =>
+        company.name.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
+
+    // Project filter - filter companies that have the selected project
+    if (projectFilter && projectFilter !== "__all__") {
+      const selectedProject = projects.find((p) => p.id === projectFilter);
+      if (selectedProject && selectedProject.companyId) {
+        result = result.filter(
+          (company) => company.id === selectedProject.companyId
+        );
+      } else {
+        // If project doesn't have companyId or project not found, show no matches
+        result = [];
+      }
+    }
+
+    // Agent filter - filter companies that have the selected agent
+    if (agentFilter && agentFilter !== "__all__") {
+      const selectedAgent = agents.find((a) => a.id === agentFilter);
+      if (selectedAgent && selectedAgent.company) {
+        result = result.filter(
+          (company) => company.name === selectedAgent.company
+        );
+      } else {
+        // If agent doesn't have company or agent not found, show no matches
+        result = [];
+      }
+    }
+
+    // Status filter - determine company status from its projects
+    if (statusFilter && statusFilter !== "all") {
+      result = result.filter((company) => {
+        const companyStatus = getCompanyStatus(company.id);
+        // If company has no projects (status is null), it doesn't match any filter
+        if (companyStatus === null) {
+          return false;
+        }
+        // Map filter values to status values
+        const statusMap: Record<string, "Active" | "On hold" | "Archived"> = {
+          active: "Active",
+          "on-hold": "On hold",
+          archived: "Archived",
+        };
+        const filterStatus = statusMap[statusFilter];
+        return companyStatus === filterStatus;
+      });
+    }
+
+    return result;
+  }, [
+    companies,
+    searchQuery,
+    projectFilter,
+    agentFilter,
+    statusFilter,
+    projects,
+    agents,
+    getCompanyStatus,
+  ]);
 
   // Sort companies
   const sortedCompanies = useMemo(() => {
@@ -136,6 +265,11 @@ export function CompaniesPage() {
     setSortState(newSort);
     setCurrentPage(1); // Reset to first page when sorting
   };
+
+  // Reset to first page when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, projectFilter, agentFilter, statusFilter]);
 
   const handleDelete = async () => {
     if (!selectedCompany) return;
@@ -410,47 +544,108 @@ export function CompaniesPage() {
             />
           </div>
 
-          <Select>
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="Select Project..." />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="retention-q3">Retention Q3</SelectItem>
-              <SelectItem value="sales-outreach">Sales Outreach</SelectItem>
-              <SelectItem value="support-desk">Support Desk</SelectItem>
-              <SelectItem value="claims-follow-up">Claims Follow-up</SelectItem>
-              <SelectItem value="holiday-campaign">Holiday Campaign</SelectItem>
-              <SelectItem value="customer-retention">
-                Customer Retention
-              </SelectItem>
-            </SelectContent>
-          </Select>
+          {/* Project Filter */}
+          <div className="relative">
+            <Select
+              value={projectFilter}
+              onValueChange={setProjectFilter}
+              disabled={loadingFilters.projects}
+            >
+              <SelectTrigger className="w-40 h-10 pr-8">
+                <SelectValue placeholder="Select Project..." />
+              </SelectTrigger>
+              <SelectContent>
+                {loadingFilters.projects ? (
+                  <div className="flex items-center justify-center py-4">
+                    <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                  </div>
+                ) : (
+                  <>
+                    <SelectItem value="__all__">All Projects</SelectItem>
+                    {projects.map((project) => (
+                      <SelectItem key={project.id} value={String(project.id)}>
+                        {project.name}
+                      </SelectItem>
+                    ))}
+                  </>
+                )}
+              </SelectContent>
+            </Select>
+            {projectFilter !== "__all__" && (
+              <button
+                type="button"
+                onClick={() => setProjectFilter("__all__")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 flex items-center justify-center rounded hover:bg-muted transition-colors z-10"
+                aria-label="Clear project filter"
+              >
+                <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
+              </button>
+            )}
+          </div>
 
-          <Select defaultValue="all">
-            <SelectTrigger className="w-32">
-              <SelectValue placeholder="All" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All</SelectItem>
-              <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="on-hold">On hold</SelectItem>
-              <SelectItem value="archived">Archived</SelectItem>
-            </SelectContent>
-          </Select>
+          {/* Status Filter */}
+          <div className="relative">
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-32 h-10 pr-8">
+                <SelectValue placeholder="All" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All</SelectItem>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="on-hold">On hold</SelectItem>
+                <SelectItem value="archived">Archived</SelectItem>
+              </SelectContent>
+            </Select>
+            {statusFilter !== "all" && (
+              <button
+                type="button"
+                onClick={() => setStatusFilter("all")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 flex items-center justify-center rounded hover:bg-muted transition-colors z-10"
+                aria-label="Clear status filter"
+              >
+                <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
+              </button>
+            )}
+          </div>
 
-          <Select defaultValue="all">
-            <SelectTrigger className="w-36">
-              <SelectValue placeholder="All Agents" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Agents</SelectItem>
-              <SelectItem value="david-kim">David Kim</SelectItem>
-              <SelectItem value="aisha-mohamed">Aisha Mohamed</SelectItem>
-              <SelectItem value="priya-sharma">Priya Sharma</SelectItem>
-              <SelectItem value="michael-johnson">Michael Johnson</SelectItem>
-              <SelectItem value="emma-schneider">Emma Schneider</SelectItem>
-            </SelectContent>
-          </Select>
+          {/* Agent Filter */}
+          <div className="relative">
+            <Select
+              value={agentFilter}
+              onValueChange={setAgentFilter}
+              disabled={agentsLoading}
+            >
+              <SelectTrigger className="w-36 h-10 pr-8">
+                <SelectValue placeholder="All Agents" />
+              </SelectTrigger>
+              <SelectContent>
+                {agentsLoading ? (
+                  <div className="flex items-center justify-center py-4">
+                    <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                  </div>
+                ) : (
+                  <>
+                    <SelectItem value="__all__">All Agents</SelectItem>
+                    {agents.map((agent) => (
+                      <SelectItem key={agent.id} value={String(agent.id)}>
+                        {agent.firstname} {agent.lastname}
+                      </SelectItem>
+                    ))}
+                  </>
+                )}
+              </SelectContent>
+            </Select>
+            {agentFilter !== "__all__" && (
+              <button
+                type="button"
+                onClick={() => setAgentFilter("__all__")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 flex items-center justify-center rounded hover:bg-muted transition-colors z-10"
+                aria-label="Clear agent filter"
+              >
+                <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
