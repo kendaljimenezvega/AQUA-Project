@@ -1053,6 +1053,9 @@ export function FiltersBar() {
             <Switch
               checked={showCriticalOnly}
               onCheckedChange={(checked) => {
+                if (!canSeeCritical) {
+                  return;
+                }
                 setShowCriticalOnly(checked);
                 // Store in filter state for persistence
                 updateFilter("showCriticalOnly", checked ? true : undefined);
