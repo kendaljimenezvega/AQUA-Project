@@ -42,14 +42,11 @@ export function AgentList() {
     }
 
     const agentId = selectedAgent.id;
-    const agentName = `${selectedAgent.firstname} ${selectedAgent.lastname}`;
 
-    console.log("Deleting agent:", { agentId, agentName });
     setDeleting(true);
 
     try {
       await deleteAgent(agentId);
-      console.log("Agent deleted successfully:", agentId);
       showSuccessToast("Agent deleted successfully");
 
       // Close dialog and clear selection

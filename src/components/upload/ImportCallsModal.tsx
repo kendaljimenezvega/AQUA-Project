@@ -72,10 +72,6 @@ export function ImportCallsModal({
     }
   };
 
-  const handleRemoveFile = (_id: string) => {
-    // Dead code - just for visual behavior
-  };
-
   const buildDateTriggerLabel = (prefix: string, dateString: string) =>
     dateString
       ? `${prefix}, selected ${formatDateDisplay(dateString)}`
@@ -378,9 +374,9 @@ export function ImportCallsModal({
                         </TableCell>
                         <TableCell className="px-3 py-2.5">
                           <button
-                            onClick={() => handleRemoveFile(file.id)}
-                            className="flex items-center justify-center hover:opacity-70"
-                            aria-label={`Remove file ${file.id}`}
+                            disabled
+                            className="flex items-center justify-center opacity-50 cursor-not-allowed"
+                            aria-label={`Remove file ${file.id} (not implemented)`}
                           >
                             <Trash2 className="h-6 w-6 text-slate-500" />
                           </button>
