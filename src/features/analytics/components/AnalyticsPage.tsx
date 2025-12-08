@@ -16,6 +16,7 @@ import { ROUTES } from "@/constants/routes";
 import { exportAsCSV, exportAsJSON } from "@/lib/statistics-export";
 import type { StatisticsFilters } from "@/types/statistics";
 import { OrganizationInsights } from "./OrganizationInsights";
+import { CostMonitoring } from "./CostMonitoring";
 
 const ANALYTICS_FILTERS_STORAGE_KEY = "analytics-filters";
 
@@ -193,11 +194,14 @@ export function AnalyticsPage() {
             filters={filters}
             isViewer={isViewer}
           />
-          {/* US24: Organization-level Insights (Prototype) - Below Summary KPIs */}
-          <OrganizationInsights
-            statistics={statistics.data}
-            filters={filters}
-          />
+          {/* US28 & US24: Cost Monitoring and Strategic Insights side by side */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <CostMonitoring statistics={statistics} />
+            <OrganizationInsights
+              statistics={statistics.data}
+              filters={filters}
+            />
+          </div>
           {/* FR5: Viewer can see QA categories and AI alignment charts */}
           <QACategoriesPerformance statistics={statistics} filters={filters} />
           <AIHumanAlignment statistics={statistics} filters={filters} />
