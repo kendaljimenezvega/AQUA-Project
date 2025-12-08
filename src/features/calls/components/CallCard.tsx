@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { formatDate, formatFileSize } from '@/lib/formatters'
+import { redactPII } from '@/lib/pii-redaction'
 import { ROUTES } from '@/constants/routes'
 import type { Call } from '@/types'
 
@@ -65,7 +66,7 @@ export function CallCard({ call }: CallCardProps) {
             {call.anomaly.justification.length > 0 && (
               <div className="pt-2 border-t">
                 <p className="text-xs text-muted-foreground">
-                  Issues: {call.anomaly.justification.join(', ')}
+                  Issues: {call.anomaly.justification.map(redactPII).join(', ')}
                 </p>
               </div>
             )}

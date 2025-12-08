@@ -992,7 +992,7 @@ function QCFeedbackEditor({
           </h2>
         </div>
         <div className="text-base text-primary leading-7 whitespace-pre-wrap">
-          {call.qcFeedback?.summary || ""}
+          {redactPII(call.qcFeedback?.summary || "")}
         </div>
 
         {/* Display saved tags */}
@@ -1321,7 +1321,7 @@ function QCFeedbackEditor({
           <div className="py-4">
             <div className="p-3 rounded-md bg-muted border border-border">
               <p className="text-sm text-foreground whitespace-pre-wrap">
-                {pendingSummary}
+                {redactPII(pendingSummary)}
               </p>
             </div>
           </div>
@@ -1633,7 +1633,7 @@ function DetectedAnomalies({ call }: { call: Call }) {
     // Use flags from BFF (with codes)
     flagItems = flags.map((flag) => ({
       code: flag.code,
-      description: flag.description,
+      description: redactPII(flag.description),
       severity: flag.severity,
     }));
   } else if (anomaly.justification && anomaly.justification.length > 0) {
@@ -1646,7 +1646,7 @@ function DetectedAnomalies({ call }: { call: Call }) {
         : "low";
     flagItems = anomaly.justification.map((j, idx) => ({
       code: `FLAG_${idx + 1}`,
-      description: j,
+      description: redactPII(j),
       severity,
     }));
   }
@@ -2258,7 +2258,7 @@ function FlagsSection({
     // Use flags from BFF (with codes)
     flagItems = flags.map((flag) => ({
       code: flag.code,
-      description: flag.description,
+      description: redactPII(flag.description),
       severity: flag.severity,
     }));
   } else if (anomaly.justification && anomaly.justification.length > 0) {
@@ -2271,7 +2271,7 @@ function FlagsSection({
         : "low";
     flagItems = anomaly.justification.map((j, idx) => ({
       code: `FLAG_${idx + 1}`,
-      description: j,
+      description: redactPII(j),
       severity,
     }));
   }
@@ -2328,8 +2328,7 @@ function FlagsSection({
               <ul className="list-disc list-inside space-y-1 text-sm text-foreground">
                 {criticalFlags.map((flag, idx) => (
                   <li key={idx}>
-                    <span className="font-semibold">{flag.code}</span>:{" "}
-                    {flag.description}
+                    <span className="font-semibold">{flag.code}</span>: {flag.description}
                   </li>
                 ))}
               </ul>
@@ -2367,8 +2366,7 @@ function FlagsSection({
               <ul className="list-disc list-inside space-y-1 text-sm text-foreground">
                 {warningFlags.map((flag, idx) => (
                   <li key={idx}>
-                    <span className="font-semibold">{flag.code}</span>:{" "}
-                    {flag.description}
+                    <span className="font-semibold">{flag.code}</span>: {flag.description}
                   </li>
                 ))}
               </ul>
@@ -2406,8 +2404,7 @@ function FlagsSection({
               <ul className="list-disc list-inside space-y-1 text-sm text-foreground">
                 {goodFlags.map((flag, idx) => (
                   <li key={idx}>
-                    <span className="font-semibold">{flag.code}</span>:{" "}
-                    {flag.description}
+                    <span className="font-semibold">{flag.code}</span>: {flag.description}
                   </li>
                 ))}
               </ul>
@@ -3296,7 +3293,7 @@ function CoachingFeedbackSummary({ call }: { call: Call }) {
         </div>
       </div>
       <div className="w-full justify-start text-primary text-base font-normal font-['Inter'] leading-7 whitespace-pre-line">
-        {summary}
+        {redactPII(summary)}
       </div>
     </div>
   );
