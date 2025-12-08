@@ -540,7 +540,7 @@ function CallsTableForAgent({ calls }: { calls: TeamMemberCall[] }) {
           <TableRow className="hover:bg-transparent border-b border-border">
             <TableHead className="min-w-[100px] py-2 px-3">
               <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                Call ID
+                ID
               </div>
             </TableHead>
             <TableHead className="min-w-[150px] py-2 px-3">
@@ -596,7 +596,7 @@ function CallsTableForAgent({ calls }: { calls: TeamMemberCall[] }) {
             >
               <TableCell className="py-2 px-3">
                 <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-                  {call.callId}
+                  {call.id}
                 </div>
               </TableCell>
               <TableCell className="py-2 px-3">

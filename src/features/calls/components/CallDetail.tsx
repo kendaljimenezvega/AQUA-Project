@@ -200,10 +200,10 @@ function CallDetailContent({
   const isCritical = hasHighSeverityFlags || effectiveScore < 75;
 
   // Callback for when score override is saved
+  // Now works locally - no API call, just update local state
   const handleScoreOverrideSaved = (updatedCall: Call) => {
     setCall(updatedCall);
-    // Refetch to ensure cross-role visibility after reload
-    refetchCall();
+    // No refetch needed - override is stored locally in component state
     // Invalidate calls list cache so it refreshes when user navigates back
     invalidateCache();
   };
@@ -255,7 +255,7 @@ function CallDetailContent({
       {/* Page Title */}
       <div className="flex items-start gap-2.5 w-full flex-wrap">
         <h1 className="text-3xl font-semibold leading-9 text-foreground">
-          Call ID: {call.callId || call.id}
+          ID: {call.id || call.callId}
         </h1>
       </div>
 
@@ -2561,7 +2561,6 @@ function ScoreOverrideEditor({
     overrideScore,
     loading: saving,
     error: saveError,
-    isEndpointAvailable,
   } = useScoreOverride();
   const [selectedGroup, setSelectedGroup] = useState<string>("");
   const [overrideType, setOverrideType] = useState<string>("");
@@ -2597,10 +2596,8 @@ function ScoreOverrideEditor({
     };
   }, [successMessage]);
 
-  // Hide editor if endpoint is not available (per AC requirement)
-  if (!isEndpointAvailable) {
-    return null;
-  }
+  // MVP: Always show editor - frontend-only implementation
+  // No endpoint availability check needed
 
   const handleResetForm = () => {
     setSelectedGroup("");
@@ -2646,19 +2643,36 @@ function ScoreOverrideEditor({
         reason: reason.trim() || undefined,
       });
 
-      // Update call with new score override
-      const updatedCall: Call = {
+      // Update call with new score override (stored locally, no API call)
+      const updatedCall: Call & {
+        scoreOverride?: {
+          originalAiScore: number;
+          finalScore: number;
+          reason: string | null;
+          overriddenBy: string;
+          overriddenAt: string;
+        };
+      } = {
         ...call,
         scores: {
           aiScore: result.aiScore,
           finalScore: result.finalScore,
           confidence: call.scores?.confidence ?? 0.83,
         },
+        // Store override metadata for display (local only, not in API contract)
+        scoreOverride: {
+          originalAiScore: result.aiScore,
+          finalScore: result.finalScore,
+          reason: reason.trim() || null,
+          overriddenBy: result.overriddenBy,
+          overriddenAt: result.overriddenAt,
+        },
       };
 
       // Close dialog only on success
       setShowConfirmDialog(false);
 
+      // Update local state - no API call, no refetch
       onScoreOverrideSaved(updatedCall);
       // Reset form after successful save
       setSelectedGroup("");
@@ -2668,13 +2682,7 @@ function ScoreOverrideEditor({
       setSuccessMessage("Score override saved successfully");
     } catch (err) {
       // Error is already handled by hook and set in saveError
-      // Check if endpoint became unavailable
-      if (!isEndpointAvailable) {
-        setShowConfirmDialog(false);
-        return; // Hide the editor
-      }
-
-      // Keep dialog open to show error
+      // MVP: Keep dialog open to show error (no endpoint availability check needed)
       setError(saveError || "Failed to override score");
     }
   };
@@ -2699,21 +2707,47 @@ function ScoreOverrideEditor({
     const scoreNum = Number(newScore);
 
     if (overrideType === "increase") {
+      // For increase: calculate proportional increase based on group weight
       const scoreDiff = scoreNum - groupCurrentScore;
-      const proportionalDiff =
-        groupMaxScore > 0 ? (scoreDiff / groupMaxScore) * 100 : 0;
-      return Math.min(
-        100,
-        Math.max(0, Math.round(finalScore + proportionalDiff))
-      );
+      if (scoreDiff > 0) {
+        const totalMaxScore = groups.reduce(
+          (total, g) =>
+            total + g.questions.reduce((sum, q) => sum + q.maxPoint, 0),
+          0
+        );
+        const groupWeight =
+          totalMaxScore > 0 ? groupMaxScore / totalMaxScore : 0;
+        const groupScoreIncrease = scoreDiff / groupMaxScore;
+        const finalScoreIncrease = groupScoreIncrease * groupWeight * 100;
+        return Math.min(
+          100,
+          Math.max(0, Math.round(finalScore + finalScoreIncrease))
+        );
+      } else {
+        // No increase, return current final score
+        return finalScore;
+      }
     } else if (overrideType === "decrease") {
+      // For decrease: calculate proportional decrease based on group weight
       const scoreDiff = groupCurrentScore - scoreNum;
-      const proportionalDiff =
-        groupMaxScore > 0 ? (scoreDiff / groupMaxScore) * 100 : 0;
-      return Math.min(
-        100,
-        Math.max(0, Math.round(finalScore - proportionalDiff))
-      );
+      if (scoreDiff > 0) {
+        const totalMaxScore = groups.reduce(
+          (total, g) =>
+            total + g.questions.reduce((sum, q) => sum + q.maxPoint, 0),
+          0
+        );
+        const groupWeight =
+          totalMaxScore > 0 ? groupMaxScore / totalMaxScore : 0;
+        const groupScoreDecrease = scoreDiff / groupMaxScore;
+        const finalScoreDecrease = groupScoreDecrease * groupWeight * 100;
+        return Math.min(
+          100,
+          Math.max(0, Math.round(finalScore - finalScoreDecrease))
+        );
+      } else {
+        // No decrease, return current final score
+        return finalScore;
+      }
     } else {
       const groupPercentage =
         groupMaxScore > 0 ? (scoreNum / groupMaxScore) * 100 : 0;
