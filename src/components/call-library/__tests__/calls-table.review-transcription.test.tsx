@@ -52,7 +52,7 @@ describe("CallsTable - Actions Column", () => {
     expect(playButton).toBeInTheDocument();
   });
 
-  it("should not render Review transcription button (removed per design)", () => {
+  it("should render Review transcription button in Actions column", () => {
     render(
       <MemoryRouter>
         <CallsTable />
@@ -60,7 +60,7 @@ describe("CallsTable - Actions Column", () => {
     );
 
     const reviewButton = screen.queryByLabelText("Review transcription");
-    expect(reviewButton).not.toBeInTheDocument();
+    expect(reviewButton).toBeInTheDocument();
   });
 });
 

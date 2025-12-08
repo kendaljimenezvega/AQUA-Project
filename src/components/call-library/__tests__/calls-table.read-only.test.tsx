@@ -70,7 +70,7 @@ describe("CallsTable - Read-Only Mode (FR3)", () => {
     expect(playButton).toBeDisabled();
   });
 
-  it("should not render review transcription button (removed per design)", () => {
+  it("should render review transcription button but disabled in read-only mode", () => {
     const viewerProfile: ProfileOption = {
       id: "viewer",
       label: "Viewer",
@@ -88,7 +88,8 @@ describe("CallsTable - Read-Only Mode (FR3)", () => {
     );
 
     const reviewButton = screen.queryByLabelText("Review transcription");
-    expect(reviewButton).not.toBeInTheDocument();
+    expect(reviewButton).toBeInTheDocument();
+    expect(reviewButton).toBeDisabled();
   });
 
   it("should enable play button for QC role", () => {
