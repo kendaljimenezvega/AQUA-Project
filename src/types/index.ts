@@ -7,3 +7,4 @@ export * from "./project";
 export * from "./user";
 export * from "./upload";
 export * from "./statistics";
+export * from "./saved-filters";
