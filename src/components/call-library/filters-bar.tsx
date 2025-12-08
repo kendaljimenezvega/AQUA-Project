@@ -39,6 +39,7 @@ import { formatISODateForDisplay } from "@/lib/date";
 import { useCallStore } from "@/store/useCallStore";
 import { useProfileStore } from "@/store/profileStore";
 import { useAgents } from "@/features/agents/hooks/useAgents";
+import { SavedFilters, SaveFiltersButton } from "./saved-filters";
 import { getCompanies } from "@/api/companies";
 import { getProjects } from "@/api/projects";
 import type { Agent, Company, Project } from "@/types";
@@ -1095,6 +1096,11 @@ export function FiltersBar() {
           </TooltipProvider>
         </div>
       )}
+      {/* US32: Saved Filters - Save, Apply, and Manage */}
+      <div className="flex items-center gap-2">
+        <SaveFiltersButton />
+        <SavedFilters />
+      </div>
 
       {/* Custom Range Dialog */}
       <Dialog
