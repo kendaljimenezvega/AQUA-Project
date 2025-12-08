@@ -29,13 +29,20 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { formatISODateForDisplay } from "@/lib/date";
 import { useCallStore } from "@/store/useCallStore";
+import { useProfileStore } from "@/store/profileStore";
 import { useAgents } from "@/features/agents/hooks/useAgents";
+import { SavedFilters, SaveFiltersButton } from "./saved-filters";
 import { getCompanies } from "@/api/companies";
 import { getProjects } from "@/api/projects";
 import type { Agent, Company, Project } from "@/types";
-import { SavedFilters, SaveFiltersButton } from "./saved-filters";
 
 /**
  * Convert UI date filter to dateFrom/dateTo range
@@ -138,6 +145,10 @@ interface SearchResult {
 
 export function FiltersBar() {
   const { filters, updateFilter } = useCallStore();
+  const selectedProfile = useProfileStore((state) => state.selectedProfile);
+  // US27: Only QC and Supervisor can see critical filter toggle
+  const canSeeCritical =
+    selectedProfile?.id === "qc" || selectedProfile?.id === "supervisor";
   const { agents, loading: agentsLoading } = useAgents();
   const [companies, setCompanies] = useState<Company[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -165,6 +176,9 @@ export function FiltersBar() {
   const [fromCalendarOpen, setFromCalendarOpen] = useState(false);
   const [toCalendarOpen, setToCalendarOpen] = useState(false);
   const [previousDateFilter, setPreviousDateFilter] = useState("today");
+  const [showCriticalOnly, setShowCriticalOnly] = useState(
+    filters.showCriticalOnly ?? false
+  ); // US27: Critical filter toggle
   const isUserSelectionRef = useRef(false);
   const commandListRef = useRef<HTMLDivElement>(null);
 
@@ -359,6 +373,11 @@ export function FiltersBar() {
     projects,
   ]);
 
+  // US27: Sync showCriticalOnly state with filters
+  useEffect(() => {
+    setShowCriticalOnly(filters.showCriticalOnly ?? false);
+  }, [filters.showCriticalOnly]);
+
   // Handle result selection
   const handleResultSelect = (result: SearchResult) => {
     setSelectedResult(result);
@@ -526,9 +545,6 @@ export function FiltersBar() {
 
   return (
     <div className="flex items-center self-stretch gap-4 flex-wrap">
-      {/* US32: Saved Filters - Apply and Manage */}
-      <SavedFilters />
-
       {/* Typeahead Search - First */}
       <div className="w-[464px] inline-flex justify-start items-center gap-1">
         <Popover open={typeaheadOpen} onOpenChange={setTypeaheadOpen}>
@@ -1039,6 +1055,9 @@ export function FiltersBar() {
               <Switch
                 checked={showCriticalOnly}
                 onCheckedChange={(checked) => {
+                  if (!canSeeCritical) {
+                    return;
+                  }
                   setShowCriticalOnly(checked);
                   // Store in filter state for persistence
                   updateFilter("showCriticalOnly", checked ? true : undefined);
@@ -1077,10 +1096,14 @@ export function FiltersBar() {
               </Tooltip>
             </TooltipProvider>
           </div>
-          {/* US32: Save Filters Button - Next to critical toggle */}
-          <SaveFiltersButton />
+          {/* US32: Saved Filters - Save, Apply, and Manage - Next to critical toggle */}
+          <div className="flex items-center gap-2">
+            <SaveFiltersButton />
+            <SavedFilters />
+          </div>
         </>
       )}
+
       {/* Custom Range Dialog */}
       <Dialog
         open={customRangeDialogOpen}

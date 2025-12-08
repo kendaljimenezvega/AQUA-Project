@@ -20,7 +20,6 @@ import {
 } from "@/components/ui/select";
 import { useSavedFiltersStore } from "@/store/useSavedFiltersStore";
 import { useCallStore } from "@/store/useCallStore";
-import type { CallFilters } from "@/types";
 
 /**
  * US32: Save Filters Button Component

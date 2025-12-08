@@ -22,3 +22,4 @@ export const MAX_SAVED_FILTERS = 20;
  */
 export const SAVED_FILTERS_STORAGE_KEY = "aqua_saved_filters_v1";
 
+
