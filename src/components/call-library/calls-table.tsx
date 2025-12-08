@@ -434,7 +434,7 @@ export function CallsTable({
   // Helper to render column cell
   const renderColumnCell = (columnId: ColumnId, call: CallRecord) => {
     switch (columnId) {
-      case "callId":
+      case "callId": {
         // US27: Show alert icon for critical calls (only for QC and Supervisor)
         const isCritical = call.isCritical === true;
         const canSeeCritical =
@@ -478,6 +478,7 @@ export function CallsTable({
             </div>
           </TableCell>
         );
+      }
       case "dateTime":
         return (
           <TableCell key={columnId} className="py-2 px-2 sm:px-3">
