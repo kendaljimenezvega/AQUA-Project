@@ -11,14 +11,18 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, Download, FileJson } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { useProfileStore } from "@/store/profileStore";
 import { ROUTES } from "@/constants/routes";
 import { exportAsCSV, exportAsJSON } from "@/lib/statistics-export";
+import { useLocalStorage } from "@/hooks/useLocalStorage";
 import type { StatisticsFilters } from "@/types/statistics";
 import { OrganizationInsights } from "./OrganizationInsights";
 import { CostMonitoring } from "./CostMonitoring";
+import { GamificationPanel } from "./GamificationPanel";
 
 const ANALYTICS_FILTERS_STORAGE_KEY = "analytics-filters";
+const PROTOTYPE_FEATURES_STORAGE_KEY = "prototype-features-enabled";
 
 export function AnalyticsPage() {
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
@@ -59,6 +63,12 @@ export function AnalyticsPage() {
   }, [filters]);
 
   const { statistics, loading, error } = useStatistics(filters);
+
+  // Prototype features toggle (controls all components with Prototype tag)
+  const [prototypeEnabled, setPrototypeEnabled] = useLocalStorage<boolean>(
+    PROTOTYPE_FEATURES_STORAGE_KEY,
+    false
+  );
 
   // Export handlers (US26)
   const handleExportCSV = () => {
@@ -194,14 +204,35 @@ export function AnalyticsPage() {
             filters={filters}
             isViewer={isViewer}
           />
-          {/* US28 & US24: Cost Monitoring and Strategic Insights side by side */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <CostMonitoring statistics={statistics} />
-            <OrganizationInsights
-              statistics={statistics.data}
-              filters={filters}
+
+          {/* Prototype Features Toggle */}
+          <div className="flex items-center justify-end gap-2">
+            <span className="text-sm text-muted-foreground">
+              Show prototype features
+            </span>
+            <Switch
+              id="prototype-toggle"
+              checked={prototypeEnabled}
+              onCheckedChange={setPrototypeEnabled}
+              aria-label="Toggle prototype features"
             />
           </div>
+
+          {/* US30: Gamification Panel - only show if prototype enabled */}
+          {prototypeEnabled && (
+            <GamificationPanel statistics={statistics.data} />
+          )}
+
+          {/* US28 & US24: Cost Monitoring and Strategic Insights side by side - only show if prototype enabled */}
+          {prototypeEnabled && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <CostMonitoring statistics={statistics} />
+              <OrganizationInsights
+                statistics={statistics.data}
+                filters={filters}
+              />
+            </div>
+          )}
           {/* FR5: Viewer can see QA categories and AI alignment charts */}
           <QACategoriesPerformance statistics={statistics} filters={filters} />
           <AIHumanAlignment statistics={statistics} filters={filters} />
