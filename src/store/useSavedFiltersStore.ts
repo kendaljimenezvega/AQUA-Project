@@ -179,7 +179,9 @@ export const useSavedFiltersStore = create<SavedFiltersState>((set, get) => ({
       return null;
     }
 
-    if (!validateFilter(filters)) {
+    const sanitizedFilters = sanitizeFilters(filters);
+
+    if (!validateFilter(sanitizedFilters)) {
       set({ error: "Invalid filter configuration" });
       return null;
     }
@@ -199,15 +201,12 @@ export const useSavedFiltersStore = create<SavedFiltersState>((set, get) => ({
       return null;
     }
 
-    // Sanitize filters before saving
-    const sanitized = sanitizeFilters(filters);
-
     // Create new saved filter
     const now = Date.now();
     const newFilter: SavedFilter = {
       id: generateFilterId(),
       name: name.trim(),
-      filters: sanitized,
+      filters: sanitizedFilters,
       createdAt: now,
       updatedAt: now,
     };
