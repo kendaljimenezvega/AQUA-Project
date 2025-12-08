@@ -15,6 +15,7 @@ import { useProfileStore } from "@/store/profileStore";
 import { ROUTES } from "@/constants/routes";
 import { exportAsCSV, exportAsJSON } from "@/lib/statistics-export";
 import type { StatisticsFilters } from "@/types/statistics";
+import { OrganizationInsights } from "./OrganizationInsights";
 
 const ANALYTICS_FILTERS_STORAGE_KEY = "analytics-filters";
 
@@ -191,6 +192,11 @@ export function AnalyticsPage() {
             statistics={statistics}
             filters={filters}
             isViewer={isViewer}
+          />
+          {/* US24: Organization-level Insights (Prototype) - Below Summary KPIs */}
+          <OrganizationInsights
+            statistics={statistics.data}
+            filters={filters}
           />
           {/* FR5: Viewer can see QA categories and AI alignment charts */}
           <QACategoriesPerformance statistics={statistics} filters={filters} />
