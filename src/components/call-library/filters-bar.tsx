@@ -1049,60 +1049,58 @@ export function FiltersBar() {
 
       {/* US27: Show Critical Only Toggle - Fifth (only visible to QC and Supervisor) */}
       {canSeeCritical && (
-        <>
-          <div className="flex-shrink-0 flex h-10 w-auto min-w-[200px] items-center rounded-[6px] border border-border bg-background px-3 py-2">
-            <div className="flex items-center gap-2 flex-1 min-w-0">
-              <Switch
-                checked={showCriticalOnly}
-                onCheckedChange={(checked) => {
-                  if (!canSeeCritical) {
-                    return;
-                  }
-                  setShowCriticalOnly(checked);
-                  // Store in filter state for persistence
-                  updateFilter("showCriticalOnly", checked ? true : undefined);
-                }}
-                className={showCriticalOnly ? "bg-primary" : "bg-primary/30"}
-                aria-label="Show critical calls only"
-              />
-              <span className="text-sm text-foreground font-['Inter'] leading-5 whitespace-nowrap">
-                Show critical only
-              </span>
-            </div>
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div className="cursor-help ml-2 shrink-0">
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="h-4 w-4 opacity-50 text-foreground"
-                    >
-                      <path
-                        d="M8 0C3.58172 0 0 3.58172 0 8C0 12.4183 3.58172 16 8 16C12.4183 16 16 12.4183 16 8C16 3.58172 12.4183 0 8 0ZM8 14C4.68629 14 2 11.3137 2 8C2 4.68629 4.68629 2 8 2C11.3137 2 14 4.68629 14 8C14 11.3137 11.3137 14 8 14ZM7 5C7 5.55228 7.44772 6 8 6C8.55228 6 9 5.55228 9 5C9 4.44772 8.55228 4 8 4C7.44772 4 7 4.44772 7 5ZM8 7C7.44772 7 7 7.44772 7 8V11C7 11.5523 7.44772 12 8 12C8.55228 12 9 11.5523 9 11V8C9 7.44772 8.55228 7 8 7Z"
-                        fill="currentColor"
-                      />
-                    </svg>
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p className="max-w-xs">
-                    Show only calls with Red flags or scores below 75%
-                  </p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+        <div className="flex-shrink-0 flex h-10 w-auto min-w-[200px] items-center rounded-[6px] border border-border bg-background px-3 py-2">
+          <div className="flex items-center gap-2 flex-1 min-w-0">
+            <Switch
+              checked={showCriticalOnly}
+              onCheckedChange={(checked) => {
+                if (!canSeeCritical) {
+                  return;
+                }
+                setShowCriticalOnly(checked);
+                // Store in filter state for persistence
+                updateFilter("showCriticalOnly", checked ? true : undefined);
+              }}
+              className={showCriticalOnly ? "bg-primary" : "bg-primary/30"}
+              aria-label="Show critical calls only"
+            />
+            <span className="text-sm text-foreground font-['Inter'] leading-5 whitespace-nowrap">
+              Show critical only
+            </span>
           </div>
-          {/* US32: Saved Filters - Save, Apply, and Manage - Next to critical toggle */}
-          <div className="flex items-center gap-2">
-            <SaveFiltersButton />
-            <SavedFilters />
-          </div>
-        </>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="cursor-help ml-2 shrink-0">
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-4 w-4 opacity-50 text-foreground"
+                  >
+                    <path
+                      d="M8 0C3.58172 0 0 3.58172 0 8C0 12.4183 3.58172 16 8 16C12.4183 16 16 12.4183 16 8C16 3.58172 12.4183 0 8 0ZM8 14C4.68629 14 2 11.3137 2 8C2 4.68629 4.68629 2 8 2C11.3137 2 14 4.68629 14 8C14 11.3137 11.3137 14 8 14ZM7 5C7 5.55228 7.44772 6 8 6C8.55228 6 9 5.55228 9 5C9 4.44772 8.55228 4 8 4C7.44772 4 7 4.44772 7 5ZM8 7C7.44772 7 7 7.44772 7 8V11C7 11.5523 7.44772 12 8 12C8.55228 12 9 11.5523 9 11V8C9 7.44772 8.55228 7 8 7Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p className="max-w-xs">
+                  Show only calls with Red flags or scores below 75%
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
       )}
+      {/* US32: Saved Filters - Save, Apply, and Manage */}
+      <div className="flex items-center gap-2">
+        <SaveFiltersButton />
+        <SavedFilters />
+      </div>
 
       {/* Custom Range Dialog */}
       <Dialog
