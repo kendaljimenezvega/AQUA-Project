@@ -25,6 +25,8 @@ const mockCall: CallRecord = {
   dateTime: "2024-01-01 10:00:00",
   duration: 300,
   agent: "John Doe",
+  company: "Acme Corp",
+  project: "Project A",
   companyProject: "Acme Corp - Project A",
   aiScore: 85,
   finalScore: null,
@@ -70,7 +72,7 @@ describe("CallsTable - Read-Only Mode (FR3)", () => {
     expect(playButton).toBeDisabled();
   });
 
-  it("should not render review transcription button (removed per design)", () => {
+  it("should render review transcription button but disabled in read-only mode", () => {
     const viewerProfile: ProfileOption = {
       id: "viewer",
       label: "Viewer",
@@ -88,7 +90,8 @@ describe("CallsTable - Read-Only Mode (FR3)", () => {
     );
 
     const reviewButton = screen.queryByLabelText("Review transcription");
-    expect(reviewButton).not.toBeInTheDocument();
+    expect(reviewButton).toBeInTheDocument();
+    expect(reviewButton).toBeDisabled();
   });
 
   it("should enable play button for QC role", () => {

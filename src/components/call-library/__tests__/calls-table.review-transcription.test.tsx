@@ -22,6 +22,8 @@ const mockCalls: CallRecord[] = [
     dateTime: "2024-01-01T10:00:00Z",
     duration: 120,
     agent: "John Doe",
+    company: "Company A",
+    project: "Project 1",
     companyProject: "Company A - Project 1",
     aiScore: 85,
     flag: "Good",
@@ -52,7 +54,7 @@ describe("CallsTable - Actions Column", () => {
     expect(playButton).toBeInTheDocument();
   });
 
-  it("should not render Review transcription button (removed per design)", () => {
+  it("should render Review transcription button in Actions column", () => {
     render(
       <MemoryRouter>
         <CallsTable />
@@ -60,7 +62,7 @@ describe("CallsTable - Actions Column", () => {
     );
 
     const reviewButton = screen.queryByLabelText("Review transcription");
-    expect(reviewButton).not.toBeInTheDocument();
+    expect(reviewButton).toBeInTheDocument();
   });
 });
 

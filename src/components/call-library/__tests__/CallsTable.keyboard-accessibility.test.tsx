@@ -305,7 +305,10 @@ describe("CallsTable - Keyboard Accessibility", () => {
         screen.getByRole("button", { name: /sort by agent/i })
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: /sort by company and project/i })
+        screen.getByRole("button", { name: /sort by company/i })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /sort by project/i })
       ).toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: /sort by AI score/i })

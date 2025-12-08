@@ -13,7 +13,9 @@ export interface CallRecord {
   dateTime: string
   duration: number // Duration in seconds
   agent: string
-  companyProject: string
+  company: string // PRD FR3: Separate Company column
+  project: string // PRD FR3: Separate Project column
+  companyProject: string // Keep for backward compatibility
   aiScore: number | null
   flag: FlagType | null
   sentiment: SentimentType | null
@@ -55,7 +57,11 @@ export function mapCallListItemToCallRecord(item: CallListItem): CallRecord {
   // Map status: 'done' -> 'complete', others -> 'processing'
   const status: 'complete' | 'processing' = item.status === 'done' ? 'complete' : 'processing'
 
-  // Combine company and project
+  // PRD FR3: Keep Company and Project separate for distinct columns
+  const company = item.company?.name || 'N/A'
+  const project = item.project?.name || 'N/A'
+
+  // Keep combined for backward compatibility
   const companyProject = item.company && item.project
     ? `${item.company.name} - ${item.project.name}`
     : item.company?.name || item.project?.name || 'N/A'
@@ -74,7 +80,9 @@ export function mapCallListItemToCallRecord(item: CallListItem): CallRecord {
     dateTime: item.dateTime,
     duration: item.duration, // Duration in seconds
     agent: item.agent?.name || 'Unknown',
-    companyProject,
+    company, // PRD FR3: Separate Company column
+    project, // PRD FR3: Separate Project column
+    companyProject, // Keep for backward compatibility
     aiScore: item.aiScore,
     flag: flagType,
     sentiment: null, // Not in BFF response, may need separate call or calculation
