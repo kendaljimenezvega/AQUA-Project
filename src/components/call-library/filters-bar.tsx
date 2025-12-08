@@ -158,7 +158,7 @@ export function FiltersBar() {
   const [selectedResult, setSelectedResult] = useState<SearchResult | null>(
     null
   );
-  const [dateFilter, setDateFilter] = useState("today");
+  const [dateFilter, setDateFilter] = useState("all");
   const [selectedFlags, setSelectedFlags] = useState<string[]>([]);
   const [scoreFilter, setScoreFilter] = useState("all");
   const [flagPopoverOpen, setFlagPopoverOpen] = useState(false);
@@ -175,7 +175,7 @@ export function FiltersBar() {
   const [includeManualReview, setIncludeManualReview] = useState(false);
   const [fromCalendarOpen, setFromCalendarOpen] = useState(false);
   const [toCalendarOpen, setToCalendarOpen] = useState(false);
-  const [previousDateFilter, setPreviousDateFilter] = useState("today");
+  const [previousDateFilter, setPreviousDateFilter] = useState("all");
   const [showCriticalOnly, setShowCriticalOnly] = useState(
     filters.showCriticalOnly ?? false
   ); // US27: Critical filter toggle
@@ -468,9 +468,9 @@ export function FiltersBar() {
         // Don't reset if user just made a selection
       }
     } else if (!filters.date_from && !filters.date_to) {
-      // No date filters - default to "today" if not already set
-      if (dateFilter === "all") {
-        setDateFilter("today");
+      // No date filters - default to "all"
+      if (dateFilter !== "all") {
+        setDateFilter("all");
       }
     }
 
@@ -757,11 +757,17 @@ export function FiltersBar() {
           }}
         >
           <SelectTrigger className="w-[170px] h-10">
-            <SelectValue placeholder="Today">
-              {DATE_FILTER_DISPLAY_MAP[dateFilter] || "Today"}
+            <SelectValue placeholder="All Time">
+              {DATE_FILTER_DISPLAY_MAP[dateFilter] || "All Time"}
             </SelectValue>
           </SelectTrigger>
           <SelectContent className="w-44 rounded-bl-md rounded-br-md shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] border-l border-r border-b border-primary/80 p-[5px] [&>div[data-radix-select-viewport]]:p-0 bg-white dark:bg-popover">
+            <SelectItem
+              value="all"
+              className="pl-9 pr-2 py-1.5 bg-white dark:bg-popover hover:bg-primary/10 focus:bg-primary/10 data-[highlighted]:bg-primary/10 rounded-none [&>span:last-child]:text-primary [&>span:last-child]:text-sm [&>span:last-child]:font-medium [&>span:last-child]:font-['Inter'] [&>span:last-child]:leading-5"
+            >
+              All Time
+            </SelectItem>
             <SelectItem
               value="today"
               className="pl-9 pr-2 py-1.5 bg-white dark:bg-popover hover:bg-primary/10 focus:bg-primary/10 data-[highlighted]:bg-primary/10 rounded-none [&>span:last-child]:text-primary [&>span:last-child]:text-sm [&>span:last-child]:font-medium [&>span:last-child]:font-['Inter'] [&>span:last-child]:leading-5"
