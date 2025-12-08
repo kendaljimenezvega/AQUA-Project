@@ -24,6 +24,18 @@ import type { CallRecord } from "@/lib/call-mappers";
 import { ChevronUp, ChevronDown, Pause } from "lucide-react";
 import { useState } from "react";
 
+/**
+ * Format duration in seconds to MM:SS format
+ */
+function formatDuration(seconds: number): string {
+  if (!seconds || isNaN(seconds)) return "-";
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${mins.toString().padStart(2, "0")}:${secs
+    .toString()
+    .padStart(2, "0")}`;
+}
+
 type FlagType = "Good" | "Warning" | "Critical";
 
 type SentimentType = "Happy" | "Sad" | "Calm" | "Grateful" | "Upset";
@@ -33,6 +45,8 @@ type ColumnId =
   | "dateTime"
   | "agent"
   | "company"
+  | "project"
+  | "duration"
   | "aiScore"
   | "flag"
   | "sentiment"
@@ -44,6 +58,8 @@ const DEFAULT_COLUMN_ORDER: ColumnId[] = [
   "dateTime",
   "agent",
   "company",
+  "project",
+  "duration",
   "aiScore",
   "flag",
   "sentiment",
@@ -69,7 +85,9 @@ export function CallsTable({
   const [draggedOverColumnId, setDraggedOverColumnId] =
     useState<ColumnId | null>(null);
   // Internal state for row expansion when onPlayClick is not provided
-  const [internalPlayingCallId, setInternalPlayingCallId] = useState<string | null>(null);
+  const [internalPlayingCallId, setInternalPlayingCallId] = useState<
+    string | null
+  >(null);
 
   // FR3: Read-only mode for Viewer/Tenant Admin
   const isReadOnly =
@@ -79,13 +97,15 @@ export function CallsTable({
   const callsData = (filteredCalls ?? calls) as unknown as CallRecord[];
 
   // Use external playingCallId if provided, otherwise use internal state
-  const activePlayingCallId = playingCallId !== undefined ? playingCallId : internalPlayingCallId;
+  const activePlayingCallId =
+    playingCallId !== undefined ? playingCallId : internalPlayingCallId;
 
   // Determine if audio is playing - if using external state, we can't track it internally
   // For internal state, assume playing if callId is set
-  const isPlaying = playingCallId !== undefined
-    ? activePlayingCallId !== null // External state - assume playing if callId is set
-    : activePlayingCallId !== null; // Internal state - playing if callId is set
+  const isPlaying =
+    playingCallId !== undefined
+      ? activePlayingCallId !== null // External state - assume playing if callId is set
+      : activePlayingCallId !== null; // Internal state - playing if callId is set
 
   const handleRowClick = (callId: string) => {
     // FR3: Read-only mode - allow navigation but disable actions
@@ -166,7 +186,8 @@ export function CallsTable({
     const labels: Record<string, string> = {
       dateTime: "Sort by date and time",
       agent: "Sort by agent",
-      company: "Sort by company and project",
+      company: "Sort by company",
+      project: "Sort by project",
       score: "Sort by AI score",
       flag: "Sort by flag",
     };
@@ -247,7 +268,7 @@ export function CallsTable({
           <TableHead
             key={columnId}
             {...dragProps}
-            className={`min-w-[80px] sm:min-w-[100px] py-2 px-2 sm:px-3 ${dragClasses}`}
+            className={`min-w-[60px] w-[60px] py-2 px-2 ${dragClasses}`}
           >
             <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
               ID
@@ -270,11 +291,10 @@ export function CallsTable({
                 handleSort("dateTime");
               }
             }}
-            className={`min-w-[120px] sm:min-w-[150px] py-2 px-2 sm:px-3 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${dragClasses}`}
+            className={`min-w-[120px] w-[120px] py-2 px-2 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${dragClasses}`}
           >
             <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-              <span className="hidden sm:inline">Date / Time</span>
-              <span className="sm:hidden">Date</span>
+              Date / Time
               {getSortIcon("dateTime")}
             </div>
           </TableHead>
@@ -295,7 +315,7 @@ export function CallsTable({
                 handleSort("agent");
               }
             }}
-            className={`min-w-[120px] sm:min-w-[200px] py-2 px-2 sm:px-3 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 hidden lg:table-cell ${dragClasses}`}
+            className={`min-w-[120px] w-[120px] py-2 px-2 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 hidden md:table-cell ${dragClasses}`}
           >
             <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
               Agent
@@ -319,13 +339,47 @@ export function CallsTable({
                 handleSort("company");
               }
             }}
-            className={`min-w-[150px] sm:min-w-[300px] py-2 px-2 sm:px-3 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 hidden xl:table-cell ${dragClasses}`}
+            className={`min-w-[130px] w-[130px] py-2 px-2 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 hidden md:table-cell ${dragClasses}`}
           >
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-                Company - Project
-                {getSortIcon("company")}
-              </div>
+            <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+              Company
+              {getSortIcon("company")}
+            </div>
+          </TableHead>
+        );
+      case "project":
+        return (
+          <TableHead
+            key={columnId}
+            {...dragProps}
+            role="button"
+            tabIndex={0}
+            aria-label={getAriaLabel("project")}
+            aria-sort={getAriaSort("project")}
+            onClick={() => handleSort("project")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                handleSort("project");
+              }
+            }}
+            className={`min-w-[130px] w-[130px] py-2 px-2 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 hidden md:table-cell ${dragClasses}`}
+          >
+            <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+              Project
+              {getSortIcon("project")}
+            </div>
+          </TableHead>
+        );
+      case "duration":
+        return (
+          <TableHead
+            key={columnId}
+            {...dragProps}
+            className={`min-w-[80px] w-[80px] py-2 px-2 hidden md:table-cell ${dragClasses}`}
+          >
+            <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
+              Duration
             </div>
           </TableHead>
         );
@@ -345,7 +399,7 @@ export function CallsTable({
                 handleSort("score");
               }
             }}
-            className={`min-w-[80px] sm:min-w-[100px] py-2 px-2 sm:px-3 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 hidden md:table-cell ${dragClasses}`}
+            className={`min-w-[75px] w-[75px] py-2 px-2 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 hidden md:table-cell ${dragClasses}`}
           >
             <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
               AI Score
@@ -369,7 +423,7 @@ export function CallsTable({
                 handleSort("flag");
               }
             }}
-            className={`min-w-[100px] sm:min-w-[120px] py-2 px-2 sm:px-3 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${dragClasses}`}
+            className={`min-w-[90px] w-[90px] py-2 px-2 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${dragClasses}`}
           >
             <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
               Flag
@@ -382,7 +436,7 @@ export function CallsTable({
           <TableHead
             key={columnId}
             {...dragProps}
-            className={`min-w-[100px] sm:min-w-[120px] py-2 px-2 sm:px-3 hidden sm:table-cell ${dragClasses}`}
+            className={`min-w-[90px] w-[90px] py-2 px-2 hidden sm:table-cell ${dragClasses}`}
           >
             <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
               Sentiment
@@ -405,11 +459,10 @@ export function CallsTable({
                 handleSort("score");
               }
             }}
-            className={`min-w-[100px] sm:min-w-[140px] py-2 px-2 sm:px-3 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${dragClasses}`}
+            className={`min-w-[100px] w-[100px] py-2 px-2 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${dragClasses}`}
           >
             <div className="flex items-center gap-1 text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap">
-              <span className="hidden sm:inline">Final Score</span>
-              <span className="sm:hidden">Score</span>
+              Final Score
               {getSortIcon("score")}
             </div>
           </TableHead>
@@ -419,7 +472,7 @@ export function CallsTable({
           <TableHead
             key={columnId}
             {...dragProps}
-            className={`min-w-[80px] sm:min-w-[90px] py-2 px-2 sm:px-3 ${dragClasses}`}
+            className={`min-w-[100px] w-[100px] py-2 px-2 ${dragClasses}`}
           >
             <div className="text-muted-foreground font-inter text-sm font-bold leading-5 tracking-0 whitespace-nowrap text-center">
               Actions
@@ -438,18 +491,21 @@ export function CallsTable({
         // US27: Show alert icon for critical calls (only for QC and Supervisor)
         const isCritical = call.isCritical === true;
         const canSeeCritical =
-          selectedProfile?.id === "qc" ||
-          selectedProfile?.id === "supervisor";
+          selectedProfile?.id === "qc" || selectedProfile?.id === "supervisor";
         const showCriticalIcon = isCritical && canSeeCritical;
 
         return (
-          <TableCell key={columnId} className="py-2 px-2 sm:px-3">
+          <TableCell key={columnId} className="py-2 px-2">
             <div className="flex items-center gap-2">
               {showCriticalIcon && (
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <div className="flex items-center cursor-pointer" role="button" tabIndex={0}>
+                      <div
+                        className="flex items-center cursor-pointer"
+                        role="button"
+                        tabIndex={0}
+                      >
                         <svg
                           width="20"
                           height="20"
@@ -481,7 +537,7 @@ export function CallsTable({
       }
       case "dateTime":
         return (
-          <TableCell key={columnId} className="py-2 px-2 sm:px-3">
+          <TableCell key={columnId} className="py-2 px-2">
             <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
               {call.dateTime}
             </div>
@@ -489,10 +545,7 @@ export function CallsTable({
         );
       case "agent":
         return (
-          <TableCell
-            key={columnId}
-            className="py-2 px-2 sm:px-3 hidden lg:table-cell"
-          >
+          <TableCell key={columnId} className="py-2 px-2 hidden md:table-cell">
             <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
               {call.agent}
             </div>
@@ -500,21 +553,31 @@ export function CallsTable({
         );
       case "company":
         return (
-          <TableCell
-            key={columnId}
-            className="py-2 px-2 sm:px-3 hidden xl:table-cell"
-          >
+          <TableCell key={columnId} className="py-2 px-2 hidden md:table-cell">
             <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
-              {call.companyProject}
+              {call.company}
+            </div>
+          </TableCell>
+        );
+      case "project":
+        return (
+          <TableCell key={columnId} className="py-2 px-2 hidden md:table-cell">
+            <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+              {call.project}
+            </div>
+          </TableCell>
+        );
+      case "duration":
+        return (
+          <TableCell key={columnId} className="py-2 px-2 hidden md:table-cell">
+            <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
+              {formatDuration(call.duration)}
             </div>
           </TableCell>
         );
       case "aiScore":
         return (
-          <TableCell
-            key={columnId}
-            className="py-2 px-2 sm:px-3 hidden md:table-cell"
-          >
+          <TableCell key={columnId} className="py-2 px-2 hidden md:table-cell">
             <div className="text-foreground font-inter text-sm font-normal leading-5 tracking-0 whitespace-nowrap">
               {call.aiScore ?? "-"}
             </div>
@@ -522,16 +585,13 @@ export function CallsTable({
         );
       case "flag":
         return (
-          <TableCell key={columnId} className="py-2 px-2 sm:px-3">
+          <TableCell key={columnId} className="py-2 px-2">
             <FlagBadge flag={call.flag} />
           </TableCell>
         );
       case "sentiment":
         return (
-          <TableCell
-            key={columnId}
-            className="py-2 px-2 sm:px-3 hidden sm:table-cell"
-          >
+          <TableCell key={columnId} className="py-2 px-2 hidden sm:table-cell">
             <SentimentBadge sentiment={call.sentiment} />
           </TableCell>
         );
@@ -539,7 +599,7 @@ export function CallsTable({
         return (
           <TableCell
             key={columnId}
-            className="py-2 px-2 sm:px-3"
+            className="py-2 px-2"
             onClick={(e) => {
               if (!call.isOverridden) {
                 e.stopPropagation();
@@ -554,7 +614,7 @@ export function CallsTable({
         return (
           <TableCell
             key={columnId}
-            className="py-2 px-2 sm:px-3"
+            className="py-2 px-2"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-center items-center gap-2">
@@ -599,6 +659,67 @@ export function CallsTable({
                   </svg>
                 )}
               </button>
+              {/* PRD FR3: Review transcription action */}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate(`${ROUTES.CALL_DETAIL(call.callId)}?tab=transcript`);
+                }}
+                disabled={isReadOnly}
+                className="p-1 hover:bg-muted rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                aria-label="Review transcription"
+              >
+                <svg
+                  className="w-6 h-6"
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="text-muted-foreground"
+                  />
+                  <path
+                    d="M14 2V8H20"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="text-muted-foreground"
+                  />
+                  <path
+                    d="M16 13H8"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="text-muted-foreground"
+                  />
+                  <path
+                    d="M16 17H8"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="text-muted-foreground"
+                  />
+                  <path
+                    d="M10 9H9H8"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="text-muted-foreground"
+                  />
+                </svg>
+              </button>
             </div>
           </TableCell>
         );
@@ -610,10 +731,10 @@ export function CallsTable({
   return (
     <TooltipProvider>
       <div
-        className="flex items-start self-stretch overflow-x-auto -mx-4 sm:mx-0"
+        className="flex items-start self-stretch overflow-x-auto md:overflow-x-visible -mx-4 sm:mx-0"
         data-testid="calls-table"
       >
-        <div className="min-w-full px-4 sm:px-0">
+        <div className="min-w-full md:min-w-0 md:w-full px-4 sm:px-0">
           <Table className="w-full">
             <TableHeader>
               <TableRow className="hover:bg-transparent border-b border-border">
