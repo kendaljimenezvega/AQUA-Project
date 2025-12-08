@@ -39,7 +39,7 @@ export function SaveFiltersButton() {
   }, [saveDialogOpen, clearError]);
 
   const hasActiveFilters = (): boolean => {
-    const { page, page_size, ...restFilters } = filters;
+    const { page: _page, page_size: _page_size, ...restFilters } = filters;
     return Object.keys(restFilters).length > 0 &&
            Object.values(restFilters).some(v => {
              if (v === undefined || v === null || v === "") return false;
