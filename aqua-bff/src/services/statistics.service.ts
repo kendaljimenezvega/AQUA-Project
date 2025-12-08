@@ -5,7 +5,7 @@
 
 import { jsonServerClient } from '../clients/json-server.client';
 import * as referenceService from './reference.service';
-import type { CallSummary, CallFilters } from '../types/api.types';
+import type { Call, CallSummary, CallFilters } from '../types/api.types';
 import type {
   StatisticsFilters,
   StatisticsResponse,
@@ -13,6 +13,7 @@ import type {
   DrillthroughResponse,
 } from '../types/statistics.types';
 import { logger } from '../utils/logger';
+import { calculateAiScore } from './calls.service';
 
 class StatisticsService {
   async getStatistics(filters: StatisticsFilters): Promise<StatisticsResponse> {
@@ -57,17 +58,33 @@ class StatisticsService {
       return this.emptyStatistics(filters);
     }
 
-    // 5. Calculate aggregations
+    // 5. Fetch Call objects to check for Final score overrides
+    // Get callIds from summaries to fetch corresponding Call objects
+    const callIds = filteredSummaries.map(s => s.callId);
+    let calls: Call[] = [];
+    try {
+      // Fetch calls by callId - we'll need to fetch them individually or in batches
+      // For now, fetch all calls and filter by callId
+      const allCalls = await jsonServerClient.getCalls(apiFilters);
+      // Filter to only calls that match our summaries
+      calls = allCalls.filter(call => callIds.includes(call.callId));
+    } catch (error) {
+      logger.warn({ err: error }, 'Failed to fetch Call objects for score source detection, using summaries only');
+      // Continue with summaries only if calls fetch fails
+    }
+
+    // 6. Calculate aggregations with Final score detection
     const totalCalls = filteredSummaries.length;
 
-    // Scores - FR5: Use Final score when present, otherwise AI score
-    // CallSummary.scoreCard represents the score to use (may be Final if overridden)
-    const scores = filteredSummaries.map(s => s.scoreCard);
-    const avgScore = scores.reduce((a, b) => a + b, 0) / scores.length;
+    // Create a map of callId -> Call for quick lookup
+    const callsMap = new Map<string, Call>();
+    calls.forEach(call => {
+      callsMap.set(call.callId, call);
+    });
 
-    // FR5: Detect score source - for MVP, default to 'ai' since CallSummary only has scoreCard
-    // In a full implementation, we would check Call objects for finalScore overrides
-    const scoreSource: 'ai' | 'final' | 'mixed' = 'ai';
+    // FR5: Detect score source and calculate scores using Final when present
+    const { scores, scoreSource } = this.calculateScoresWithSource(filteredSummaries, callsMap);
+    const avgScore = scores.reduce((a, b) => a + b, 0) / scores.length;
 
     // Flagged calls
     const flaggedCalls = filteredSummaries.filter(s => s.Flagged);
@@ -80,13 +97,13 @@ class StatisticsService {
     const scoreDistribution = this.calculateScoreDistribution(filteredSummaries);
 
     // Trend by date
-    const trendByDate = this.calculateTrendByDate(filteredSummaries);
+    const trendByDate = this.calculateTrendByDate(filteredSummaries, callsMap);
 
     // By agent
-    const byAgent = await this.calculateByAgent(filteredSummaries);
+    const byAgent = await this.calculateByAgent(filteredSummaries, callsMap);
 
     // By company
-    const byCompany = await this.calculateByCompany(filteredSummaries);
+    const byCompany = await this.calculateByCompany(filteredSummaries, callsMap);
 
     return {
       data: {
@@ -173,7 +190,7 @@ class StatisticsService {
     };
   }
 
-  private calculateTrendByDate(summaries: CallSummary[]) {
+  private calculateTrendByDate(summaries: CallSummary[], callsMap?: Map<string, Call>) {
     const byDate: Record<string, CallSummary[]> = {};
 
     summaries.forEach(s => {
@@ -183,16 +200,33 @@ class StatisticsService {
     });
 
     return Object.entries(byDate)
-      .map(([date, calls]) => ({
-        date,
-        avgScore: Math.round(calls.reduce((sum, c) => sum + c.scoreCard, 0) / calls.length * 10) / 10,
-        callCount: calls.length,
-        flaggedCount: calls.filter(c => c.Flagged).length,
-      }))
+      .map(([date, calls]) => {
+        // Calculate average using Final scores when available
+        const scores = calls.map(c => {
+          if (callsMap) {
+            const call = callsMap.get(c.callId);
+            if (call) {
+              const aiScore = calculateAiScore(call);
+              const callWithOverride = call as Call & { finalScore?: number };
+              const finalScore = callWithOverride.finalScore;
+              return (finalScore !== undefined && finalScore !== null && finalScore !== aiScore)
+                ? finalScore
+                : aiScore;
+            }
+          }
+          return c.scoreCard;
+        });
+        return {
+          date,
+          avgScore: Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length * 10) / 10,
+          callCount: calls.length,
+          flaggedCount: calls.filter(c => c.Flagged).length,
+        };
+      })
       .sort((a, b) => a.date.localeCompare(b.date));
   }
 
-  private async calculateByAgent(summaries: CallSummary[]) {
+  private async calculateByAgent(summaries: CallSummary[], callsMap?: Map<string, Call>) {
     const agents = await jsonServerClient.getAgents();
     const byAgent: Record<string, CallSummary[]> = {};
 
@@ -209,18 +243,34 @@ class StatisticsService {
           return fullName === agentName || a.firstname === agentName || a.lastname === agentName;
         });
 
+        // Calculate average using Final scores when available
+        const scores = calls.map(c => {
+          if (callsMap) {
+            const call = callsMap.get(c.callId);
+            if (call) {
+              const aiScore = calculateAiScore(call);
+              const callWithOverride = call as Call & { finalScore?: number };
+              const finalScore = callWithOverride.finalScore;
+              return (finalScore !== undefined && finalScore !== null && finalScore !== aiScore)
+                ? finalScore
+                : aiScore;
+            }
+          }
+          return c.scoreCard;
+        });
+
         return {
           agentId: agent?.id || '',
           agentName,
           callCount: calls.length,
-          avgScore: Math.round(calls.reduce((sum, c) => sum + c.scoreCard, 0) / calls.length * 10) / 10,
+          avgScore: Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length * 10) / 10,
           flaggedCount: calls.filter(c => c.Flagged).length,
         };
       })
       .sort((a, b) => b.callCount - a.callCount);
   }
 
-  private async calculateByCompany(summaries: CallSummary[]) {
+  private async calculateByCompany(summaries: CallSummary[], callsMap?: Map<string, Call>) {
     const companiesResponse = await referenceService.getCompanies();
     const companies = companiesResponse.data;
     const byCompany: Record<string, CallSummary[]> = {};
@@ -232,13 +282,85 @@ class StatisticsService {
     });
 
     return Object.entries(byCompany)
-      .map(([companyId, calls]) => ({
-        companyId,
-        companyName: companies.find(c => c.id === companyId)?.name || `Company ${companyId}`,
-        callCount: calls.length,
-        avgScore: Math.round(calls.reduce((sum, c) => sum + c.scoreCard, 0) / calls.length * 10) / 10,
-      }))
+      .map(([companyId, calls]) => {
+        // Calculate average using Final scores when available
+        const scores = calls.map(c => {
+          if (callsMap) {
+            const call = callsMap.get(c.callId);
+            if (call) {
+              const aiScore = calculateAiScore(call);
+              const callWithOverride = call as Call & { finalScore?: number };
+              const finalScore = callWithOverride.finalScore;
+              return (finalScore !== undefined && finalScore !== null && finalScore !== aiScore)
+                ? finalScore
+                : aiScore;
+            }
+          }
+          return c.scoreCard;
+        });
+        return {
+          companyId,
+          companyName: companies.find(c => c.id === companyId)?.name || `Company ${companyId}`,
+          callCount: calls.length,
+          avgScore: Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length * 10) / 10,
+        };
+      })
       .sort((a, b) => b.callCount - a.callCount);
+  }
+
+  /**
+   * Calculate scores with Final score detection
+   * FR5: Use Final score when present, otherwise AI score
+   * Returns both the scores array and the detected source
+   */
+  private calculateScoresWithSource(
+    summaries: CallSummary[],
+    callsMap: Map<string, Call>
+  ): { scores: number[]; scoreSource: 'ai' | 'final' | 'mixed' } {
+    const scores: number[] = [];
+    let hasFinalScores = false;
+    let hasAiScores = false;
+
+    summaries.forEach(summary => {
+      const call = callsMap.get(summary.callId);
+
+      if (call) {
+        // Calculate AI score from call's scoreCard
+        const aiScore = calculateAiScore(call);
+
+        // Check if call has a Final score override
+        // finalScore and scoreOverride are added via PATCH when override happens
+        const callWithOverride = call as Call & { finalScore?: number; scoreOverride?: unknown };
+        const finalScore = callWithOverride.finalScore;
+
+        if (finalScore !== undefined && finalScore !== null && finalScore !== aiScore) {
+          // Final score override exists and differs from AI score
+          scores.push(finalScore);
+          hasFinalScores = true;
+        } else {
+          // Use AI score (either no override or override equals AI score)
+          scores.push(aiScore);
+          hasAiScores = true;
+        }
+      } else {
+        // No Call object found, use CallSummary.scoreCard (which is the score to use)
+        scores.push(summary.scoreCard);
+        // Assume it's AI score if we don't have the Call object to verify
+        hasAiScores = true;
+      }
+    });
+
+    // Determine source based on what we found
+    let scoreSource: 'ai' | 'final' | 'mixed';
+    if (hasFinalScores && hasAiScores) {
+      scoreSource = 'mixed';
+    } else if (hasFinalScores) {
+      scoreSource = 'final';
+    } else {
+      scoreSource = 'ai';
+    }
+
+    return { scores, scoreSource };
   }
 
   private pct(value: number, total: number): number {

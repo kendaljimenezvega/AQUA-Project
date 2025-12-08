@@ -87,21 +87,50 @@ export function calculateScoreOverride(
   let calculatedFinalScore = currentFinalScore;
 
   if (overrideType === 'increase') {
+    // For increase: calculate the proportional increase and add to current final score
+    // This ensures we build on top of any existing overrides, not reset
     const scoreDiff = scoreNum - groupCurrentScore;
-    const proportionalDiff =
-      groupMaxScore > 0 ? (scoreDiff / groupMaxScore) * 100 : 0;
-    calculatedFinalScore = Math.min(
-      100,
-      Math.max(0, currentFinalScore + proportionalDiff)
-    );
+    if (scoreDiff > 0 && groupMaxScore > 0) {
+      // Calculate what percentage of the total score this group represents
+      const totalMaxScore = allGroups.reduce(
+        (total, g) =>
+          total + g.questions.reduce((sum, q) => sum + q.maxPoint, 0),
+        0
+      );
+      const groupWeight = totalMaxScore > 0 ? groupMaxScore / totalMaxScore : 0;
+      // Calculate the increase in percentage points for the final score
+      const groupScoreIncrease = scoreDiff / groupMaxScore;
+      const finalScoreIncrease = groupScoreIncrease * groupWeight * 100;
+      calculatedFinalScore = Math.min(
+        100,
+        Math.max(0, currentFinalScore + finalScoreIncrease)
+      );
+    } else {
+      // If newScore <= groupCurrentScore or groupMaxScore is 0, no increase, keep current final score
+      calculatedFinalScore = currentFinalScore;
+    }
   } else if (overrideType === 'decrease') {
+    // For decrease: calculate the proportional decrease and subtract from current final score
     const scoreDiff = groupCurrentScore - scoreNum;
-    const proportionalDiff =
-      groupMaxScore > 0 ? (scoreDiff / groupMaxScore) * 100 : 0;
-    calculatedFinalScore = Math.min(
-      100,
-      Math.max(0, currentFinalScore - proportionalDiff)
-    );
+    if (scoreDiff > 0 && groupMaxScore > 0) {
+      // Calculate what percentage of the total score this group represents
+      const totalMaxScore = allGroups.reduce(
+        (total, g) =>
+          total + g.questions.reduce((sum, q) => sum + q.maxPoint, 0),
+        0
+      );
+      const groupWeight = totalMaxScore > 0 ? groupMaxScore / totalMaxScore : 0;
+      // Calculate the decrease in percentage points for the final score
+      const groupScoreDecrease = scoreDiff / groupMaxScore;
+      const finalScoreDecrease = groupScoreDecrease * groupWeight * 100;
+      calculatedFinalScore = Math.min(
+        100,
+        Math.max(0, currentFinalScore - finalScoreDecrease)
+      );
+    } else {
+      // If newScore >= groupCurrentScore or groupMaxScore is 0, no decrease, keep current final score
+      calculatedFinalScore = currentFinalScore;
+    }
   } else {
     // 'set' type - calculate based on group weight
     const groupPercentage =

@@ -624,12 +624,45 @@ export async function overrideScore(
         finalScore,
         scoreOverride,
       } as Partial<Call> & Record<string, unknown>);
+    } else if (callSummary) {
+      // Call doesn't exist but CallSummary does - create a new call record with score override
+      // This matches the pattern used in saveQCFeedback
+      const newCall: Omit<Call, "id"> & Record<string, unknown> = {
+        callId: callSummary.callId,
+        transactionId: callSummary.transactionId || "",
+        companyId: callSummary.companyId || 0,
+        projectId: callSummary.projectId || 0,
+        agentName: callSummary.agentName || "",
+        audio: null,
+        audioName: callSummary.audioName || "",
+        audioSize: 0,
+        fileExtension: ".mp3",
+        transcription: {
+          transcriptionText: "",
+          diarization: [],
+        },
+        processState: "completed",
+        processDate: callSummary.processDate || new Date().toISOString(),
+        baseCallDetails: [],
+        scoreCard: {
+          groups: [],
+        },
+        sentimentAnalisys: {
+          sentiment: [],
+          summary: "",
+        },
+        anomaly: {
+          flag: callSummary.Flagged ? "Red" : "Green",
+          justification: callSummary.Issues || [],
+        },
+        finalScore,
+        scoreOverride,
+      };
+
+      // Create the call record with score override
+      await jsonServerClient.createCall(newCall);
     } else {
-      // If call doesn't exist in Calls, we can't save score override
-      // JSON Server doesn't support creating new resources via PATCH
-      throw new WriteNotSupportedError(
-        "Score override is not available - call record not found in Calls"
-      );
+      throw new NotFoundError(`Call not found: ${callId}`);
     }
 
     return {

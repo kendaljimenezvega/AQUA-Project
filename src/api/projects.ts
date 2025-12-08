@@ -1,5 +1,6 @@
 import { apiClient } from "./client";
 import { endpoints } from "./endpoints";
+import { API_ENDPOINTS } from "@/constants/api";
 import type { Project, ProjectsResponse } from "@/types";
 
 /**
@@ -65,5 +66,6 @@ export async function updateProject(
  * Delete a project
  */
 export async function deleteProject(id: string): Promise<void> {
-  await apiClient.delete(`${endpoints.adminProjects()}/${id}`);
+  // Use path directly since apiClient already has baseURL configured
+  await apiClient.delete(`${API_ENDPOINTS.ADMIN_PROJECTS}/${id}`);
 }

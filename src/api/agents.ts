@@ -1,5 +1,6 @@
 import { apiClient } from "./client";
 import { endpoints } from "./endpoints";
+import { API_ENDPOINTS } from "@/constants/api";
 import type { Agent, AgentsResponse } from "@/types";
 
 /**
@@ -72,5 +73,6 @@ export async function updateAgent(
  * Delete an agent
  */
 export async function deleteAgent(id: string): Promise<void> {
-  await apiClient.delete(`${endpoints.adminAgents()}/${id}`);
+  // Use path directly since apiClient already has baseURL configured
+  await apiClient.delete(`${API_ENDPOINTS.ADMIN_AGENTS}/${id}`);
 }

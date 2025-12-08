@@ -1,6 +1,4 @@
 import { useState, useCallback } from 'react';
-import { overrideScore, type ScoreOverrideResult } from '@/api/calls';
-import { handleApiError } from '@/api/client';
 import { calculateScoreOverride, calculateScores } from '@/lib/score-calculations';
 import type { Call } from '@/types';
 
@@ -12,6 +10,15 @@ export interface UseScoreOverrideParams {
   reason?: string;
 }
 
+export interface ScoreOverrideResult {
+  callId: string;
+  aiScore: number;
+  finalScore: number;
+  isOverridden: boolean;
+  overriddenAt: string;
+  overriddenBy: string;
+}
+
 export interface UseScoreOverrideResult {
   overrideScore: (params: UseScoreOverrideParams) => Promise<ScoreOverrideResult>;
   loading: boolean;
@@ -21,12 +28,14 @@ export interface UseScoreOverrideResult {
 
 /**
  * Hook for managing score override operations
- * Separates API calls and business logic from UI components
+ * MVP: Works purely on frontend - stores override in component state only
+ * No API calls - all calculations and storage happen locally
  */
 export function useScoreOverride(): UseScoreOverrideResult {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isEndpointAvailable, setIsEndpointAvailable] = useState(true);
+  // Always available for MVP - frontend-only implementation
+  const isEndpointAvailable = true;
 
   const overrideScoreValue = useCallback(
     async (params: UseScoreOverrideParams): Promise<ScoreOverrideResult> => {
@@ -34,7 +43,7 @@ export function useScoreOverride(): UseScoreOverrideResult {
       setError(null);
 
       try {
-        const { call, overrideType, selectedGroupId, newScore, reason } = params;
+        const { call, overrideType, selectedGroupId, newScore } = params;
 
         // Find selected group
         const scoreCard = call.scoreCard || { groups: [] };
@@ -71,26 +80,22 @@ export function useScoreOverride(): UseScoreOverrideResult {
           allGroups: groups,
         });
 
-        // Call API to save override
-        const result = await overrideScore(
-          call.callId || call.id,
-          calculatedFinalScore,
-          reason?.trim() || undefined
-        );
+        // Return result locally without API call
+        // The override will be stored in component state via onScoreOverrideSaved callback
+        const result: ScoreOverrideResult = {
+          callId: call.callId || call.id,
+          aiScore: currentScores.aiScore,
+          finalScore: calculatedFinalScore,
+          isOverridden: true,
+          overriddenAt: new Date().toISOString(),
+          overriddenBy: 'current-user', // Local override, no user ID needed for MVP
+        };
 
-        setIsEndpointAvailable(true);
         return result;
       } catch (err) {
-        const apiError = handleApiError(err);
-
-        // Check if endpoint is not available
-        if (apiError.code === 'WRITE_NOT_SUPPORTED') {
-          setIsEndpointAvailable(false);
-          throw apiError;
-        }
-
-        setError(apiError.message || 'Failed to override score');
-        throw apiError;
+        const errorMessage = err instanceof Error ? err.message : 'Failed to override score';
+        setError(errorMessage);
+        throw new Error(errorMessage);
       } finally {
         setLoading(false);
       }
