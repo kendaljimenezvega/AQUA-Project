@@ -39,6 +39,7 @@ import {
   History,
   Download,
   FileJson,
+  Play,
 } from "lucide-react";
 import { AudioPlayer } from "@/components/audio/AudioPlayer";
 import { useProfileStore } from "@/store/profileStore";
@@ -57,6 +58,7 @@ import {
 import { AlertTriangle } from "lucide-react";
 import type { Call, SentimentAnalysis } from "@/types/call";
 import { CoachingRecommendations } from "./CoachingRecommendations";
+import { SimulatedPlayback } from "./SimulatedPlayback";
 
 export function CallDetail() {
   const { id } = useParams<{ id: string }>();
@@ -1748,6 +1750,17 @@ function TranscriptTab({
   const [transcriptTab, setTranscriptTab] = useState<"diarized" | "raw">(
     "diarized"
   );
+  const [showPlayback, setShowPlayback] = useState(false);
+  const [activeSegmentIndex, setActiveSegmentIndex] = useState<number | null>(
+    null
+  );
+
+  // Reset active segment when hiding playback or switching tabs
+  useEffect(() => {
+    if (!showPlayback || transcriptTab !== "diarized") {
+      setActiveSegmentIndex(null);
+    }
+  }, [showPlayback, transcriptTab]);
   const transcription = call.transcription || {
     transcriptionText: "",
     diarization: [],
@@ -1981,29 +1994,54 @@ function TranscriptTab({
                   : "Raw Transcript"}
               </h2>
             </div>
-            {!isReadOnly && (
-              <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2">
+              {diarization.length > 0 && transcriptTab === "diarized" && (
                 <Button
-                  onClick={handleExportCsv}
-                  disabled={diarization.length === 0}
-                  className="flex items-center gap-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
-                  aria-label="Export diarization as CSV"
+                  onClick={() => setShowPlayback(!showPlayback)}
+                  variant="outline"
+                  className="flex items-center gap-2"
+                  aria-label="Toggle simulated playback"
                 >
-                  <Download className="h-4 w-4" />
-                  <span>Export CSV</span>
+                  <Play className="h-4 w-4" />
+                  <span>Simulated Playback</span>
                 </Button>
-                <Button
-                  onClick={handleDownloadJson}
-                  disabled={diarization.length === 0}
-                  className="flex items-center gap-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
-                  aria-label="Export diarization as JSON"
-                >
-                  <FileJson className="h-4 w-4" />
-                  <span>Export JSON</span>
-                </Button>
+              )}
+              {!isReadOnly && (
+                <>
+                  <Button
+                    onClick={handleExportCsv}
+                    disabled={diarization.length === 0}
+                    className="flex items-center gap-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
+                    aria-label="Export diarization as CSV"
+                  >
+                    <Download className="h-4 w-4" />
+                    <span>Export CSV</span>
+                  </Button>
+                  <Button
+                    onClick={handleDownloadJson}
+                    disabled={diarization.length === 0}
+                    className="flex items-center gap-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
+                    aria-label="Export diarization as JSON"
+                  >
+                    <FileJson className="h-4 w-4" />
+                    <span>Export JSON</span>
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Simulated Playback Component */}
+          {showPlayback &&
+            transcriptTab === "diarized" &&
+            diarization.length > 0 && (
+              <div className="mb-4">
+                <SimulatedPlayback
+                  segments={diarization}
+                  onActiveSegmentChange={setActiveSegmentIndex}
+                />
               </div>
             )}
-          </div>
 
           {/* Content */}
           {transcriptTab === "raw" ? (
@@ -2084,6 +2122,7 @@ function TranscriptTab({
                   {/* Table Rows */}
                   {diarization.map((turn, idx) => {
                     const isEven = idx % 2 === 0;
+                    const isActive = activeSegmentIndex === idx;
                     const sentimentType = getSentimentType(
                       turn.sentiment || "Calm"
                     );
@@ -2094,9 +2133,19 @@ function TranscriptTab({
                     return (
                       <div
                         key={turn.turnIndex ?? idx}
-                        className={`flex border-b border-border ${
-                          isEven ? "bg-primary/10" : ""
+                        data-segment-index={idx}
+                        className={`flex border-b border-border transition-all duration-300 ${
+                          isActive
+                            ? "bg-primary/20 border-l-4 border-l-primary shadow-sm"
+                            : isEven
+                            ? "bg-primary/10"
+                            : ""
                         }`}
+                        role="row"
+                        aria-label={`Segment ${idx + 1}, ${turn.speaker}, ${
+                          isActive ? "currently playing" : ""
+                        }`}
+                        aria-current={isActive ? "true" : undefined}
                       >
                         {/* Turn Column */}
                         <div className="w-16 p-3">
