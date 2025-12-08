@@ -57,7 +57,8 @@ import {
 } from "@/components/ui/tooltip";
 import { AlertTriangle } from "lucide-react";
 import type { Call, SentimentAnalysis } from "@/types/call";
-import { CoachingRecommendations } from "./CoachingRecommendations";
+// US23: CoachingRecommendations - commented out for US25 branch
+// import { CoachingRecommendations } from "./CoachingRecommendations";
 import { SimulatedPlayback } from "./SimulatedPlayback";
 
 export function CallDetail() {
@@ -3552,8 +3553,8 @@ function OverridesTab({
         {/* Coaching Feedback Summary */}
         <CoachingFeedbackSummary call={call} />
 
-        {/* US23: Automated Coaching Recommendations (Prototype) */}
-        <CoachingRecommendations call={call} />
+        {/* US23: Automated Coaching Recommendations (Prototype) - commented out for US25 branch */}
+        {/* <CoachingRecommendations call={call} /> */}
       </div>
 
       <div className="flex-1 inline-flex flex-col justify-start items-start gap-5">
