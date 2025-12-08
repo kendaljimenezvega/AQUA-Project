@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ChevronDown, ChevronUp, Lightbulb, AlertCircle, Info } from "lucide-react";
 import { generateCoachingRecommendations } from "@/lib/coaching-recommendations";
+import { redactPII } from "@/lib/pii-redaction";
 import type { Call } from "@/types/call";
 
 interface CoachingRecommendationsProps {
@@ -124,7 +125,7 @@ export function CoachingRecommendations({ call }: CoachingRecommendationsProps) 
                         {rec.category}
                       </Badge>
                     </div>
-                    <p className="text-sm text-foreground">{rec.description}</p>
+                    <p className="text-sm text-foreground">{redactPII(rec.description)}</p>
                     {isExpanded && (
                       <div className="mt-3 pt-3 border-t space-y-2">
                         <div>
@@ -132,7 +133,7 @@ export function CoachingRecommendations({ call }: CoachingRecommendationsProps) 
                             Evidence:
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            {rec.evidence}
+                            {redactPII(rec.evidence)}
                           </p>
                         </div>
                         <div>

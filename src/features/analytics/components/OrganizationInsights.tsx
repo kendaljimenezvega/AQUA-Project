@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TrendingUp, Users, AlertTriangle, BarChart3, ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
 import { generateOrganizationInsights, generateDrillthroughUrl } from "@/lib/organization-insights";
+import { redactPII } from "@/lib/pii-redaction";
 import type { StatisticsData, StatisticsFilters } from "@/types/statistics";
 import { ROUTES } from "@/constants/routes";
 
@@ -156,10 +157,10 @@ export function OrganizationInsights({
                     className="mt-4 pt-4 border-t space-y-3"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <p className="text-sm text-foreground">{insight.description}</p>
+                    <p className="text-sm text-foreground">{redactPII(insight.description)}</p>
                     <div className="flex items-center gap-2">
                       <Badge variant="outline" className="text-xs font-medium">
-                        Impact: {insight.impact}
+                        Impact: {redactPII(insight.impact)}
                       </Badge>
                     </div>
                     <details className="text-xs">
@@ -167,7 +168,7 @@ export function OrganizationInsights({
                         View evidence
                       </summary>
                       <p className="mt-2 text-muted-foreground pl-4 border-l-2 border-muted">
-                        {insight.evidence}
+                        {redactPII(insight.evidence)}
                       </p>
                     </details>
                     <div className="flex justify-end pt-2">
