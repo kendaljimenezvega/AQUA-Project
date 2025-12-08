@@ -94,7 +94,7 @@ class StatisticsService {
     const topIssues = this.calculateTopIssues(filteredSummaries);
 
     // Score distribution
-    const scoreDistribution = this.calculateScoreDistribution(filteredSummaries);
+    const scoreDistribution = this.calculateScoreDistribution(filteredSummaries, callsMap);
 
     // Trend by date
     const trendByDate = this.calculateTrendByDate(filteredSummaries, callsMap);
@@ -175,18 +175,46 @@ class StatisticsService {
       .slice(0, limit);
   }
 
-  private calculateScoreDistribution(summaries: CallSummary[]) {
+  private calculateScoreDistribution(summaries: CallSummary[], callsMap?: Map<string, Call>) {
     const total = summaries.length;
-    const excellent = summaries.filter(s => s.scoreCard >= 90);
-    const good = summaries.filter(s => s.scoreCard >= 75 && s.scoreCard < 90);
-    const needsImprovement = summaries.filter(s => s.scoreCard >= 50 && s.scoreCard < 75);
-    const poor = summaries.filter(s => s.scoreCard < 50);
+    const resolveScore = (summary: CallSummary) => {
+      if (callsMap) {
+        const call = callsMap.get(summary.callId);
+        if (call) {
+          const aiScore = calculateAiScore(call);
+          const callWithOverride = call as Call & { finalScore?: number };
+          const finalScore = callWithOverride.finalScore;
+          if (finalScore !== undefined && finalScore !== null && finalScore !== aiScore) {
+            return finalScore;
+          }
+          return aiScore;
+        }
+      }
+      return summary.scoreCard;
+    };
+
+    const buckets = summaries.reduce(
+      (acc, summary) => {
+        const score = resolveScore(summary);
+        if (score >= 90) {
+          acc.excellent += 1;
+        } else if (score >= 75) {
+          acc.good += 1;
+        } else if (score >= 50) {
+          acc.needsImprovement += 1;
+        } else {
+          acc.poor += 1;
+        }
+        return acc;
+      },
+      { excellent: 0, good: 0, needsImprovement: 0, poor: 0 }
+    );
 
     return {
-      excellent: { range: '90-100', count: excellent.length, percentage: this.pct(excellent.length, total) },
-      good: { range: '75-89', count: good.length, percentage: this.pct(good.length, total) },
-      needsImprovement: { range: '50-74', count: needsImprovement.length, percentage: this.pct(needsImprovement.length, total) },
-      poor: { range: '0-49', count: poor.length, percentage: this.pct(poor.length, total) },
+      excellent: { range: '90-100', count: buckets.excellent, percentage: this.pct(buckets.excellent, total) },
+      good: { range: '75-89', count: buckets.good, percentage: this.pct(buckets.good, total) },
+      needsImprovement: { range: '50-74', count: buckets.needsImprovement, percentage: this.pct(buckets.needsImprovement, total) },
+      poor: { range: '0-49', count: buckets.poor, percentage: this.pct(buckets.poor, total) },
     };
   }
 
