@@ -116,18 +116,37 @@ apiClient.interceptors.response.use(
 
     // Log request ID in error cases for debugging
     const url = error.config?.url || '';
+    const fullUrl = error.config?.baseURL
+      ? `${error.config.baseURL}${url}`
+      : url;
     const shouldLog =
       url.includes('/calls') || url.includes('/statistics');
 
     if (shouldLog) {
       console.error(
-        `[API Error] ${error.config?.method?.toUpperCase()} ${url}`,
+        `[API Error] ${error.config?.method?.toUpperCase()} ${fullUrl}`,
         {
           requestId,
           status: error.response?.status,
           message: error.message,
+          code: error.code,
+          baseURL: error.config?.baseURL,
         }
       );
+    }
+
+    // Handle ERR_EMPTY_RESPONSE specifically
+    if (error.code === "ERR_EMPTY_RESPONSE" || error.message.includes("ERR_EMPTY_RESPONSE")) {
+      const apiError: ApiError = {
+        message: `Server closed connection without sending data. Check if BFF is accessible at ${error.config?.baseURL || 'http://localhost:3002'}.`,
+        code: error.code || "ERR_EMPTY_RESPONSE",
+        details: {
+          url: fullUrl,
+          baseURL: error.config?.baseURL,
+          method: error.config?.method,
+        },
+      };
+      return Promise.reject(apiError);
     }
 
     // Handle BFF error format: { error: { code, message }, requestId }
@@ -199,6 +218,21 @@ export function handleApiError(error: unknown): ApiError {
           "Unable to connect to server. Please ensure the BFF service is running on port 3002.",
         code: error.code,
         details: error.response?.data,
+      };
+    }
+
+    // Empty response error (server closed connection without sending data)
+    if (error.code === "ERR_EMPTY_RESPONSE" || error.message.includes("ERR_EMPTY_RESPONSE")) {
+      const baseURL = error.config?.baseURL || "unknown";
+      return {
+        message:
+          `Server closed connection without sending data. Check if BFF is running at ${baseURL}. Try refreshing the page or restarting services.`,
+        code: error.code || "ERR_EMPTY_RESPONSE",
+        details: {
+          url: error.config?.url,
+          baseURL: error.config?.baseURL,
+          method: error.config?.method,
+        },
       };
     }
 

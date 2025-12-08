@@ -21,6 +21,7 @@ import {
   safeSessionStorageGet,
   safeSessionStorageRemove,
 } from "@/lib/browser-compatibility";
+import { usePerformanceMonitor } from "@/hooks/usePerformanceMonitor";
 
 export function CallLibrary() {
   const [searchParams] = useSearchParams();
@@ -34,12 +35,23 @@ export function CallLibrary() {
   const canFilterCritical =
     selectedProfile?.id === "qc" || selectedProfile?.id === "supervisor";
 
+  // Performance monitoring (optional - for NFR1 compliance)
+  const perfMonitor = usePerformanceMonitor({
+    enabled: true,
+    logToConsole: true,
+  });
+
   // UI-based filtering for date type toggles and score range (client-side only)
   const filteredCalls = useMemo(() => {
     let result = calls;
 
     // Apply date filtering if date range is active
-    if (filters.date_from && filters.date_to && filters.date_from !== "" && filters.date_to !== "") {
+    if (
+      filters.date_from &&
+      filters.date_to &&
+      filters.date_from !== "" &&
+      filters.date_to !== ""
+    ) {
       const includeCallCreation = filters.includeCallCreationDate ?? true;
       const includeAIAnalysis = filters.includeAIAnalysisDate ?? false;
       const includeManualReview = filters.includeManualReviewDate ?? false;
@@ -113,8 +125,13 @@ export function CallLibrary() {
     }
 
     // Return undefined if no filtering was applied (use original calls)
-    const hasDateFilter = filters.date_from && filters.date_to && filters.date_from !== "" && filters.date_to !== "";
-    const hasScoreFilter = filters.scoreMin !== undefined && filters.scoreMax !== undefined;
+    const hasDateFilter =
+      filters.date_from &&
+      filters.date_to &&
+      filters.date_from !== "" &&
+      filters.date_to !== "";
+    const hasScoreFilter =
+      filters.scoreMin !== undefined && filters.scoreMax !== undefined;
     const hasCriticalFilter =
       canFilterCritical && filters.showCriticalOnly === true;
 
@@ -252,6 +269,41 @@ export function CallLibrary() {
     }
   }, [qcChangeTimestamp, refetch]);
 
+  // Performance monitoring: Track Calls Library load time
+  useEffect(() => {
+    // Mark navigation start when component mounts
+    perfMonitor.markNavigationStart("calls-library");
+
+    // Mark navigation end when calls are loaded and rendered
+    if (!loading && calls.length >= 0) {
+      // Use setTimeout to ensure DOM is rendered
+      setTimeout(() => {
+        perfMonitor.markNavigationEnd("calls-library");
+      }, 0);
+    }
+  }, [loading, calls.length, perfMonitor]);
+
+  // Performance monitoring: Track filter changes
+  const prevFiltersRef = useRef(filters);
+  useEffect(() => {
+    // Check if filters actually changed (not just initial render)
+    const filtersChanged =
+      JSON.stringify(prevFiltersRef.current) !== JSON.stringify(filters);
+
+    if (filtersChanged && prevFiltersRef.current.page !== undefined) {
+      perfMonitor.markFilterStart();
+
+      // Mark filter end when loading completes
+      if (!loading) {
+        setTimeout(() => {
+          perfMonitor.markFilterEnd();
+        }, 0);
+      }
+    }
+
+    prevFiltersRef.current = filters;
+  }, [filters, loading, perfMonitor]);
+
   return (
     <div
       ref={scrollContainerRef}
@@ -348,40 +400,39 @@ export function CallLibrary() {
       ) : error ? (
         // Error state
         <div data-testid="calls-library-error">
-          <EmptyState
-            title="Error loading calls"
-            description={error}
-          />
+          <EmptyState title="Error loading calls" description={error} />
         </div>
       ) : (() => {
-        // Check if there are active filters
-        const hasActiveFilters =
-          filters.date_from ||
-          filters.date_to ||
-          filters.agentId ||
-          filters.companyId ||
-          filters.projectId ||
-          (filters.flagged && filters.flagged.length > 0) ||
-          filters.transactionId ||
-          filters.fileExtension ||
-          (filters.scoreMin !== undefined && filters.scoreMax !== undefined) ||
-          (canFilterCritical && filters.showCriticalOnly === true); // US27: Include critical filter
+          // Check if there are active filters
+          const hasActiveFilters =
+            filters.date_from ||
+            filters.date_to ||
+            filters.agentId ||
+            filters.companyId ||
+            filters.projectId ||
+            (filters.flagged && filters.flagged.length > 0) ||
+            filters.transactionId ||
+            filters.fileExtension ||
+            (filters.scoreMin !== undefined &&
+              filters.scoreMax !== undefined) ||
+            (canFilterCritical && filters.showCriticalOnly === true); // US27: Include critical filter
 
-        // If filters are active, always show table (table will show "No calls match" message if empty)
-        // If no filters and no calls, show empty state
-        const displayCalls = filteredCalls ?? calls;
-        return hasActiveFilters || displayCalls.length > 0;
-      })() ? (
+          // If filters are active, always show table (table will show "No calls match" message if empty)
+          // If no filters and no calls, show empty state
+          const displayCalls = filteredCalls ?? calls;
+          return hasActiveFilters || displayCalls.length > 0;
+        })() ? (
         // Show table when filters are active or when there are calls
         <>
           <div className="text-muted-foreground font-inter text-sm font-normal leading-5">
-            Showing {filteredCalls ? filteredCalls.length : (meta?.count ?? calls.length)}{" "}
+            Showing{" "}
+            {filteredCalls ? filteredCalls.length : meta?.count ?? calls.length}{" "}
             {filteredCalls
               ? filteredCalls.length === 1
                 ? "record"
                 : "records"
               : meta?.count === 1 ||
-            (meta?.count === undefined && calls.length === 1)
+                (meta?.count === undefined && calls.length === 1)
               ? "record"
               : "records"}
           </div>
@@ -415,7 +466,9 @@ export function CallLibrary() {
           call={playingCall}
           onClose={() => setPlayingCall(null)}
           onTranscriptClick={() => {
-            navigate(`${ROUTES.CALL_DETAIL(playingCall.callId)}?tab=transcript`);
+            navigate(
+              `${ROUTES.CALL_DETAIL(playingCall.callId)}?tab=transcript`
+            );
           }}
           onNotesClick={() => {
             // Navigate to call detail with overrides tab (where notes/feedback are)

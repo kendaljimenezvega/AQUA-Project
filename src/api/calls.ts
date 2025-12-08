@@ -1,5 +1,6 @@
 import { apiClient, handleApiError } from "./client";
 import { endpoints } from "./endpoints";
+import { API_ENDPOINTS } from "@/constants/api";
 import { buildQueryString } from "@/lib/api-helpers";
 import type {
   Call,
@@ -355,8 +356,9 @@ export async function overrideScore(
 
   try {
     // Call BFF endpoint - response is wrapped in { success, data }
+    // Use path directly since apiClient already has baseURL configured
     const response = await apiClient.put<ScoreOverrideResponse>(
-      `${endpoints.calls()}/${callId}/score`,
+      `${API_ENDPOINTS.CALLS}/${callId}/score`,
       {
         finalScore,
         reason: reason?.trim() || undefined,

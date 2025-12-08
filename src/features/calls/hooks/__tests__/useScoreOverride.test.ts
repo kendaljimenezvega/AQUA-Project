@@ -1,13 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { useScoreOverride } from '../useScoreOverride';
-import { overrideScore } from '@/api/calls';
-import { handleApiError } from '@/api/client';
 import { calculateScoreOverride, calculateScores } from '@/lib/score-calculations';
 import type { Call } from '@/types';
 
-vi.mock('@/api/calls');
-vi.mock('@/api/client');
 vi.mock('@/lib/score-calculations');
 
 describe('useScoreOverride', () => {
@@ -54,16 +50,7 @@ describe('useScoreOverride', () => {
     vi.clearAllMocks();
   });
 
-  it('should override score successfully', async () => {
-    const mockResult = {
-      callId: '1',
-      aiScore: 80,
-      finalScore: 90,
-      isOverridden: true,
-      overriddenAt: '2024-01-01T00:00:00Z',
-      overriddenBy: 'QC User',
-    };
-
+  it('should override score successfully (frontend-only)', async () => {
     vi.mocked(calculateScores).mockReturnValue({
       aiScore: 80,
       finalScore: 80,
@@ -74,10 +61,6 @@ describe('useScoreOverride', () => {
     });
 
     vi.mocked(calculateScoreOverride).mockReturnValue(90);
-    vi.mocked(overrideScore).mockResolvedValue(mockResult);
-    vi.mocked(handleApiError).mockReturnValue({
-      message: 'Error',
-    });
 
     const { result } = renderHook(() => useScoreOverride());
 
@@ -89,7 +72,13 @@ describe('useScoreOverride', () => {
       reason: 'Test reason',
     });
 
-    expect(overrideResult).toEqual(mockResult);
+    expect(overrideResult.callId).toBe('1');
+    expect(overrideResult.aiScore).toBe(80);
+    expect(overrideResult.finalScore).toBe(90);
+    expect(overrideResult.isOverridden).toBe(true);
+    expect(overrideResult.overriddenBy).toBe('current-user');
+    expect(overrideResult.overriddenAt).toBeDefined();
+
     expect(calculateScores).toHaveBeenCalledWith(mockCall);
     expect(calculateScoreOverride).toHaveBeenCalledWith({
       overrideType: 'increase',
@@ -100,7 +89,6 @@ describe('useScoreOverride', () => {
       currentAiScore: 80,
       allGroups: mockCall.scoreCard.groups,
     });
-    expect(overrideScore).toHaveBeenCalledWith('1', 90, 'Test reason');
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -110,7 +98,7 @@ describe('useScoreOverride', () => {
     expect(result.current.isEndpointAvailable).toBe(true);
   });
 
-  it('should handle WRITE_NOT_SUPPORTED error', async () => {
+  it('should handle calculation errors', async () => {
     vi.mocked(calculateScores).mockReturnValue({
       aiScore: 80,
       finalScore: 80,
@@ -120,13 +108,8 @@ describe('useScoreOverride', () => {
       maxScore: 10,
     });
 
-    vi.mocked(calculateScoreOverride).mockReturnValue(90);
-
-    const mockError = new Error('Not supported');
-    vi.mocked(overrideScore).mockRejectedValue(mockError);
-    vi.mocked(handleApiError).mockReturnValue({
-      message: 'Write not supported',
-      code: 'WRITE_NOT_SUPPORTED',
+    vi.mocked(calculateScoreOverride).mockImplementation(() => {
+      throw new Error('Calculation error');
     });
 
     const { result } = renderHook(() => useScoreOverride());
@@ -138,11 +121,11 @@ describe('useScoreOverride', () => {
         selectedGroupId: '1',
         newScore: 9,
       })
-    ).rejects.toBeDefined();
+    ).rejects.toThrow('Calculation error');
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
-      expect(result.current.isEndpointAvailable).toBe(false);
+      expect(result.current.error).toBe('Calculation error');
     });
   });
 
@@ -156,10 +139,6 @@ describe('useScoreOverride', () => {
       maxScore: 10,
     });
 
-    vi.mocked(handleApiError).mockReturnValue({
-      message: 'Selected group not found',
-    });
-
     const { result } = renderHook(() => useScoreOverride());
 
     await expect(
@@ -169,7 +148,7 @@ describe('useScoreOverride', () => {
         selectedGroupId: '999', // Non-existent group
         newScore: 9,
       })
-    ).rejects.toBeDefined();
+    ).rejects.toThrow('Selected group not found');
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -177,7 +156,7 @@ describe('useScoreOverride', () => {
     });
   });
 
-  it('should handle generic errors', async () => {
+  it('should handle errors gracefully', async () => {
     vi.mocked(calculateScores).mockReturnValue({
       aiScore: 80,
       finalScore: 80,
@@ -187,12 +166,8 @@ describe('useScoreOverride', () => {
       maxScore: 10,
     });
 
-    vi.mocked(calculateScoreOverride).mockReturnValue(90);
-
-    const mockError = new Error('Network error');
-    vi.mocked(overrideScore).mockRejectedValue(mockError);
-    vi.mocked(handleApiError).mockReturnValue({
-      message: 'Network error occurred',
+    vi.mocked(calculateScoreOverride).mockImplementation(() => {
+      throw new Error('Calculation failed');
     });
 
     const { result } = renderHook(() => useScoreOverride());
@@ -204,25 +179,16 @@ describe('useScoreOverride', () => {
         selectedGroupId: '1',
         newScore: 7,
       })
-    ).rejects.toBeDefined();
+    ).rejects.toThrow('Calculation failed');
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
-      expect(result.current.error).toBe('Network error occurred');
+      expect(result.current.error).toBe('Calculation failed');
       expect(result.current.isEndpointAvailable).toBe(true);
     });
   });
 
   it('should handle all override types', async () => {
-    const mockResult = {
-      callId: '1',
-      aiScore: 80,
-      finalScore: 85,
-      isOverridden: true,
-      overriddenAt: '2024-01-01T00:00:00Z',
-      overriddenBy: 'QC User',
-    };
-
     vi.mocked(calculateScores).mockReturnValue({
       aiScore: 80,
       finalScore: 80,
@@ -233,21 +199,18 @@ describe('useScoreOverride', () => {
     });
 
     vi.mocked(calculateScoreOverride).mockReturnValue(85);
-    vi.mocked(overrideScore).mockResolvedValue(mockResult);
-    vi.mocked(handleApiError).mockReturnValue({
-      message: 'Error',
-    });
 
     const { result } = renderHook(() => useScoreOverride());
 
     // Test 'set' type
-    await result.current.overrideScore({
+    const overrideResult = await result.current.overrideScore({
       call: mockCall,
       overrideType: 'set',
       selectedGroupId: '1',
       newScore: 9,
     });
 
+    expect(overrideResult.finalScore).toBe(85);
     expect(calculateScoreOverride).toHaveBeenCalledWith(
       expect.objectContaining({
         overrideType: 'set',
@@ -255,16 +218,7 @@ describe('useScoreOverride', () => {
     );
   });
 
-  it('should trim reason before sending', async () => {
-    const mockResult = {
-      callId: '1',
-      aiScore: 80,
-      finalScore: 90,
-      isOverridden: true,
-      overriddenAt: '2024-01-01T00:00:00Z',
-      overriddenBy: 'QC User',
-    };
-
+  it('should work with reason parameter (frontend-only)', async () => {
     vi.mocked(calculateScores).mockReturnValue({
       aiScore: 80,
       finalScore: 80,
@@ -275,14 +229,10 @@ describe('useScoreOverride', () => {
     });
 
     vi.mocked(calculateScoreOverride).mockReturnValue(90);
-    vi.mocked(overrideScore).mockResolvedValue(mockResult);
-    vi.mocked(handleApiError).mockReturnValue({
-      message: 'Error',
-    });
 
     const { result } = renderHook(() => useScoreOverride());
 
-    await result.current.overrideScore({
+    const overrideResult = await result.current.overrideScore({
       call: mockCall,
       overrideType: 'increase',
       selectedGroupId: '1',
@@ -290,7 +240,9 @@ describe('useScoreOverride', () => {
       reason: '  Test reason with spaces  ',
     });
 
-    expect(overrideScore).toHaveBeenCalledWith('1', 90, 'Test reason with spaces');
+    // Reason is accepted but not used in frontend-only implementation
+    expect(overrideResult.finalScore).toBe(90);
+    expect(overrideResult.callId).toBe('1');
   });
 });
 
