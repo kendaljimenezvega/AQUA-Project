@@ -22,6 +22,8 @@ const mockCalls: CallRecord[] = [
     dateTime: "2024-01-01T10:00:00Z",
     duration: 120,
     agent: "John Doe",
+    company: "Company A",
+    project: "Project 1",
     companyProject: "Company A - Project 1",
     aiScore: 85,
     flag: "Good",

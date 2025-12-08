@@ -25,6 +25,8 @@ const mockCall: CallRecord = {
   dateTime: "2024-01-01 10:00:00",
   duration: 300,
   agent: "John Doe",
+  company: "Acme Corp",
+  project: "Project A",
   companyProject: "Acme Corp - Project A",
   aiScore: 85,
   finalScore: null,
