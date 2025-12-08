@@ -10,6 +10,10 @@ coverage/
 *.txt
 *.sh
 
+# Test output directories
+playwright-report/
+test-results/
+
 # Archive folder (temporary/assessment files - not needed in git)
 _archive/
 
