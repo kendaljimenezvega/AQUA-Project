@@ -819,7 +819,6 @@ function QCFeedbackEditor({
 
   const handleAddCustomTag = () => {
     // TODO: Implement custom tag input
-    console.log("Add custom tag");
   };
 
   const handleFileUpload = (files: FileList | null) => {
@@ -888,7 +887,6 @@ function QCFeedbackEditor({
 
   const handleShareWithAgent = () => {
     // TODO: Implement share with agent functionality
-    console.log("Share with agent");
   };
 
   const formatTimestamp = (date: string | Date | undefined): string => {
@@ -2210,7 +2208,6 @@ function ConversationNotesSection({
 }) {
   const handleAddNote = () => {
     // Placeholder functionality
-    console.log("Add note clicked");
   };
 
   return (

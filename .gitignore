@@ -7,10 +7,16 @@ coverage/
 .DS_Store
 .idea/
 .vscode/
-*.md
-!README.md
 *.txt
 *.sh
+
+# Archive folder (temporary/assessment files - not needed in git)
+_archive/
+
+# Build artifacts
+my-v0-project@*
+next
+tsc
 
 # Windows alternate data streams (Zone.Identifier)
 *:Zone.Identifier
