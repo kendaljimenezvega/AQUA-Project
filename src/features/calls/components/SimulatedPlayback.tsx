@@ -252,9 +252,6 @@ export function SimulatedPlayback({
           <RotateCcw className="h-4 w-4 mr-2" aria-hidden="true" />
           Restart
         </Button>
-        <div className="flex-1 text-sm text-muted-foreground ml-4" aria-live="polite" aria-atomic="true">
-          Segment <span aria-label={`${currentIndex + 1} of ${totalSegments}`}>{currentIndex + 1}</span> of {totalSegments}
-        </div>
       </div>
 
       {/* Screen reader announcement for current segment */}
@@ -274,7 +271,7 @@ export function SimulatedPlayback({
       <div className="text-xs text-muted-foreground italic pt-2 border-t border-border" role="note">
         <p>
           This is a concept demonstration. Real-time playback would require timestamp
-          synchronization with audio. Press Space to play/pause, Escape to stop at current position.
+          synchronization with audio.
         </p>
       </div>
     </div>
