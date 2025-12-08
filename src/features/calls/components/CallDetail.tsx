@@ -2328,8 +2328,7 @@ function FlagsSection({
               <ul className="list-disc list-inside space-y-1 text-sm text-foreground">
                 {criticalFlags.map((flag, idx) => (
                   <li key={idx}>
-                    <span className="font-semibold">{flag.code}</span>:{" "}
-                    {redactPII(flag.description)}
+                    <span className="font-semibold">{flag.code}</span>: {flag.description}
                   </li>
                 ))}
               </ul>
@@ -2367,8 +2366,7 @@ function FlagsSection({
               <ul className="list-disc list-inside space-y-1 text-sm text-foreground">
                 {warningFlags.map((flag, idx) => (
                   <li key={idx}>
-                    <span className="font-semibold">{flag.code}</span>:{" "}
-                    {redactPII(flag.description)}
+                    <span className="font-semibold">{flag.code}</span>: {flag.description}
                   </li>
                 ))}
               </ul>
@@ -2406,8 +2404,7 @@ function FlagsSection({
               <ul className="list-disc list-inside space-y-1 text-sm text-foreground">
                 {goodFlags.map((flag, idx) => (
                   <li key={idx}>
-                    <span className="font-semibold">{flag.code}</span>:{" "}
-                    {redactPII(flag.description)}
+                    <span className="font-semibold">{flag.code}</span>: {flag.description}
                   </li>
                 ))}
               </ul>
