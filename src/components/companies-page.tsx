@@ -51,7 +51,14 @@ type ColumnId =
 
 export function CompaniesPage() {
   const navigate = useNavigate();
-  const { companies, loading, error, refetch } = useCompanies();
+  const { companies: companiesFromHook, loading, error, refetch } = useCompanies();
+  // Local state to allow optimistic updates
+  const [companies, setCompanies] = useState<typeof companiesFromHook>([]);
+
+  // Sync local state with hook state
+  useEffect(() => {
+    setCompanies(companiesFromHook);
+  }, [companiesFromHook]);
   const { agents, loading: agentsLoading } = useAgents();
   const [searchQuery, setSearchQuery] = useState("");
   const [projectFilter, setProjectFilter] = useState<string>("__all__");
@@ -274,18 +281,31 @@ export function CompaniesPage() {
   const handleDelete = async () => {
     if (!selectedCompany) return;
 
+    const companyIdToDelete = selectedCompany.id;
     setDeleting(true);
     try {
-      await deleteCompany(selectedCompany.id);
+      // Delete from API first
+      await deleteCompany(companyIdToDelete);
+
+      // Show success message
       showSuccessToast("Company deleted successfully");
-      await refetch();
-      setDeleteDialogOpen(false);
+
+      // Clear selection - dialog will close via onOpenChange
       setSelectedCompany(null);
+
+      // Refetch to update the list
+      await refetch();
+
+      // Set deleting to false first, then close dialog
+      // This ensures onOpenChange can properly handle the close
+      setDeleting(false);
+      setDeleteDialogOpen(false);
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : "Failed to delete company";
       showErrorToast(errorMessage);
-    } finally {
+      // Keep dialog open on error so user can see the error message
+      // Don't close it - let user cancel manually
       setDeleting(false);
     }
   };
@@ -730,7 +750,12 @@ export function CompaniesPage() {
         <>
           <EditCompanyModal
             open={editModalOpen}
-            onOpenChange={setEditModalOpen}
+            onOpenChange={(open) => {
+              setEditModalOpen(open);
+              if (!open) {
+                setSelectedCompany(null);
+              }
+            }}
             company={selectedCompany}
             onSuccess={async () => {
               // Modal closes itself, clear selection and refetch
@@ -740,7 +765,17 @@ export function CompaniesPage() {
           />
           <DeleteConfirmationDialog
             open={deleteDialogOpen}
-            onOpenChange={setDeleteDialogOpen}
+            onOpenChange={(open) => {
+              // Prevent closing if delete operation is in progress
+              if (!open && deleting) {
+                return; // Ignore close attempts during deletion
+              }
+              setDeleteDialogOpen(open);
+              if (!open) {
+                // Clear selection when dialog closes (cancel or outside click)
+                setSelectedCompany(null);
+              }
+            }}
             onConfirm={handleDelete}
             entityName={selectedCompany.name}
             entityType="company"

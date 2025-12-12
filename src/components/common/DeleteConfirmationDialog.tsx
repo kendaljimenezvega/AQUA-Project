@@ -47,9 +47,24 @@ export function DeleteConfirmationDialog({
     }
   };
 
+  const handleOpenChange = (newOpen: boolean) => {
+    // Prevent closing if loading (delete operation in progress)
+    if (!newOpen && loading) {
+      return; // Ignore close attempts during deletion
+    }
+    onOpenChange(newOpen);
+  };
+
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
+    <AlertDialog open={open} onOpenChange={handleOpenChange}>
+      <AlertDialogContent
+        onEscapeKeyDown={(e) => {
+          // Prevent closing when loading
+          if (loading) {
+            e.preventDefault();
+          }
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>Are you sure?</AlertDialogTitle>
           <AlertDialogDescription>

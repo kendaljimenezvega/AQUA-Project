@@ -528,6 +528,70 @@ export async function saveQCFeedback(
 }
 
 /**
+ * Delete QC feedback for a call
+ * Only Quality Control role can delete feedback
+ */
+export async function deleteQCFeedback(
+  callId: string,
+  userId?: string
+): Promise<void> {
+  // 1. Verify call exists
+  let call: Call | null = null;
+
+  try {
+    const calls = await jsonServerClient.getCalls({ callId });
+    call = calls.length > 0 ? calls[0] : null;
+  } catch (error) {
+    logger.warn({ err: error, callId }, "Failed to fetch call for QC feedback deletion");
+  }
+
+  if (!call) {
+    throw new NotFoundError(`Call not found: ${callId}`);
+  }
+
+  // 2. Check if feedback exists
+  if (!call.qcFeedback || !call.qcFeedback.summary) {
+    logger.warn({ callId }, "No QC feedback to delete");
+    return; // Nothing to delete, but don't throw error
+  }
+
+  // 3. Remove QC feedback by setting summary to empty string
+  // This effectively deletes the feedback while keeping the field structure
+  // Frontend will check if summary has content to determine if feedback exists
+  try {
+    const result = await jsonServerClient.patchCall(call.id, {
+      qcFeedback: {
+        summary: "",
+        lastUpdatedBy: userId || "unknown",
+        lastUpdatedAt: new Date().toISOString(),
+      },
+    } as Partial<Call> & Record<string, unknown>);
+
+    logger.info({ callId, userId, resultId: result.id }, "QC feedback deleted successfully");
+  } catch (error: unknown) {
+    if (error instanceof Error) {
+      if (
+        error.message === "PATCH_NOT_SUPPORTED" ||
+        error.message.includes("404")
+      ) {
+        throw new WriteNotSupportedError("QC feedback deletion endpoint not available");
+      }
+      if (
+        error instanceof WriteNotSupportedError ||
+        error instanceof NotFoundError
+      ) {
+        throw error;
+      }
+    }
+
+    logger.error({ err: error, callId }, "Failed to delete QC feedback");
+    throw new WriteNotSupportedError(
+      "QC feedback deletion is not available in this environment"
+    );
+  }
+}
+
+/**
  * Score Override result type
  */
 export interface ScoreOverrideResult {

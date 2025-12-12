@@ -23,6 +23,7 @@ vi.mock("react-router-dom", async () => {
 
 describe("RoleSelector - FR1 Role Switching", () => {
   const mockSetSelectedProfile = vi.fn();
+  const mockSetSelectedAgentId = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -31,7 +32,9 @@ describe("RoleSelector - FR1 Role Switching", () => {
   it("should not render when no profile is selected", () => {
     vi.mocked(useProfileStore).mockReturnValue({
       selectedProfile: null,
+      selectedAgentId: null,
       setSelectedProfile: mockSetSelectedProfile,
+      setSelectedAgentId: mockSetSelectedAgentId,
       clearProfile: vi.fn(),
     });
 
@@ -48,7 +51,9 @@ describe("RoleSelector - FR1 Role Switching", () => {
     const selectedProfile = PROFILES[0]; // QC
     vi.mocked(useProfileStore).mockReturnValue({
       selectedProfile,
+      selectedAgentId: null,
       setSelectedProfile: mockSetSelectedProfile,
+      setSelectedAgentId: mockSetSelectedAgentId,
       clearProfile: vi.fn(),
     });
 
@@ -67,7 +72,9 @@ describe("RoleSelector - FR1 Role Switching", () => {
     const selectedProfile = PROFILES[0]; // QC
     vi.mocked(useProfileStore).mockReturnValue({
       selectedProfile,
+      selectedAgentId: null,
       setSelectedProfile: mockSetSelectedProfile,
+      setSelectedAgentId: mockSetSelectedAgentId,
       clearProfile: vi.fn(),
     });
 
@@ -89,7 +96,9 @@ describe("RoleSelector - FR1 Role Switching", () => {
     const selectedProfile = PROFILES[0]; // QC
     vi.mocked(useProfileStore).mockReturnValue({
       selectedProfile,
+      selectedAgentId: null,
       setSelectedProfile: mockSetSelectedProfile,
+      setSelectedAgentId: mockSetSelectedAgentId,
       clearProfile: vi.fn(),
     });
 
@@ -121,7 +130,9 @@ describe("RoleSelector - FR1 Role Switching", () => {
     const selectedProfile = PROFILES[0];
     vi.mocked(useProfileStore).mockReturnValue({
       selectedProfile,
+      selectedAgentId: null,
       setSelectedProfile: mockSetSelectedProfile,
+      setSelectedAgentId: mockSetSelectedAgentId,
       clearProfile: vi.fn(),
     });
 
@@ -148,7 +159,9 @@ describe("RoleSelector - FR1 Role Switching", () => {
 
     vi.mocked(useProfileStore).mockReturnValue({
       selectedProfile: currentProfile,
+      selectedAgentId: null,
       setSelectedProfile: mockSetSelectedProfile,
+      setSelectedAgentId: mockSetSelectedAgentId,
       clearProfile: vi.fn(),
     });
 
@@ -191,7 +204,9 @@ describe("RoleSelector - FR1 Role Switching", () => {
 
       vi.mocked(useProfileStore).mockReturnValue({
         selectedProfile: fallbackProfile,
+        selectedAgentId: null,
         setSelectedProfile: mockSetSelectedProfile,
+        setSelectedAgentId: mockSetSelectedAgentId,
         clearProfile: vi.fn(),
       });
 
@@ -252,7 +267,9 @@ describe("RoleSelector - FR1 Role Switching", () => {
 
     vi.mocked(useProfileStore).mockReturnValue({
       selectedProfile: currentProfile,
+      selectedAgentId: null,
       setSelectedProfile: mockSetSelectedProfile,
+      setSelectedAgentId: mockSetSelectedAgentId,
       clearProfile: vi.fn(),
     });
 

@@ -33,9 +33,10 @@ apiClient.interceptors.request.use(
       // Get profile from store (using getState to avoid hook rules)
       const state = useProfileStore.getState();
       const selectedProfile = state.selectedProfile;
+      const selectedAgentId = state.selectedAgentId; // Get selected agent ID for CSA role
 
       if (selectedProfile) {
-        const ids = getUserAndRoleIds(selectedProfile);
+        const ids = getUserAndRoleIds(selectedProfile, selectedAgentId);
         if (ids) {
           if (!hasUserId) {
             config.headers['x-user-id'] = ids.userId;

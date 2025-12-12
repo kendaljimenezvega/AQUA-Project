@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Search, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -20,20 +20,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import { cn } from "@/lib/utils";
 import { createAgent } from "@/api/agents";
 import { getCompanies } from "@/api/companies";
 import { getProjects } from "@/api/projects";
@@ -69,8 +55,6 @@ export function CreateAgentModal({
 }: CreateAgentModalProps) {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
-  const [companiesOpen, setCompaniesOpen] = useState(false);
-  const [projectsOpen, setProjectsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [successDialogOpen, setSuccessDialogOpen] = useState(false);
   const [createdAgent, setCreatedAgent] = useState<Agent | null>(null);
@@ -176,10 +160,6 @@ export function CreateAgentModal({
     }
   };
 
-  const selectedCompanyName =
-    Array.isArray(companies) && companies.length > 0
-      ? companies.find((c) => c.id === selectedCompany)?.name
-      : null;
   const selectedProjectNames =
     Array.isArray(projects) && projects.length > 0
       ? selectedProjects
@@ -289,53 +269,27 @@ export function CreateAgentModal({
               {/* Assigned Companies */}
               <div className="space-y-2">
                 <Label htmlFor="company">Assigned Companies</Label>
-                <Popover open={companiesOpen} onOpenChange={setCompaniesOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={companiesOpen}
-                      className="w-full justify-between"
-                      id="company"
-                    >
-                      <span className="truncate">
-                        {selectedCompanyName || "Search companies..."}
-                      </span>
-                      <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[400px] p-0" align="start">
-                    <Command>
-                      <CommandInput placeholder="Search companies..." />
-                      <CommandList>
-                        <CommandEmpty>No companies found.</CommandEmpty>
-                        <CommandGroup>
-                          {Array.isArray(companies) &&
-                            companies.map((company) => (
-                              <CommandItem
-                                key={company.id}
-                                value={company.name}
-                                onSelect={() => {
-                                  setValue("company", company.id);
-                                  setCompaniesOpen(false);
-                                }}
-                              >
-                                <Check
-                                  className={cn(
-                                    "mr-2 h-4 w-4",
-                                    selectedCompany === company.id
-                                      ? "opacity-100"
-                                      : "opacity-0"
-                                  )}
-                                />
-                                {company.name}
-                              </CommandItem>
-                            ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
+                <Select
+                  value={selectedCompany || ""}
+                  onValueChange={(value) => setValue("company", value)}
+                >
+                  <SelectTrigger id="company">
+                    <SelectValue placeholder="Select company..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Array.isArray(companies) && companies.length > 0 ? (
+                      companies.map((company) => (
+                        <SelectItem key={company.id} value={company.id}>
+                          {company.name}
+                        </SelectItem>
+                      ))
+                    ) : (
+                      <SelectItem value="no-companies" disabled>
+                        No companies available
+                      </SelectItem>
+                    )}
+                  </SelectContent>
+                </Select>
                 {errors.company && (
                   <p className="text-sm text-destructive">
                     {errors.company.message}
@@ -346,64 +300,72 @@ export function CreateAgentModal({
               {/* Assigned Projects */}
               <div className="space-y-2">
                 <Label htmlFor="projects">Assigned Projects</Label>
-                <Popover open={projectsOpen} onOpenChange={setProjectsOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={projectsOpen}
-                      className="w-full justify-between"
-                      id="projects"
-                    >
-                      <span className="truncate">
-                        {selectedProjectNames.length > 0
-                          ? `${selectedProjectNames.length} project${
-                              selectedProjectNames.length > 1 ? "s" : ""
-                            } selected`
-                          : "Search projects..."}
-                      </span>
-                      <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[400px] p-0" align="start">
-                    <Command>
-                      <CommandInput placeholder="Search projects..." />
-                      <CommandList>
-                        <CommandEmpty>No projects found.</CommandEmpty>
-                        <CommandGroup>
-                          {Array.isArray(projects) &&
-                            projects.map((project) => {
-                              const isSelected = selectedProjects.includes(
-                                project.id
+                <Select
+                  value=""
+                  onValueChange={(value) => {
+                    if (value && !selectedProjects.includes(value)) {
+                      setValue("projects", [...selectedProjects, value]);
+                    }
+                  }}
+                >
+                  <SelectTrigger id="projects">
+                    <SelectValue placeholder="Select projects...">
+                      {selectedProjectNames.length > 0
+                        ? `${selectedProjectNames.length} project${
+                            selectedProjectNames.length > 1 ? "s" : ""
+                          } selected`
+                        : "Select projects..."}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Array.isArray(projects) && projects.length > 0 ? (
+                      projects.map((project) => {
+                        const isSelected = selectedProjects.includes(
+                          project.id
+                        );
+                        return (
+                          <SelectItem key={project.id} value={project.id}>
+                            <div className="flex items-center gap-2">
+                              {isSelected && <Check className="h-4 w-4" />}
+                              <span>{project.name}</span>
+                            </div>
+                          </SelectItem>
+                        );
+                      })
+                    ) : (
+                      <SelectItem value="no-projects" disabled>
+                        No projects available
+                      </SelectItem>
+                    )}
+                  </SelectContent>
+                </Select>
+                {selectedProjects.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {selectedProjectNames.map((name, idx) => {
+                      const projectId = selectedProjects[idx];
+                      return (
+                        <div
+                          key={projectId}
+                          className="flex items-center gap-1 px-2 py-1 bg-accent rounded-md text-sm"
+                        >
+                          <span>{name}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const newProjects = selectedProjects.filter(
+                                (id) => id !== projectId
                               );
-                              return (
-                                <CommandItem
-                                  key={project.id}
-                                  value={project.name}
-                                  onSelect={() => {
-                                    const newProjects = isSelected
-                                      ? selectedProjects.filter(
-                                          (id) => id !== project.id
-                                        )
-                                      : [...selectedProjects, project.id];
-                                    setValue("projects", newProjects);
-                                  }}
-                                >
-                                  <Check
-                                    className={cn(
-                                      "mr-2 h-4 w-4",
-                                      isSelected ? "opacity-100" : "opacity-0"
-                                    )}
-                                  />
-                                  {project.name}
-                                </CommandItem>
-                              );
-                            })}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
+                              setValue("projects", newProjects);
+                            }}
+                            className="ml-1 hover:text-destructive"
+                          >
+                            <span className="sr-only">Remove {name}</span>×
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
                 {errors.projects && (
                   <p className="text-sm text-destructive">
                     {errors.projects.message}

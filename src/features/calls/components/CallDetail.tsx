@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useParams, Link, useSearchParams } from "react-router-dom";
 import { useCallDetail } from "../hooks/useCallDetail";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
@@ -40,6 +41,7 @@ import {
   Download,
   FileJson,
   Play,
+  Trash2,
 } from "lucide-react";
 import { AudioPlayer } from "@/components/audio/AudioPlayer";
 import { useProfileStore } from "@/store/profileStore";
@@ -131,7 +133,7 @@ function CallDetailContent({
   call: initialCall,
   activeTab,
   setActiveTab,
-  refetchCall,
+  refetchCall: _refetchCall,
   invalidateCache,
   requestId,
 }: {
@@ -157,6 +159,19 @@ function CallDetailContent({
   useEffect(() => {
     setCall(initialCall);
   }, [initialCall]);
+
+  // Handler to update call state at UI level only (no backend refetch)
+  // This is for demo purposes - feedback changes are stored in component state only
+  const handleFeedbackSaved = useCallback(
+    async (updatedCall: Call) => {
+      // Update local state immediately for instant UI update
+      setCall(updatedCall);
+      // Invalidate cache so calls list refreshes when navigating back
+      invalidateCache();
+      // NOTE: No refetch from backend - changes are UI-only for demo
+    },
+    [invalidateCache]
+  );
 
   // Redirect CSA users away from overrides tab if selected
   useEffect(() => {
@@ -604,13 +619,7 @@ function CallDetailContent({
             isReadOnly={isReadOnly}
             aiScore={aiScore}
             finalScore={finalScore}
-            onFeedbackSaved={(updatedCall) => {
-              setCall(updatedCall);
-              // Refetch to ensure cross-role visibility after reload
-              refetchCall();
-              // Invalidate calls list cache so it refreshes when user navigates back
-              invalidateCache();
-            }}
+            onFeedbackSaved={handleFeedbackSaved}
             onScoreOverrideSaved={handleScoreOverrideSaved}
           />
         )}
@@ -705,7 +714,7 @@ function SummaryTab({
 }
 
 function QCFeedbackEditor({
-  call,
+  call: callProp,
   isQC,
   isReadOnly,
   onFeedbackSaved,
@@ -713,7 +722,7 @@ function QCFeedbackEditor({
   call: Call;
   isQC: boolean;
   isReadOnly: boolean;
-  onFeedbackSaved: (updatedCall: Call) => void;
+  onFeedbackSaved: (updatedCall: Call) => Promise<void>;
 }) {
   const {
     saveFeedback,
@@ -722,14 +731,37 @@ function QCFeedbackEditor({
     isEndpointAvailable,
   } = useQCFeedback();
   const selectedProfile = useProfileStore((state) => state.selectedProfile);
+
+  // Use local state for call to allow immediate updates before parent prop changes
+  const [call, setCall] = useState<Call>(callProp);
+
   const [isEditing, setIsEditing] = useState(false);
   const [summary, setSummary] = useState(call.qcFeedback?.summary || "");
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
-  const [pendingSummary, setPendingSummary] = useState("");
+  const [pendingSummary] = useState("");
   const [hasAttemptedSave, setHasAttemptedSave] = useState(false);
   const successMessageTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Define canEdit before it's used in useEffect
+  const canEdit = isQC && !isReadOnly;
+
+  // Update local call state when prop changes (e.g., after refetch)
+  // This ensures the component stays in sync with the parent after refetch
+  useEffect(() => {
+    setCall(callProp);
+  }, [callProp]);
+
+  // Update summary and tags when call prop changes (e.g., after refetch)
+  // NOTE: Do NOT update isEditing here - let the explicit handlers control it
+  useEffect(() => {
+    const newSummary = call.qcFeedback?.summary || "";
+    setSummary(newSummary);
+    // Update tags when call changes
+    const newTags = (call.qcFeedback as { tags?: string[] })?.tags || [];
+    setSelectedTags(newTags);
+  }, [call.qcFeedback]);
 
   // New state for tags, attachments, and links
   // Initialize tags from saved feedback if available (stored in component state for now)
@@ -743,8 +775,11 @@ function QCFeedbackEditor({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
 
-  const hasExistingFeedback = !!(call.qcFeedback && call.qcFeedback.summary);
-  const canEdit = isQC && !isReadOnly;
+  const hasExistingFeedback = !!(
+    call.qcFeedback &&
+    call.qcFeedback.summary &&
+    call.qcFeedback.summary.trim().length > 0
+  );
 
   // Get saved tags from feedback (stored in component state, will be persisted when saving)
   const savedTags =
@@ -809,6 +844,33 @@ function QCFeedbackEditor({
     setHasAttemptedSave(false);
     // Clear any existing feedback state to hide metadata
     setIsEditing(true); // Keep in edit mode but with cleared data
+  };
+
+  const handleDeleteFeedback = () => {
+    // Delete at UI level only - no confirmation dialog for instant feedback
+    setError(null);
+    setSuccessMessage(null);
+
+    // Create updated call with empty feedback
+    const updatedCall: Call = {
+      ...call,
+      qcFeedback: undefined, // Remove feedback entirely
+    };
+
+    // Clear local state immediately
+    setSummary("");
+    setSelectedTags([]);
+
+    // Show the form to add new feedback IMMEDIATELY
+    setIsEditing(true);
+
+    // Update local call state immediately for instant UI update
+    setCall(updatedCall);
+
+    // Update parent component state (UI level only)
+    onFeedbackSaved(updatedCall);
+
+    setSuccessMessage("Feedback deleted successfully");
   };
 
   const handleTagToggle = (tag: string) => {
@@ -878,11 +940,33 @@ function QCFeedbackEditor({
       setError("Summary must be 2000 characters or less");
       return;
     }
-    // Clear any previous errors before showing confirmation
+
+    // Clear any previous errors
     setError(null);
     setSuccessMessage(null);
-    setPendingSummary(trimmedSummary);
-    setShowConfirmDialog(true);
+
+    // Save at UI level only (no backend call)
+    const updatedCall: Call = {
+      ...call,
+      qcFeedback: {
+        summary: trimmedSummary,
+        lastUpdatedBy: selectedProfile?.label || "QC Analyst",
+        lastUpdatedAt: new Date().toISOString(),
+        tags: selectedTags,
+      } as Call["qcFeedback"] & { tags?: string[] },
+    };
+
+    // Switch to read-only view IMMEDIATELY
+    setIsEditing(false);
+
+    // Update local call state immediately for instant UI update
+    setCall(updatedCall);
+
+    // Show success message immediately
+    setSuccessMessage("QC feedback saved successfully");
+
+    // Update parent component state (UI level only)
+    onFeedbackSaved(updatedCall);
   };
 
   const handleShareWithAgent = () => {
@@ -925,12 +1009,22 @@ function QCFeedbackEditor({
         } as Call["qcFeedback"] & { tags?: string[] },
       };
 
-      onFeedbackSaved(updatedCall);
+      // Switch to read-only view IMMEDIATELY (before anything else)
+      // This makes the form disappear and show the saved feedback right away
       setIsEditing(false);
+
+      // Update local call state immediately for instant UI update
+      setCall(updatedCall);
+
+      // Show success message immediately
       setSuccessMessage("QC feedback saved successfully");
       // Clear error state on success
       setError(null);
       setHasAttemptedSave(false);
+
+      // Call the callback to update parent component and trigger refetch in background
+      // Don't await - let it run in background to avoid blocking UI
+      onFeedbackSaved(updatedCall);
     } catch (err) {
       // Check if endpoint became unavailable - hide editor silently
       if (!isEndpointAvailable) {
@@ -977,12 +1071,12 @@ function QCFeedbackEditor({
     }
   };
 
-  // Read-only view for non-QC roles or when not editing
-  if (!canEdit || (!isEditing && hasExistingFeedback)) {
+  // Read-only view for non-QC roles or when not editing and feedback exists
+  if (!canEdit) {
+    // Non-QC users: show read-only view if feedback exists, otherwise nothing
     if (!hasExistingFeedback) {
       return null; // Don't show anything if no feedback and can't edit
     }
-
     return (
       <div className="p-6 rounded-lg border border-primary/30 bg-card">
         <div className="flex items-center gap-2 mb-4">
@@ -1018,7 +1112,7 @@ function QCFeedbackEditor({
           </div>
         )}
         {canEdit && (
-          <div className="mt-4">
+          <div className="mt-4 flex items-center gap-2">
             <Button
               variant="outline"
               size="sm"
@@ -1028,13 +1122,84 @@ function QCFeedbackEditor({
               <Edit2 className="w-4 h-4 mr-2" />
               Edit Feedback
             </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleDeleteFeedback}
+              className="text-sm text-destructive hover:text-destructive hover:bg-destructive/10"
+            >
+              <Trash2 className="w-4 h-4 mr-2" />
+              Delete Feedback
+            </Button>
           </div>
         )}
       </div>
     );
   }
 
-  // Editable form for QC role
+  // For QC users: if we have existing feedback and not editing, show read-only view
+  if (canEdit && hasExistingFeedback && !isEditing) {
+    return (
+      <div className="p-6 rounded-lg border border-primary/30 bg-card">
+        <div className="flex items-center gap-2 mb-4">
+          <ThumbsUp className="w-6 h-6 text-primary" />
+          <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px]">
+            Feedback & Coaching
+          </h2>
+        </div>
+        <div className="text-base text-primary leading-7 whitespace-pre-wrap">
+          {redactPII(call.qcFeedback?.summary || "")}
+        </div>
+
+        {/* Display saved tags */}
+        {savedTags.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {savedTags.map((tag) => (
+              <span
+                key={tag}
+                className="px-2 py-1 bg-blue-500 text-white text-xs font-medium rounded-xl"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {call.qcFeedback?.lastUpdatedBy && (
+          <div className="mt-4 text-sm text-muted-foreground">
+            Last updated by {call.qcFeedback.lastUpdatedBy}
+            {call.qcFeedback.lastUpdatedAt && (
+              <> on {formatDate(call.qcFeedback.lastUpdatedAt)}</>
+            )}
+          </div>
+        )}
+        {canEdit && (
+          <div className="mt-4 flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleEdit}
+              className="text-sm"
+            >
+              <Edit2 className="w-4 h-4 mr-2" />
+              Edit Feedback
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleDeleteFeedback}
+              className="text-sm text-destructive hover:text-destructive hover:bg-destructive/10"
+            >
+              <Trash2 className="w-4 h-4 mr-2" />
+              Delete Feedback
+            </Button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Editable form for QC role (when no feedback exists OR when editing)
   return (
     <>
       <div className="p-6 rounded-lg outline outline-1 outline-offset-[-1px] outline-primary/30 flex flex-col justify-start items-start gap-4">
@@ -2186,7 +2351,7 @@ function TranscriptTab({
       {/* Right Column */}
       <div className="flex flex-col gap-5 w-full">
         {/* Conversation Notes Section */}
-        <ConversationNotesSection isReadOnly={isReadOnly} />
+        <ConversationNotesSection call={call} isReadOnly={isReadOnly} />
 
         {/* Flags Section */}
         <FlagsSection call={call} isReadOnly={isReadOnly} />
@@ -2201,13 +2366,113 @@ function TranscriptTab({
   );
 }
 
+interface ConversationNote {
+  id: string;
+  text: string;
+  createdAt: string;
+  createdBy: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
 function ConversationNotesSection({
+  call,
   isReadOnly = false,
 }: {
+  call: Call;
   isReadOnly?: boolean;
 }) {
+  const selectedProfile = useProfileStore((state) => state.selectedProfile);
+
+  // Persist notes to localStorage, keyed by callId
+  const storageKey = `conversation-notes-${call.callId}`;
+  const [notes, setNotes] = useLocalStorage<ConversationNote[]>(storageKey, []);
+
+  const [isAddingNote, setIsAddingNote] = useState(false);
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [noteText, setNoteText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
   const handleAddNote = () => {
-    // Placeholder functionality
+    setIsAddingNote(true);
+    setNoteText("");
+    setError(null);
+  };
+
+  const handleEditNote = (note: ConversationNote) => {
+    setEditingNoteId(note.id);
+    setNoteText(note.text);
+    setError(null);
+  };
+
+  const handleDeleteNote = (noteId: string) => {
+    if (!window.confirm("Are you sure you want to delete this note?")) {
+      return;
+    }
+    setNotes((prev) => prev.filter((note) => note.id !== noteId));
+  };
+
+  const handleSaveNote = () => {
+    const trimmedText = noteText.trim();
+    if (!trimmedText) {
+      setError("Note text is required");
+      return;
+    }
+    if (trimmedText.length > 1000) {
+      setError("Note must be 1000 characters or less");
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const userName = selectedProfile?.label || "User";
+
+    if (editingNoteId) {
+      // Update existing note
+      setNotes((prev) =>
+        prev.map((note) =>
+          note.id === editingNoteId
+            ? {
+                ...note,
+                text: trimmedText,
+                updatedAt: now,
+                updatedBy: userName,
+              }
+            : note
+        )
+      );
+      setEditingNoteId(null);
+    } else {
+      // Add new note
+      const newNote: ConversationNote = {
+        id: `note-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        text: trimmedText,
+        createdAt: now,
+        createdBy: userName,
+      };
+      setNotes((prev) => [...prev, newNote]);
+      setIsAddingNote(false);
+    }
+
+    setNoteText("");
+    setError(null);
+  };
+
+  const handleCancel = () => {
+    setIsAddingNote(false);
+    setEditingNoteId(null);
+    setNoteText("");
+    setError(null);
+  };
+
+  const formatDate = (dateString: string): string => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
   };
 
   return (
@@ -2216,23 +2481,128 @@ function ConversationNotesSection({
         <h2 className="text-xl font-semibold text-primary leading-7 tracking-[-0.1px]">
           Conversation Notes
         </h2>
-        {!isReadOnly && (
+        {!isReadOnly && !isAddingNote && !editingNoteId && (
           <Button variant="outline" onClick={handleAddNote} className="text-sm">
             + Add Note
           </Button>
         )}
       </div>
-      <div className="flex flex-col items-center justify-center py-8 text-center">
-        <p className="text-muted-foreground mb-2">No notes yet</p>
-        <p className="text-sm text-muted-foreground mb-4">
-          Start capturing key observations from the call
-        </p>
-        {!isReadOnly && (
-          <Button variant="outline" onClick={handleAddNote} className="text-sm">
-            + Add your first note
-          </Button>
-        )}
-      </div>
+
+      {/* Add/Edit Note Form */}
+      {(isAddingNote || editingNoteId) && (
+        <div className="mb-4 p-4 rounded-lg border border-primary/20 bg-background">
+          <div className="space-y-3">
+            <div>
+              <label className="text-sm font-medium text-foreground mb-2 block">
+                {editingNoteId ? "Edit Note" : "New Note"}
+              </label>
+              <textarea
+                value={noteText}
+                onChange={(e) => {
+                  setNoteText(e.target.value);
+                  setError(null);
+                }}
+                placeholder="Enter your note about this conversation..."
+                className="w-full min-h-[100px] p-3 rounded-md border border-input bg-background text-foreground text-sm resize-y focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                autoFocus
+              />
+              <div className="flex justify-between items-center mt-1">
+                <span className="text-xs text-muted-foreground">
+                  {noteText.length}/1000 characters
+                </span>
+                {error && (
+                  <span className="text-xs text-destructive">{error}</span>
+                )}
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={handleCancel} size="sm">
+                Cancel
+              </Button>
+              <Button
+                onClick={handleSaveNote}
+                size="sm"
+                disabled={!noteText.trim()}
+              >
+                {editingNoteId ? "Save Changes" : "Add Note"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Notes List */}
+      {notes.length > 0 ? (
+        <div className="space-y-3">
+          {notes
+            .filter((note) => editingNoteId !== note.id) // Hide note being edited
+            .map((note) => (
+              <div
+                key={note.id}
+                className="p-4 rounded-lg border border-border bg-background"
+              >
+                <div className="flex justify-between items-start mb-2">
+                  <div className="flex-1">
+                    <p className="text-sm text-foreground whitespace-pre-wrap leading-5">
+                      {note.text}
+                    </p>
+                  </div>
+                  {!isReadOnly && (
+                    <div className="flex items-center gap-2 ml-4">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleEditNote(note)}
+                        className="h-8 w-8 p-0"
+                        aria-label="Edit note"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDeleteNote(note.id)}
+                        className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                        aria-label="Delete note"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                <div className="text-xs text-muted-foreground mt-2">
+                  {note.updatedAt ? (
+                    <>
+                      Updated by {note.updatedBy} on{" "}
+                      {formatDate(note.updatedAt)}
+                    </>
+                  ) : (
+                    <>
+                      Created by {note.createdBy} on{" "}
+                      {formatDate(note.createdAt)}
+                    </>
+                  )}
+                </div>
+              </div>
+            ))}
+        </div>
+      ) : !isAddingNote && !editingNoteId ? (
+        <div className="flex flex-col items-center justify-center py-8 text-center">
+          <p className="text-muted-foreground mb-2">No notes yet</p>
+          <p className="text-sm text-muted-foreground mb-4">
+            Start capturing key observations from the call
+          </p>
+          {!isReadOnly && (
+            <Button
+              variant="outline"
+              onClick={handleAddNote}
+              className="text-sm"
+            >
+              + Add your first note
+            </Button>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -2328,7 +2698,8 @@ function FlagsSection({
               <ul className="list-disc list-inside space-y-1 text-sm text-foreground">
                 {criticalFlags.map((flag, idx) => (
                   <li key={idx}>
-                    <span className="font-semibold">{flag.code}</span>: {flag.description}
+                    <span className="font-semibold">{flag.code}</span>:{" "}
+                    {flag.description}
                   </li>
                 ))}
               </ul>
@@ -2366,7 +2737,8 @@ function FlagsSection({
               <ul className="list-disc list-inside space-y-1 text-sm text-foreground">
                 {warningFlags.map((flag, idx) => (
                   <li key={idx}>
-                    <span className="font-semibold">{flag.code}</span>: {flag.description}
+                    <span className="font-semibold">{flag.code}</span>:{" "}
+                    {flag.description}
                   </li>
                 ))}
               </ul>
@@ -2404,7 +2776,8 @@ function FlagsSection({
               <ul className="list-disc list-inside space-y-1 text-sm text-foreground">
                 {goodFlags.map((flag, idx) => (
                   <li key={idx}>
-                    <span className="font-semibold">{flag.code}</span>: {flag.description}
+                    <span className="font-semibold">{flag.code}</span>:{" "}
+                    {flag.description}
                   </li>
                 ))}
               </ul>
@@ -3335,29 +3708,19 @@ function CoachingFeedbackSummary({ call }: { call: Call }) {
 
 function ReviewerHistory({ call: _call }: { call: Call }) {
   // Mock reviewer history - in real implementation, this would come from API
-  const history = [
-    {
-      reviewer: "QC_Maria",
-      reviewerType: "QC" as const,
-      date: "23 Oct 2025  10:42 AM",
-      action: "Override applied on Solving the issue",
-      details: "Old: 14 → New: 9   (Type: Score Adjustment)",
-      reason: "AI penalized silence incorrectly",
-    },
-    {
-      reviewer: "TL_Jorge",
-      reviewerType: "TL" as const,
-      date: "23 Oct 2025  11:05 AM",
-      action: "Override reviewed and approved.",
-      details: "Comment: Valid adjustment – customer confirmed resolution.",
-    },
-    {
-      reviewer: "System",
-      reviewerType: "System" as const,
-      date: "2025-09-12 10:34",
-      action: "Exported report to Agent Portal.",
-    },
-  ];
+  // TODO: Replace with actual API endpoint when available
+  const history: Array<{
+    reviewer: string;
+    reviewerType: "QC" | "TL" | "SA" | "System";
+    date: string;
+    action: string;
+    details?: string;
+    reason?: string;
+  }> = [];
+
+  // Placeholder message when no history is available
+  // In production, this would fetch from an API endpoint like:
+  // GET /api/v1/calls/:callId/review-history
 
   const getReviewerColor = (reviewerType: "QC" | "TL" | "SA" | "System") => {
     if (reviewerType === "QC") return "🟦";
@@ -3475,58 +3838,65 @@ function ReviewerHistory({ call: _call }: { call: Call }) {
       </div>
 
       <div className="self-stretch flex flex-col justify-start items-start">
-        {filteredHistory.map((item, idx) => (
-          <div
-            key={idx}
-            className={`self-stretch p-3 ${
-              idx % 2 === 1 ? "bg-primary/10" : ""
-            } border-b border-primary/20 flex flex-col justify-center items-center gap-2.5`}
-          >
-            <div className="self-stretch justify-start">
-              <span className="text-primary text-base font-normal font-['Inter'] leading-7">
-                {getReviewerColor(item.reviewerType)}{" "}
-              </span>
-              <span className="text-primary text-base font-bold font-['Inter'] leading-7">
-                {item.reviewer} ·{" "}
-              </span>
-              <span className="text-primary text-base font-normal font-['Inter'] leading-7">
-                {item.date}
-              </span>
-              <span className="text-primary text-base font-bold font-['Inter'] leading-7">
-                {" "}
-                │<br />│{" "}
-              </span>
-              <span className="text-primary text-base font-normal font-['Inter'] leading-7">
-                {item.action}
-              </span>
-              {item.details && (
-                <>
-                  <span className="text-primary text-base font-bold font-['Inter'] leading-7">
-                    {" "}
-                    │<br />│{" "}
-                  </span>
-                  <span className="text-primary text-base font-normal font-['Inter'] leading-7">
-                    {item.details}
-                  </span>
-                </>
-              )}
-              {item.reason && (
-                <>
-                  <span className="text-primary text-base font-bold font-['Inter'] leading-7">
-                    {" "}
-                    │<br />│{" "}
-                  </span>
-                  <span className="text-primary text-base font-normal font-['Inter'] leading-7">
-                    Reason:{" "}
-                  </span>
-                  <span className="text-primary text-base font-bold font-['Inter'] leading-7">
-                    {item.reason}
-                  </span>
-                </>
-              )}
-            </div>
+        {filteredHistory.length === 0 ? (
+          <div className="self-stretch p-6 text-center text-muted-foreground text-sm">
+            No reviewer history available. This data will be populated when
+            review actions are performed.
           </div>
-        ))}
+        ) : (
+          filteredHistory.map((item, idx) => (
+            <div
+              key={idx}
+              className={`self-stretch p-3 ${
+                idx % 2 === 1 ? "bg-primary/10" : ""
+              } border-b border-primary/20 flex flex-col justify-center items-center gap-2.5`}
+            >
+              <div className="self-stretch justify-start">
+                <span className="text-primary text-base font-normal font-['Inter'] leading-7">
+                  {getReviewerColor(item.reviewerType)}{" "}
+                </span>
+                <span className="text-primary text-base font-bold font-['Inter'] leading-7">
+                  {item.reviewer} ·{" "}
+                </span>
+                <span className="text-primary text-base font-normal font-['Inter'] leading-7">
+                  {item.date}
+                </span>
+                <span className="text-primary text-base font-bold font-['Inter'] leading-7">
+                  {" "}
+                  │<br />│{" "}
+                </span>
+                <span className="text-primary text-base font-normal font-['Inter'] leading-7">
+                  {item.action}
+                </span>
+                {item.details && (
+                  <>
+                    <span className="text-primary text-base font-bold font-['Inter'] leading-7">
+                      {" "}
+                      │<br />│{" "}
+                    </span>
+                    <span className="text-primary text-base font-normal font-['Inter'] leading-7">
+                      {item.details}
+                    </span>
+                  </>
+                )}
+                {item.reason && (
+                  <>
+                    <span className="text-primary text-base font-bold font-['Inter'] leading-7">
+                      {" "}
+                      │<br />│{" "}
+                    </span>
+                    <span className="text-primary text-base font-normal font-['Inter'] leading-7">
+                      Reason:{" "}
+                    </span>
+                    <span className="text-primary text-base font-bold font-['Inter'] leading-7">
+                      {item.reason}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+          ))
+        )}
       </div>
     </div>
   );
@@ -3546,7 +3916,7 @@ function OverridesTab({
   isReadOnly: boolean;
   aiScore: number;
   finalScore: number;
-  onFeedbackSaved: (updatedCall: Call) => void;
+  onFeedbackSaved: (updatedCall: Call) => Promise<void>;
   onScoreOverrideSaved: (updatedCall: Call) => void;
 }) {
   const confidence = call.scores?.confidence ?? 0.83;

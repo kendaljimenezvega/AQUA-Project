@@ -48,7 +48,9 @@ describe("access-control", () => {
     it("should return true for tenant-admin", () => {
       vi.mocked(useProfileStore.getState).mockReturnValue({
         selectedProfile: mockTenantAdminProfile,
+        selectedAgentId: null,
         setSelectedProfile: vi.fn(),
+        setSelectedAgentId: vi.fn(),
         clearProfile: vi.fn(),
       });
 
@@ -58,7 +60,9 @@ describe("access-control", () => {
     it("should return true for platform-admin", () => {
       vi.mocked(useProfileStore.getState).mockReturnValue({
         selectedProfile: mockPlatformAdminProfile,
+        selectedAgentId: null,
         setSelectedProfile: vi.fn(),
+        setSelectedAgentId: vi.fn(),
         clearProfile: vi.fn(),
       });
 
@@ -68,7 +72,9 @@ describe("access-control", () => {
     it("should return false for QC role", () => {
       vi.mocked(useProfileStore.getState).mockReturnValue({
         selectedProfile: mockQcProfile,
+        selectedAgentId: null,
         setSelectedProfile: vi.fn(),
+        setSelectedAgentId: vi.fn(),
         clearProfile: vi.fn(),
       });
 
@@ -78,7 +84,9 @@ describe("access-control", () => {
     it("should return false when no profile is selected", () => {
       vi.mocked(useProfileStore.getState).mockReturnValue({
         selectedProfile: null,
+        selectedAgentId: null,
         setSelectedProfile: vi.fn(),
+        setSelectedAgentId: vi.fn(),
         clearProfile: vi.fn(),
       });
 
@@ -90,7 +98,9 @@ describe("access-control", () => {
     it("should return the current profile", () => {
       vi.mocked(useProfileStore.getState).mockReturnValue({
         selectedProfile: mockTenantAdminProfile,
+        selectedAgentId: null,
         setSelectedProfile: vi.fn(),
+        setSelectedAgentId: vi.fn(),
         clearProfile: vi.fn(),
       });
 
@@ -100,7 +110,9 @@ describe("access-control", () => {
     it("should return null when no profile is selected", () => {
       vi.mocked(useProfileStore.getState).mockReturnValue({
         selectedProfile: null,
+        selectedAgentId: null,
         setSelectedProfile: vi.fn(),
+        setSelectedAgentId: vi.fn(),
         clearProfile: vi.fn(),
       });
 
@@ -112,7 +124,9 @@ describe("access-control", () => {
     it("should return true when profile matches", () => {
       vi.mocked(useProfileStore.getState).mockReturnValue({
         selectedProfile: mockTenantAdminProfile,
+        selectedAgentId: null,
         setSelectedProfile: vi.fn(),
+        setSelectedAgentId: vi.fn(),
         clearProfile: vi.fn(),
       });
 
@@ -122,7 +136,9 @@ describe("access-control", () => {
     it("should return false when profile does not match", () => {
       vi.mocked(useProfileStore.getState).mockReturnValue({
         selectedProfile: mockQcProfile,
+        selectedAgentId: null,
         setSelectedProfile: vi.fn(),
+        setSelectedAgentId: vi.fn(),
         clearProfile: vi.fn(),
       });
 
@@ -132,7 +148,9 @@ describe("access-control", () => {
     it("should return false when no profile is selected", () => {
       vi.mocked(useProfileStore.getState).mockReturnValue({
         selectedProfile: null,
+        selectedAgentId: null,
         setSelectedProfile: vi.fn(),
+        setSelectedAgentId: vi.fn(),
         clearProfile: vi.fn(),
       });
 
@@ -154,9 +172,7 @@ describe("access-control", () => {
     });
 
     it("should map qc to Quality Control", () => {
-      expect(getRoleNameFromProfile(mockQcProfile)).toBe(
-        "Quality Control"
-      );
+      expect(getRoleNameFromProfile(mockQcProfile)).toBe("Quality Control");
     });
 
     it("should return null for unknown profile", () => {

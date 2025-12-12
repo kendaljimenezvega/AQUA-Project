@@ -13,8 +13,11 @@ export function CallLibraryHeader() {
     ? ["tenant-admin", "platform-admin"].includes(selectedProfile.id)
     : false;
 
+  // Check if user is CSA (Customer Support Agent)
+  const isCSA = selectedProfile?.id === "csa";
+
   const baseNavItems = [
-    { label: "Call Library", to: "/calls" },
+    { label: isCSA ? "My Calls" : "Call Library", to: "/calls" },
     { label: "Team", to: "/team" },
     { label: "Companies", to: "/companies" },
     { label: "Analytics", to: "/analytics" },

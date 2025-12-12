@@ -19,7 +19,6 @@ import {
   callsListQuerySchema,
 } from "../schemas/calls.schema";
 import {
-  ForbiddenError,
   NotFoundError,
   UnauthorizedError,
   UpstreamError,
@@ -38,8 +37,7 @@ const enforceCSASelfScope = async (
   next: NextFunction
 ): Promise<void> => {
   const roleName = req.roleName;
-  const isCSA =
-    roleName === "Customer Support Agent" || roleName === "CSA";
+  const isCSA = roleName === "Customer Support Agent" || roleName === "CSA";
 
   if (!isCSA) {
     next();
@@ -57,23 +55,24 @@ const enforceCSASelfScope = async (
   }
 
   try {
+    // Try to get agent by userId
     const agent = await jsonServerClient.getAgentById(String(userId));
     req.query.agentId = agent.id;
     logger.info(
       { userId, roleName, agentId: agent.id },
-      "Enforcing CSA self-scope via server lookup"
+      "Enforcing CSA self-scope via direct agent lookup"
     );
     next();
   } catch (error) {
+    // If agent not found by userId, set agentId to a non-existent ID
+    // This will result in an empty calls list, showing the "no calls to review" message
     logger.warn(
       { err: error, userId, roleName },
-      "Failed to resolve CSA agentId from server"
+      "Agent not found by userId, returning empty result for CSA self-scope"
     );
-    next(
-      new ForbiddenError(
-        "Unable to verify agent identity for CSA self-scope enforcement"
-      )
-    );
+    // Set agentId to a non-existent ID to ensure empty results
+    req.query.agentId = "__no_agent_found__";
+    next();
   }
 };
 
@@ -92,27 +91,38 @@ router.get(
     try {
       // Normalize flagged parameter: Express may send string or array
       // Convert single string to array for consistency
-      let flagged: ('high' | 'medium' | 'low')[] | undefined;
+      let flagged: ("high" | "medium" | "low")[] | undefined;
       if (req.query.flagged) {
         if (Array.isArray(req.query.flagged)) {
-          flagged = req.query.flagged as ('high' | 'medium' | 'low')[];
+          flagged = req.query.flagged as ("high" | "medium" | "low")[];
         } else {
           // Single value - convert to array
-          flagged = [req.query.flagged as 'high' | 'medium' | 'low'];
+          flagged = [req.query.flagged as "high" | "medium" | "low"];
         }
       }
 
       const filters = {
-        companyId: req.query.companyId ? Number(req.query.companyId) : undefined,
-        projectId: req.query.projectId ? Number(req.query.projectId) : undefined,
+        companyId: req.query.companyId
+          ? Number(req.query.companyId)
+          : undefined,
+        projectId: req.query.projectId
+          ? Number(req.query.projectId)
+          : undefined,
         agentId: req.query.agentId as string | undefined,
         dateFrom: req.query.dateFrom as string | undefined,
         dateTo: req.query.dateTo as string | undefined,
         flagged,
         page: req.query.page ? Number(req.query.page) : 1,
         pageSize: req.query.pageSize ? Number(req.query.pageSize) : 20,
-        sortBy: req.query.sortBy as 'dateTime' | 'score' | 'flag' | 'company' | 'project' | 'agent' | undefined,
-        sortOrder: req.query.sortOrder as 'asc' | 'desc' | undefined,
+        sortBy: req.query.sortBy as
+          | "dateTime"
+          | "score"
+          | "flag"
+          | "company"
+          | "project"
+          | "agent"
+          | undefined,
+        sortOrder: req.query.sortOrder as "asc" | "desc" | undefined,
       };
 
       const result = await callsService.getCallsList(filters);
@@ -320,6 +330,33 @@ router.post(
       });
     } catch (error) {
       // Custom errors are already properly typed, just pass them through
+      next(error);
+    }
+  }
+);
+
+/**
+ * DELETE /api/v1/calls/:callId/feedback
+ * Delete QC feedback for a call
+ * Only Quality Control role can delete feedback
+ */
+router.delete(
+  "/api/v1/calls/:callId/feedback",
+  requireRole("Quality Control"),
+  validateRequest({
+    params: callIdParamSchema,
+  }),
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { callId } = req.params;
+      const userId = (req as AuthenticatedRequest).userId;
+
+      await callsService.deleteQCFeedback(callId, userId);
+      res.json({
+        success: true,
+        message: "QC feedback deleted successfully",
+      });
+    } catch (error) {
       next(error);
     }
   }

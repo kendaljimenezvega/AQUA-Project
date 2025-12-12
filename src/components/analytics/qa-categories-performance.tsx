@@ -1,95 +1,50 @@
 import { Users } from "lucide-react";
-import {
-  SentimentIcon,
-  sentimentConfig,
-} from "@/components/common/SentimentIcon";
 import type { StatisticsResponse, StatisticsFilters } from "@/types/statistics";
-
-type SentimentType = "Happy" | "Sad" | "Calm" | "Grateful" | "Upset";
 
 interface QACategoriesPerformanceProps {
   statistics?: StatisticsResponse | null;
   filters?: StatisticsFilters;
 }
 
-const teamPerformanceData = [
-  { group: "Opening", ai: 100, weight: "10%", final: 100 },
-  { group: "Paraphrasing & Ass...", ai: 90, weight: "25%", final: 90 },
-  { group: "Solving the issue", ai: 85, weight: "25%", final: 90 },
-  { group: "Closing", ai: 70, weight: "40%", final: 80 },
-  { group: "Interaction health", ai: 70, weight: "40%", final: 80 },
-];
-
-const agentPerformanceData: Array<{
-  agent: string;
-  qaScore: number;
-  aht: string;
-  resolution: string;
-  sentiment: SentimentType;
-  overrides: number;
-  change: string;
-  positive: boolean;
-}> = [
-  {
-    agent: "Andre Torres",
-    qaScore: 100,
-    aht: "178s",
-    resolution: "93%",
-    sentiment: "Happy",
-    overrides: 1,
-    change: "+2%",
-    positive: true,
-  },
-  {
-    agent: "Jean López",
-    qaScore: 90,
-    aht: "170s",
-    resolution: "91%",
-    sentiment: "Sad",
-    overrides: 2,
-    change: "+1%",
-    positive: true,
-  },
-  {
-    agent: "Emanuel Ruiz",
-    qaScore: 85,
-    aht: "160s",
-    resolution: "87%",
-    sentiment: "Calm",
-    overrides: 4,
-    change: "-3%",
-    positive: false,
-  },
-  {
-    agent: "Norbert Vega",
-    qaScore: 70,
-    aht: "291s",
-    resolution: "85%",
-    sentiment: "Grateful",
-    overrides: 2,
-    change: "-5%",
-    positive: false,
-  },
-  {
-    agent: "Ali Hassan",
-    qaScore: 70,
-    aht: "214s",
-    resolution: "88%",
-    sentiment: "Upset",
-    overrides: 3,
-    change: "-4%",
-    positive: true,
-  },
-];
-
 export function QACategoriesPerformance({
-  statistics: _statistics,
+  statistics,
   filters: _filters = {},
 }: QACategoriesPerformanceProps = {}) {
-  // Find weakest category for display
-  const weakestCategory = teamPerformanceData.reduce((weakest, current) =>
-    current.final < weakest.final ? current : weakest
-  );
+  // Calculate team performance from score distribution
+  const scoreDistribution = statistics?.data.scoreDistribution;
+  const avgScore = statistics?.data.scores.average ?? 0;
+
+  // Calculate trend from trendByDate if available
+  const trendByDate = statistics?.data.trendByDate ?? [];
+  const trendValue =
+    trendByDate.length >= 2
+      ? trendByDate[trendByDate.length - 1].avgScore - trendByDate[0].avgScore
+      : 0;
+  const trendPositive = trendValue >= 0;
+  const trendDisplay =
+    trendValue !== 0
+      ? `${trendPositive ? "+" : ""}${Math.round(trendValue)}%`
+      : "No change";
+
+  // Get agent performance from API
+  const agentPerformanceData = statistics?.data.byAgent ?? [];
+
+  // Calculate average QA score from agents
+  const avgQAScore =
+    agentPerformanceData.length > 0
+      ? Math.round(
+          agentPerformanceData.reduce((sum, agent) => sum + agent.avgScore, 0) /
+            agentPerformanceData.length
+        )
+      : 0;
+
+  // Find weakest performing agent
+  const weakestAgent =
+    agentPerformanceData.length > 0
+      ? agentPerformanceData.reduce((weakest, current) =>
+          current.avgScore < weakest.avgScore ? current : weakest
+        )
+      : null;
 
   return (
     <div className="bg-background border border-input rounded-lg p-6">
@@ -108,62 +63,118 @@ export function QACategoriesPerformance({
               Team Performance
             </h3>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-muted-foreground">
-                    <th className="pb-3 font-medium">Group</th>
-                    <th className="pb-3 font-medium">AI</th>
-                    <th className="pb-3 font-medium">Weight</th>
-                    <th className="pb-3 font-medium">Final (%)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {teamPerformanceData.map((row, idx) => (
-                    <tr key={idx} className="border-t border-border">
-                      <td className="py-3 text-foreground">{row.group}</td>
-                      <td className="py-3 text-foreground">{row.ai}</td>
-                      <td className="py-3 text-foreground">{row.weight}</td>
-                      <td className="py-3">
-                        <div className="flex items-center gap-2">
-                          <div className="w-20 h-2 bg-muted rounded-full overflow-hidden">
-                            <div
-                              className={`h-full rounded-full ${
-                                row.final >= 90
-                                  ? "bg-[#22c55e]"
-                                  : "bg-[#f97316]"
-                              }`}
-                              style={{ width: `${row.final}%` }}
-                            />
-                          </div>
-                          <span className="text-foreground">{row.final}</span>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            {scoreDistribution ? (
+              <>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="text-left text-muted-foreground">
+                        <th className="pb-3 font-medium">Category</th>
+                        <th className="pb-3 font-medium">Count</th>
+                        <th className="pb-3 font-medium">Percentage</th>
+                        <th className="pb-3 font-medium">Score Range</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr className="border-t border-border">
+                        <td className="py-3 text-foreground">Excellent</td>
+                        <td className="py-3 text-foreground">
+                          {scoreDistribution.excellent.count}
+                        </td>
+                        <td className="py-3 text-foreground">
+                          {scoreDistribution.excellent.percentage}%
+                        </td>
+                        <td className="py-3 text-foreground">
+                          {scoreDistribution.excellent.range}
+                        </td>
+                      </tr>
+                      <tr className="border-t border-border">
+                        <td className="py-3 text-foreground">Good</td>
+                        <td className="py-3 text-foreground">
+                          {scoreDistribution.good.count}
+                        </td>
+                        <td className="py-3 text-foreground">
+                          {scoreDistribution.good.percentage}%
+                        </td>
+                        <td className="py-3 text-foreground">
+                          {scoreDistribution.good.range}
+                        </td>
+                      </tr>
+                      <tr className="border-t border-border">
+                        <td className="py-3 text-foreground">
+                          Needs Improvement
+                        </td>
+                        <td className="py-3 text-foreground">
+                          {scoreDistribution.needsImprovement.count}
+                        </td>
+                        <td className="py-3 text-foreground">
+                          {scoreDistribution.needsImprovement.percentage}%
+                        </td>
+                        <td className="py-3 text-foreground">
+                          {scoreDistribution.needsImprovement.range}
+                        </td>
+                      </tr>
+                      <tr className="border-t border-border">
+                        <td className="py-3 text-foreground">Poor</td>
+                        <td className="py-3 text-foreground">
+                          {scoreDistribution.poor.count}
+                        </td>
+                        <td className="py-3 text-foreground">
+                          {scoreDistribution.poor.percentage}%
+                        </td>
+                        <td className="py-3 text-foreground">
+                          {scoreDistribution.poor.range}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
 
-            <div className="mt-4 pt-4 border-t border-border text-sm text-foreground">
-              <div className="flex items-center gap-4">
-                <span>
-                  • Avg Score: <strong>81%</strong>
-                </span>
-                <span className="text-muted-foreground">|</span>
-                <span>
-                  Trend: <span className="text-[#22c55e]">▲ +2%</span> vs Jan
-                </span>
+                <div className="mt-4 pt-4 border-t border-border text-sm text-foreground">
+                  <div className="flex items-center gap-4">
+                    <span>
+                      • Avg Score: <strong>{Math.round(avgScore)}%</strong>
+                    </span>
+                    {trendByDate.length >= 2 && (
+                      <>
+                        <span className="text-muted-foreground">|</span>
+                        <span>
+                          Trend:{" "}
+                          <span
+                            className={
+                              trendPositive
+                                ? "text-[#22c55e]"
+                                : "text-[#ef4444]"
+                            }
+                          >
+                            {trendPositive ? "▲" : "▼"} {trendDisplay}
+                          </span>
+                          {trendByDate.length > 0 &&
+                            ` vs ${new Date(
+                              trendByDate[0].date
+                            ).toLocaleDateString("en-US", { month: "short" })}`}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  {weakestAgent && (
+                    <div className="mt-1">
+                      <span>
+                        • Lowest Performing Agent:{" "}
+                        <strong>
+                          {weakestAgent.agentName} (
+                          {Math.round(weakestAgent.avgScore)}%)
+                        </strong>
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="text-sm text-muted-foreground py-8 text-center">
+                No performance data available
               </div>
-              <div className="mt-1">
-                <span>
-                  • Weakest Area:{" "}
-                  <strong>
-                    {weakestCategory.group} ({weakestCategory.final}%)
-                  </strong>
-                </span>
-              </div>
-            </div>
+            )}
           </div>
 
           {/* Agent Performance */}
@@ -172,62 +183,73 @@ export function QACategoriesPerformance({
               Agent Performance
             </h3>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-muted-foreground">
-                    <th className="pb-3 font-medium">Agent</th>
-                    <th className="pb-3 font-medium">QA Score</th>
-                    <th className="pb-3 font-medium">AHTs</th>
-                    <th className="pb-3 font-medium">Resolution</th>
-                    <th className="pb-3 font-medium">Sentiment</th>
-                    <th className="pb-3 font-medium">Overrides</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {agentPerformanceData.map((row, idx) => (
-                    <tr key={idx} className="border-t border-border">
-                      <td className="py-3 text-foreground">{row.agent}</td>
-                      <td className="py-3 text-foreground">{row.qaScore}</td>
-                      <td className="py-3 text-foreground">{row.aht}</td>
-                      <td className="py-3 text-foreground">{row.resolution}</td>
-                      <td className="py-3">
-                        <div className="flex items-center gap-2">
-                          <SentimentIcon
-                            type={row.sentiment}
-                            color={sentimentConfig[row.sentiment].bg}
-                          />
-                          <span className="text-foreground">
-                            {row.sentiment}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="py-3">
-                        <span className="text-foreground">
-                          {row.overrides}{" "}
-                        </span>
-                        <span
-                          className={
-                            row.positive ? "text-[#22c55e]" : "text-[#ef4444]"
-                          }
+            {agentPerformanceData.length > 0 ? (
+              <>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="text-left text-muted-foreground">
+                        <th className="pb-3 font-medium">Agent</th>
+                        <th className="pb-3 font-medium">QA Score</th>
+                        <th className="pb-3 font-medium">Calls</th>
+                        <th className="pb-3 font-medium">Flagged</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {agentPerformanceData.map((agent, idx) => (
+                        <tr
+                          key={agent.agentId || idx}
+                          className="border-t border-border"
                         >
-                          {row.positive ? "▲" : "▼"} {row.change}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                          <td className="py-3 text-foreground">
+                            {agent.agentName || "Unknown"}
+                          </td>
+                          <td className="py-3">
+                            <div className="flex items-center gap-2">
+                              <div className="w-20 h-2 bg-muted rounded-full overflow-hidden">
+                                <div
+                                  className={`h-full rounded-full ${
+                                    agent.avgScore >= 90
+                                      ? "bg-[#22c55e]"
+                                      : agent.avgScore >= 75
+                                      ? "bg-[#f97316]"
+                                      : "bg-[#ef4444]"
+                                  }`}
+                                  style={{ width: `${agent.avgScore}%` }}
+                                />
+                              </div>
+                              <span className="text-foreground">
+                                {Math.round(agent.avgScore)}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="py-3 text-foreground">
+                            {agent.callCount}
+                          </td>
+                          <td className="py-3 text-foreground">
+                            {agent.flaggedCount}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
 
-            <div className="mt-4 pt-4 border-t border-border text-sm text-foreground">
-              <div>
-                • Avg QA Score: <strong>89%</strong>
+                <div className="mt-4 pt-4 border-t border-border text-sm text-foreground">
+                  <div>
+                    • Avg QA Score: <strong>{avgQAScore}%</strong>
+                  </div>
+                  <div className="mt-1">
+                    • Total Agents:{" "}
+                    <strong>{agentPerformanceData.length}</strong>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="text-sm text-muted-foreground py-8 text-center">
+                No agent performance data available
               </div>
-              <div className="mt-1">
-                • Avg AHT: <strong>201s</strong>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       </div>

@@ -8,7 +8,6 @@ import { BottomPlayerBar } from "@/components/call-library/BottomPlayerBar";
 import { UploadModal } from "@/components/upload/UploadModal";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { EmptyState } from "@/components/common/EmptyState";
-import { Button } from "@/components/ui/button";
 import { useCalls } from "../hooks/useCalls";
 import { useCallStore } from "@/store/useCallStore";
 import { useProfileStore } from "@/store/profileStore";
@@ -34,6 +33,7 @@ export function CallLibrary() {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const canFilterCritical =
     selectedProfile?.id === "qc" || selectedProfile?.id === "supervisor";
+  const isCSA = selectedProfile?.id === "csa";
 
   // Performance monitoring (optional - for NFR1 compliance)
   const perfMonitor = usePerformanceMonitor({
@@ -285,6 +285,7 @@ export function CallLibrary() {
 
   // Performance monitoring: Track filter changes
   const prevFiltersRef = useRef(filters);
+  const filterStartTimeRef = useRef<number | null>(null);
   useEffect(() => {
     // Check if filters actually changed (not just initial render)
     const filtersChanged =
@@ -292,17 +293,73 @@ export function CallLibrary() {
 
     if (filtersChanged && prevFiltersRef.current.page !== undefined) {
       perfMonitor.markFilterStart();
+      filterStartTimeRef.current = Date.now();
+    }
 
-      // Mark filter end when loading completes
-      if (!loading) {
-        setTimeout(() => {
-          perfMonitor.markFilterEnd();
-        }, 0);
-      }
+    // Mark filter end when loading completes and render is done
+    if (filterStartTimeRef.current !== null && !loading) {
+      const renderStart = Date.now();
+      // Use requestAnimationFrame to ensure DOM is updated
+      requestAnimationFrame(() => {
+        const renderTime = Date.now() - renderStart;
+        perfMonitor.markFilterEnd();
+
+        // US18: Show loading state if render exceeds ~500ms
+        if (renderTime > 500) {
+          console.warn(
+            `[Performance] Filter render exceeded 500ms: ${renderTime}ms`
+          );
+        }
+
+        filterStartTimeRef.current = null;
+      });
     }
 
     prevFiltersRef.current = filters;
   }, [filters, loading, perfMonitor]);
+
+  // Performance monitoring: Track pagination changes
+  const prevPageRef = useRef(filters.page);
+  useEffect(() => {
+    if (
+      prevPageRef.current !== undefined &&
+      filters.page !== prevPageRef.current
+    ) {
+      perfMonitor.markFilterStart(); // Reuse filter monitoring for pagination
+      const paginationStart = Date.now();
+
+      if (!loading) {
+        requestAnimationFrame(() => {
+          const paginationTime = Date.now() - paginationStart;
+          perfMonitor.markFilterEnd();
+
+          if (paginationTime > 1000) {
+            console.warn(
+              `[Performance] Pagination render exceeded 1s: ${paginationTime}ms`
+            );
+          }
+        });
+      }
+    }
+    prevPageRef.current = filters.page;
+  }, [filters.page, loading, perfMonitor]);
+
+  // Performance monitoring: Track key interactions
+  const handleInteraction = (action: string, callback: () => void) => {
+    perfMonitor.markInteractionStart(action);
+    const startTime = performance.now();
+    callback();
+    // Use requestAnimationFrame to measure time to next paint
+    requestAnimationFrame(() => {
+      const duration = performance.now() - startTime;
+      perfMonitor.markInteractionEnd(action);
+      if (duration > 100) {
+        console.warn(
+          `[Performance] Interaction ${action} exceeded 100ms: ${duration}ms`
+        );
+      }
+    });
+  };
 
   return (
     <div
@@ -315,7 +372,7 @@ export function CallLibrary() {
         <div className="flex justify-between items-start self-stretch">
           <div className="flex items-center gap-3">
             <div className="text-foreground font-inter text-[30px] font-semibold leading-9 tracking-[-0.225px]">
-              Call Library
+              {isCSA ? "My Calls" : "Call Library"}
             </div>
             {/* FR3: Read-only indicator for Viewer/Tenant Admin */}
             {isReadOnly && (
@@ -328,7 +385,9 @@ export function CallLibrary() {
           {canUpload && (
             <button
               type="button"
-              onClick={handleUploadClick}
+              onClick={() =>
+                handleInteraction("upload-button-click", handleUploadClick)
+              }
               className="flex px-4 py-2 justify-center items-center gap-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
               aria-label="Upload new audio file"
             >
@@ -365,28 +424,6 @@ export function CallLibrary() {
 
       <FiltersBar />
 
-      {error && (
-        <div
-          data-testid="calls-library-error"
-          role="alert"
-          aria-live="assertive"
-          aria-atomic="true"
-          className="self-stretch p-4 bg-destructive/10 border border-destructive/20 rounded-md"
-        >
-          <div className="flex items-center justify-between gap-4">
-            <p className="text-destructive text-sm flex-1">{error}</p>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => refetch()}
-              disabled={loading}
-            >
-              Retry
-            </Button>
-          </div>
-        </div>
-      )}
-
       {loading ? (
         <div
           data-testid="calls-library-loading"
@@ -396,11 +433,6 @@ export function CallLibrary() {
           className="flex items-center justify-center min-h-[400px] w-full"
         >
           <LoadingSpinner size="lg" />
-        </div>
-      ) : error ? (
-        // Error state
-        <div data-testid="calls-library-error">
-          <EmptyState title="Error loading calls" description={error} />
         </div>
       ) : (() => {
           // Check if there are active filters
@@ -419,23 +451,28 @@ export function CallLibrary() {
 
           // If filters are active, always show table (table will show "No calls match" message if empty)
           // If no filters and no calls, show empty state
+          // If there's an error, always show table to display error message
           const displayCalls = filteredCalls ?? calls;
-          return hasActiveFilters || displayCalls.length > 0;
+          return hasActiveFilters || displayCalls.length > 0 || error;
         })() ? (
-        // Show table when filters are active or when there are calls
+        // Show table when filters are active, when there are calls, or when there's an error
         <>
-          <div className="text-muted-foreground font-inter text-sm font-normal leading-5">
-            Showing{" "}
-            {filteredCalls ? filteredCalls.length : meta?.count ?? calls.length}{" "}
-            {filteredCalls
-              ? filteredCalls.length === 1
+          {!error && (
+            <div className="text-muted-foreground font-inter text-sm font-normal leading-5">
+              Showing{" "}
+              {filteredCalls
+                ? filteredCalls.length
+                : meta?.count ?? calls.length}{" "}
+              {filteredCalls
+                ? filteredCalls.length === 1
+                  ? "record"
+                  : "records"
+                : meta?.count === 1 ||
+                  (meta?.count === undefined && calls.length === 1)
                 ? "record"
-                : "records"
-              : meta?.count === 1 ||
-                (meta?.count === undefined && calls.length === 1)
-              ? "record"
-              : "records"}
-          </div>
+                : "records"}
+            </div>
+          )}
           <CallsTable
             filteredCalls={filteredCalls as CallRecord[] | undefined}
             onPlayClick={(call) => {
@@ -447,8 +484,11 @@ export function CallLibrary() {
               }
             }}
             playingCallId={playingCall?.callId || null}
+            isCSA={isCSA}
+            error={error}
+            onRetry={error ? () => refetch() : undefined}
           />
-          <Pagination />
+          {!error && <Pagination />}
         </>
       ) : (
         // Only show empty state when there are no calls AND no filters are active

@@ -26,9 +26,10 @@ const PROFILE_TO_ROLE_ID_MAP: Record<string, string> = {
 
 /**
  * Default user ID for demo purposes
- * Can be made configurable later
+ * Set to "2" to match Robert Ray (agent with calls in mock data)
+ * This allows CSA role to see calls for testing US4
  */
-const DEFAULT_USER_ID = '1'
+const DEFAULT_USER_ID = '2'
 
 /**
  * Get role ID from profile option
@@ -44,25 +45,33 @@ export function getRoleIdFromProfile(profile: ProfileOption | null): string | un
 
 /**
  * Get user ID for API requests
- * Uses default user ID for demo purposes
+ * For CSA role, uses selected agent ID from profile store
+ * For other roles, uses default user ID
+ * @param selectedAgentId - Optional agent ID from profile store (for CSA role)
  * @returns User ID string
  */
-export function getUserId(): string {
-  return DEFAULT_USER_ID
+export function getUserId(selectedAgentId?: string | null): string {
+  // If agent ID is provided (for CSA role), use it
+  if (selectedAgentId) {
+    return selectedAgentId;
+  }
+  // Otherwise use default
+  return DEFAULT_USER_ID;
 }
 
 /**
  * Get both user ID and role ID from profile
  * @param profile - Selected profile option
+ * @param selectedAgentId - Optional agent ID from profile store (for CSA role)
  * @returns Object with userId and roleId, or undefined if profile not found
  */
-export function getUserAndRoleIds(profile: ProfileOption | null): { userId: string; roleId: string } | undefined {
+export function getUserAndRoleIds(profile: ProfileOption | null, selectedAgentId?: string | null): { userId: string; roleId: string } | undefined {
   const roleId = getRoleIdFromProfile(profile)
   if (!roleId) {
     return undefined
   }
   return {
-    userId: getUserId(),
+    userId: getUserId(selectedAgentId),
     roleId,
   }
 }

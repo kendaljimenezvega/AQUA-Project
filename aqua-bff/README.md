@@ -117,6 +117,102 @@ See [BFF_TESTING_GUIDE.md](./BFF_TESTING_GUIDE.md) for comprehensive testing ins
 - **GET** `/health`
   - Returns: `{ status: 'ok', timestamp: ISO date, version: '1.0.0' }`
 
+### External Monitoring
+
+The health endpoint can be used by third-party monitoring tools to observe application status.
+
+#### Health Endpoint
+
+**GET** `/health`
+
+**Response Schema:**
+```json
+{
+  "status": "ok" | "degraded",
+  "timestamp": "ISO 8601 date string",
+  "version": "1.0.0",
+  "dependencies": {
+    "jsonServer": "ok" | "degraded" | "down",
+    "mockApi": "ok" | "degraded" | "down"
+  }
+}
+```
+
+**Status Codes:**
+- `200` - Service is running (status may be "ok" or "degraded" in body)
+- `503` - Service unavailable (rare, indicates BFF crash)
+
+**Status Values:**
+- `"ok"` - All dependencies healthy
+- `"degraded"` - One or more dependencies unavailable, but BFF is operational
+
+#### Sample Health Checks
+
+**Basic curl check:**
+```bash
+curl http://localhost:3002/health
+```
+
+**Check with status validation:**
+```bash
+curl -s http://localhost:3002/health | jq -r '.status'
+# Returns: "ok" or "degraded"
+```
+
+**Check dependency status:**
+```bash
+curl -s http://localhost:3002/health | jq -r '.dependencies.jsonServer'
+# Returns: "ok", "degraded", or "down"
+```
+
+**wget example:**
+```bash
+wget -qO- http://localhost:3002/health | jq '.status'
+```
+
+#### Expected Statuses
+
+| Scenario | HTTP Status | Body Status | Dependencies |
+|----------|-------------|-------------|--------------|
+| All services healthy | 200 | "ok" | jsonServer: "ok", mockApi: "ok" |
+| JSON Server down | 200 | "degraded" | jsonServer: "degraded", mockApi: "ok" |
+| .NET API down | 200 | "degraded" | jsonServer: "ok", mockApi: "degraded" |
+| Both dependencies down | 200 | "degraded" | jsonServer: "degraded", mockApi: "degraded" |
+| BFF crashed | 503 | N/A | Connection refused |
+
+#### Third-Party Monitoring Integration
+
+**Example: Prometheus health check:**
+```yaml
+scrape_configs:
+  - job_name: 'aqua-bff'
+    metrics_path: '/health'
+    static_configs:
+      - targets: ['localhost:3002']
+```
+
+**Example: Nagios/Icinga check:**
+```bash
+#!/bin/bash
+STATUS=$(curl -s http://localhost:3002/health | jq -r '.status')
+if [ "$STATUS" = "ok" ]; then
+  exit 0
+else
+  exit 2
+fi
+```
+
+**Example: Uptime monitoring (Pingdom, UptimeRobot, etc.):**
+- URL: `http://your-domain:3002/health`
+- Expected HTTP status: 200
+- Expected response contains: `"status":"ok"`
+- Alert if: HTTP status != 200 OR status != "ok"
+
+#### Reference
+
+- See FR2 (Shell health status) in PRD for frontend health indicator implementation
+- Health endpoint implementation: `aqua-bff/src/routes/health.routes.ts` (lines 13-52)
+
 ## Project Structure
 
 ```

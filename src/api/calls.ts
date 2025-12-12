@@ -330,6 +330,22 @@ export async function saveQCFeedback(
 }
 
 /**
+ * Delete QC feedback for a call
+ * Only Quality Control role can delete feedback
+ *
+ * @param callId - The call ID to delete feedback for
+ * @returns Promise resolving to void
+ * @throws ApiError if the call is not found, user lacks permissions, or delete fails
+ */
+export async function deleteQCFeedback(callId: string): Promise<void> {
+  try {
+    await apiClient.delete(`${endpoints.calls()}/${callId}/feedback`);
+  } catch (error) {
+    throw handleApiError(error);
+  }
+}
+
+/**
  * Override AI score with final score
  * Only Quality Control role can override scores
  *

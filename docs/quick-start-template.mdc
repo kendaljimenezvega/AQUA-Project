@@ -1,0 +1,53 @@
+---
+alwaysApply: true
+---
+
+## Technology Choices
+
+### Core Framework
+
+**[YOUR_FRAMEWORK]** - [Key features]
+
+### State Management
+
+**[YOUR_STATE_MANAGEMENT]** - [Key features]
+
+### Styling
+
+**[YOUR_STYLING_SOLUTION]** - [Key features]
+
+### Build Tool
+
+**[YOUR_BUILD_TOOL]** - [Key features]
+
+## Git Workflow Rules
+
+**NEVER push to git without:**
+
+- Providing a brief summary of the changes made
+- Getting explicit approval from the user
+- Ensuring all changes are reviewed and tested
+
+**Before pushing:**
+
+1. Summarize what was changed and why
+2. Wait for user approval
+3. Only then proceed with git push
+
+include:
+
+- [YOUR_SOURCE_DIRECTORIES]/\*\*
+
+ignore:
+
+- node_modules/\*\*
+- dist/\*\*
+- build/\*\*
+- .git/\*\*
+- .cursor/\*\*
+- coverage/\*\*
+
+priority:
+
+- [YOUR_IMPORTANT_DOCS]/\*\*
+
