@@ -3,13 +3,49 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { BrowserRouter } from "react-router-dom";
 import { RoleSelector } from "../RoleSelector";
-import { useProfileStore } from "@/store/profileStore";
 import { PROFILES } from "@/features/intro/constants/profiles";
+import type { ProfileOption } from "@/features/intro/types";
 
-// Mock the profile store
-vi.mock("@/store/profileStore", () => ({
-  useProfileStore: vi.fn(),
-}));
+// Mock the profile store - use a pattern that works with hoisting
+interface MockStoreState {
+  selectedProfile: ProfileOption | null;
+  selectedAgentId: string | null;
+  setSelectedProfile: ReturnType<typeof vi.fn>;
+  setSelectedAgentId: ReturnType<typeof vi.fn>;
+  clearProfile: ReturnType<typeof vi.fn>;
+}
+
+let mockStoreState: MockStoreState;
+
+vi.mock("@/store/profileStore", () => {
+  const state: MockStoreState = {
+    selectedProfile: null,
+    selectedAgentId: null,
+    setSelectedProfile: vi.fn(),
+    setSelectedAgentId: vi.fn(),
+    clearProfile: vi.fn(),
+  };
+
+  const hook = (selector?: (state: MockStoreState) => unknown) => {
+    if (selector) {
+      return selector(state);
+    }
+    return state;
+  };
+
+  // Add getState as static method (Zustand pattern)
+  (hook as unknown as { getState: () => MockStoreState }).getState = () =>
+    state;
+
+  // Store reference globally for test access
+  (
+    globalThis as { __mockProfileStoreState?: MockStoreState }
+  ).__mockProfileStoreState = state;
+
+  return {
+    useProfileStore: hook,
+  };
+});
 
 // Mock navigate
 const mockNavigate = vi.fn();
@@ -21,22 +57,57 @@ vi.mock("react-router-dom", async () => {
   };
 });
 
-describe("RoleSelector - FR1 Role Switching", () => {
-  const mockSetSelectedProfile = vi.fn();
-  const mockSetSelectedAgentId = vi.fn();
+// Mock AgentSelectionModal
+vi.mock("../AgentSelectionModal", () => ({
+  AgentSelectionModal: ({
+    open,
+    onAgentSelected,
+  }: {
+    open: boolean;
+    onAgentSelected: (id: string) => void;
+  }) => {
+    if (!open) return null;
+    return (
+      <div data-testid="agent-selection-modal">
+        <button onClick={() => onAgentSelected("agent-1")}>Select Agent</button>
+      </div>
+    );
+  },
+}));
 
+// Mock getAgentById
+vi.mock("@/api/agents", () => ({
+  getAgentById: vi.fn(() =>
+    Promise.resolve({
+      id: "agent-1",
+      firstname: "John",
+      lastname: "Doe",
+      email: "john@example.com",
+    })
+  ),
+}));
+
+describe("RoleSelector - FR1 Role Switching", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Get mock store state from global
+    const globalMockState = (
+      globalThis as { __mockProfileStoreState?: MockStoreState }
+    ).__mockProfileStoreState;
+    if (globalMockState) {
+      mockStoreState = globalMockState;
+      // Reset mock store state
+      mockStoreState.selectedProfile = null;
+      mockStoreState.selectedAgentId = null;
+      mockStoreState.setSelectedProfile = vi.fn();
+      mockStoreState.setSelectedAgentId = vi.fn();
+      mockStoreState.clearProfile = vi.fn();
+    }
   });
 
   it("should not render when no profile is selected", () => {
-    vi.mocked(useProfileStore).mockReturnValue({
-      selectedProfile: null,
-      selectedAgentId: null,
-      setSelectedProfile: mockSetSelectedProfile,
-      setSelectedAgentId: mockSetSelectedAgentId,
-      clearProfile: vi.fn(),
-    });
+    mockStoreState.selectedProfile = null;
+    mockStoreState.selectedAgentId = null;
 
     const { container } = render(
       <BrowserRouter>
@@ -49,13 +120,8 @@ describe("RoleSelector - FR1 Role Switching", () => {
 
   it("should render current profile when selected", () => {
     const selectedProfile = PROFILES[0]; // QC
-    vi.mocked(useProfileStore).mockReturnValue({
-      selectedProfile,
-      selectedAgentId: null,
-      setSelectedProfile: mockSetSelectedProfile,
-      setSelectedAgentId: mockSetSelectedAgentId,
-      clearProfile: vi.fn(),
-    });
+    mockStoreState.selectedProfile = selectedProfile;
+    mockStoreState.selectedAgentId = null;
 
     render(
       <BrowserRouter>
@@ -70,13 +136,8 @@ describe("RoleSelector - FR1 Role Switching", () => {
   it("should show dropdown when clicked", async () => {
     const user = userEvent.setup();
     const selectedProfile = PROFILES[0]; // QC
-    vi.mocked(useProfileStore).mockReturnValue({
-      selectedProfile,
-      selectedAgentId: null,
-      setSelectedProfile: mockSetSelectedProfile,
-      setSelectedAgentId: mockSetSelectedAgentId,
-      clearProfile: vi.fn(),
-    });
+    mockStoreState.selectedProfile = selectedProfile;
+    mockStoreState.selectedAgentId = null;
 
     render(
       <BrowserRouter>
@@ -94,13 +155,8 @@ describe("RoleSelector - FR1 Role Switching", () => {
   it("should show all other profiles in dropdown (excluding current)", async () => {
     const user = userEvent.setup();
     const selectedProfile = PROFILES[0]; // QC
-    vi.mocked(useProfileStore).mockReturnValue({
-      selectedProfile,
-      selectedAgentId: null,
-      setSelectedProfile: mockSetSelectedProfile,
-      setSelectedAgentId: mockSetSelectedAgentId,
-      clearProfile: vi.fn(),
-    });
+    mockStoreState.selectedProfile = selectedProfile;
+    mockStoreState.selectedAgentId = null;
 
     render(
       <BrowserRouter>
@@ -128,13 +184,8 @@ describe("RoleSelector - FR1 Role Switching", () => {
   it("should allow switching roles directly from dropdown without 'Change Role' button", async () => {
     const user = userEvent.setup();
     const selectedProfile = PROFILES[0];
-    vi.mocked(useProfileStore).mockReturnValue({
-      selectedProfile,
-      selectedAgentId: null,
-      setSelectedProfile: mockSetSelectedProfile,
-      setSelectedAgentId: mockSetSelectedAgentId,
-      clearProfile: vi.fn(),
-    });
+    mockStoreState.selectedProfile = selectedProfile;
+    mockStoreState.selectedAgentId = null;
 
     render(
       <BrowserRouter>
@@ -157,13 +208,8 @@ describe("RoleSelector - FR1 Role Switching", () => {
     const currentProfile = PROFILES[0]; // QC
     const newProfile = PROFILES.find((p) => p.id === "supervisor")!; // Supervisor
 
-    vi.mocked(useProfileStore).mockReturnValue({
-      selectedProfile: currentProfile,
-      selectedAgentId: null,
-      setSelectedProfile: mockSetSelectedProfile,
-      setSelectedAgentId: mockSetSelectedAgentId,
-      clearProfile: vi.fn(),
-    });
+    mockStoreState.selectedProfile = currentProfile;
+    mockStoreState.selectedAgentId = null;
 
     render(
       <BrowserRouter>
@@ -180,7 +226,7 @@ describe("RoleSelector - FR1 Role Switching", () => {
     await user.click(supervisorButton);
 
     // Should update profile and navigate to supervisor's default route
-    expect(mockSetSelectedProfile).toHaveBeenCalledWith(newProfile);
+    expect(mockStoreState.setSelectedProfile).toHaveBeenCalledWith(newProfile);
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith("/analytics");
     });
@@ -188,9 +234,9 @@ describe("RoleSelector - FR1 Role Switching", () => {
 
   it("should navigate to correct route for each role when switching", async () => {
     const user = userEvent.setup();
+    // Skip CSA as it requires agent selection first
     const roleRoutes = [
       { id: "qc", route: "/calls" },
-      { id: "csa", route: "/calls" },
       { id: "supervisor", route: "/analytics" },
       { id: "viewer", route: "/analytics" },
       { id: "tenant-admin", route: "/agents" },
@@ -202,13 +248,8 @@ describe("RoleSelector - FR1 Role Switching", () => {
 
       const fallbackProfile = PROFILES.find((p) => p.id !== newProfile.id)!;
 
-      vi.mocked(useProfileStore).mockReturnValue({
-        selectedProfile: fallbackProfile,
-        selectedAgentId: null,
-        setSelectedProfile: mockSetSelectedProfile,
-        setSelectedAgentId: mockSetSelectedAgentId,
-        clearProfile: vi.fn(),
-      });
+      mockStoreState.selectedProfile = fallbackProfile;
+      mockStoreState.selectedAgentId = null;
 
       const { unmount } = render(
         <BrowserRouter>
@@ -253,9 +294,12 @@ describe("RoleSelector - FR1 Role Switching", () => {
       await user.click(profileButton);
 
       // Should navigate to correct route
-      await waitFor(() => {
-        expect(mockNavigate).toHaveBeenCalledWith(route);
-      });
+      await waitFor(
+        () => {
+          expect(mockNavigate).toHaveBeenCalledWith(route);
+        },
+        { timeout: 2000 }
+      );
 
       unmount();
     }
@@ -265,13 +309,8 @@ describe("RoleSelector - FR1 Role Switching", () => {
     const user = userEvent.setup();
     const currentProfile = PROFILES[0];
 
-    vi.mocked(useProfileStore).mockReturnValue({
-      selectedProfile: currentProfile,
-      selectedAgentId: null,
-      setSelectedProfile: mockSetSelectedProfile,
-      setSelectedAgentId: mockSetSelectedAgentId,
-      clearProfile: vi.fn(),
-    });
+    mockStoreState.selectedProfile = currentProfile;
+    mockStoreState.selectedAgentId = null;
 
     render(
       <BrowserRouter>
@@ -289,7 +328,7 @@ describe("RoleSelector - FR1 Role Switching", () => {
     expect(platformAdminButton).toBeDisabled();
     expect(platformAdminButton).toHaveAttribute("aria-disabled", "true");
     platformAdminButton.click();
-    expect(mockSetSelectedProfile).not.toHaveBeenCalled();
+    expect(mockStoreState.setSelectedProfile).not.toHaveBeenCalled();
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 });

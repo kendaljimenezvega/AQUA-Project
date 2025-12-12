@@ -695,7 +695,12 @@ export function CallsTable({
                     className="py-12 text-center"
                   >
                     <div className="flex flex-col items-center gap-4">
-                      <div className="flex flex-col items-center gap-2">
+                      <div
+                        role="alert"
+                        aria-live="assertive"
+                        aria-atomic="true"
+                        className="flex flex-col items-center gap-2"
+                      >
                         <div className="text-destructive text-base font-medium">
                           Error loading calls
                         </div>
@@ -729,9 +734,7 @@ export function CallsTable({
                           : "No calls match the selected filters"}
                       </div>
                       <div className="text-muted-foreground text-sm">
-                        {isCSA
-                          ? ""
-                          : "Try adjusting your filter criteria"}
+                        {isCSA ? "" : "Try adjusting your filter criteria"}
                       </div>
                     </div>
                   </TableCell>

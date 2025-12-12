@@ -23,7 +23,27 @@ vi.mock("@/components/call-library/filters-bar", () => ({
 }));
 
 vi.mock("@/components/call-library/calls-table", () => ({
-  CallsTable: () => <div data-testid="calls-table">Calls Table</div>,
+  CallsTable: ({
+    error,
+    onRetry,
+  }: {
+    error?: string | null;
+    onRetry?: () => void;
+  }) => (
+    <div data-testid="calls-table">
+      {error ? (
+        <div>
+          <div role="alert" aria-live="assertive" aria-atomic="true">
+            <div>Error loading calls</div>
+            <div>{error}</div>
+            {onRetry && <button onClick={onRetry}>Retry</button>}
+          </div>
+        </div>
+      ) : (
+        "Calls Table"
+      )}
+    </div>
+  ),
 }));
 
 vi.mock("@/components/call-library/pagination", () => ({
@@ -147,7 +167,8 @@ describe("CallLibrary - Empty State", () => {
     renderWithRouter(<CallLibrary />);
 
     // Error should be shown, but not empty state
-    expect(screen.getAllByText("Network error").length).toBeGreaterThan(0);
+    expect(screen.getByText("Error loading calls")).toBeInTheDocument();
+    expect(screen.getByText("Network error")).toBeInTheDocument();
     expect(screen.queryByText("No calls found")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /retry/i })).toBeInTheDocument();
   });

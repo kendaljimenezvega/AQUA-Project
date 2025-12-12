@@ -7,7 +7,25 @@ import type { CallRecord } from "@/lib/call-mappers";
 
 vi.mock("../../hooks/useCalls");
 vi.mock("@/components/call-library/calls-table", () => ({
-  CallsTable: () => <div data-testid="calls-table">Calls Table</div>,
+  CallsTable: ({
+    error,
+    onRetry,
+  }: {
+    error?: string | null;
+    onRetry?: () => void;
+  }) => (
+    <div data-testid="calls-table">
+      {error ? (
+        <div role="alert" aria-live="assertive" aria-atomic="true">
+          <div>Error loading calls</div>
+          <div>{error}</div>
+          {onRetry && <button onClick={onRetry}>Retry</button>}
+        </div>
+      ) : (
+        "Calls Table"
+      )}
+    </div>
+  ),
 }));
 vi.mock("@/components/call-library/filters-bar", () => ({
   FiltersBar: () => <div data-testid="filters-bar">Filters Bar</div>,
@@ -92,6 +110,8 @@ describe("CallLibrary ARIA Live Regions", () => {
     expect(alert).toHaveTextContent("Failed to load calls");
     expect(alert).toHaveAttribute("aria-live", "assertive");
     expect(alert).toHaveAttribute("aria-atomic", "true");
+    // Error message should be in the alert
+    expect(alert).toHaveTextContent("Error loading calls");
   });
 
   it("should remove aria-busy when not loading", async () => {
