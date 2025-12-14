@@ -121,9 +121,3 @@ export function EditTeamModal({
     </Dialog>
   );
 }
-
-
-
-
-
-

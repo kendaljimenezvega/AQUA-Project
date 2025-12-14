@@ -844,9 +844,3 @@ When adapting these templates:
 
 **Note**: These templates are designed to be framework-agnostic and project-agnostic. Always customize them with your specific project context, patterns, and requirements for best results.
 
-
-
-
-
-
-

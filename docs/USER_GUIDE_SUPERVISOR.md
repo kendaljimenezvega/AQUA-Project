@@ -578,9 +578,3 @@ If you encounter issues or have questions:
 **Profile ID:** `supervisor`
 **Backend Role ID:** `4` (Customer Support Supervisor)
 
-
-
-
-
-
-

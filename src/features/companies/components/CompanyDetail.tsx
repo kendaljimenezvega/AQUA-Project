@@ -124,12 +124,9 @@ export function CompanyDetail() {
   const [isCreateProjectModalOpen, setIsCreateProjectModalOpen] =
     useState(false);
 
-  const {
-    company: apiCompany,
-    loading,
-    error,
-    refetch,
-  } = useCompanyById(id || "");
+  const { company: apiCompany, loading, error, refetch } = useCompanyById(
+    id || ""
+  );
   const company = apiCompany ? adaptCompanyToDetailData(apiCompany) : null;
 
   // Loading state
@@ -144,16 +141,13 @@ export function CompanyDetail() {
   // Error state
   if (error || !company) {
     // Check if error is access denied (403/FORBIDDEN) - don't show retry for permission errors
-    const isAccessDenied =
-      error?.toLowerCase().includes("access denied") ||
-      error?.toLowerCase().includes("forbidden") ||
-      error?.includes("403");
+    const isAccessDenied = error?.toLowerCase().includes("access denied") ||
+                          error?.toLowerCase().includes("forbidden") ||
+                          error?.includes("403");
 
     return (
       <div className="w-full px-5 py-6 flex flex-col items-center justify-center min-h-[400px] gap-4">
-        <p className="text-destructive text-center">
-          {error || "Company not found"}
-        </p>
+        <p className="text-destructive text-center">{error || "Company not found"}</p>
         <div className="flex gap-2 justify-center">
           {!isAccessDenied && (
             <Button onClick={() => refetch()} variant="outline">
@@ -195,8 +189,7 @@ export function CompanyDetail() {
         ) : (
           <Button
             onClick={() => {
-              // Note: Company edit functionality is read-only in MVP per PRD scope
-              // Edit would require PUT endpoint and form validation
+              // TODO: Implement edit functionality
             }}
             className="bg-slate-900 dark:bg-foreground text-white dark:text-background"
           >
@@ -484,9 +477,7 @@ export function CompanyDetail() {
         onOpenChange={setIsCreateProjectModalOpen}
         companyId={id}
         onSuccess={() => {
-          // Note: Projects list refresh is handled automatically via React Query
-          // The projects hook will refetch when the component remounts or when
-          // the query is invalidated. Manual refresh not needed.
+          // TODO: Refresh projects list
         }}
       />
     </div>

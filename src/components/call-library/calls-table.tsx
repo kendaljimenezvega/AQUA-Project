@@ -1,6 +1,8 @@
 import { useNavigate } from "react-router-dom";
-import { SentimentIcon } from "@/components/common/SentimentIcon";
-import { sentimentConfig } from "@/constants/sentiment";
+import {
+  SentimentIcon,
+  sentimentConfig,
+} from "@/components/common/SentimentIcon";
 import { ROUTES } from "@/constants/routes";
 import {
   Tooltip,

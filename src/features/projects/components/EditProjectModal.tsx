@@ -125,9 +125,3 @@ export function EditProjectModal({
     </Dialog>
   );
 }
-
-
-
-
-
-

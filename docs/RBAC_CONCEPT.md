@@ -447,9 +447,3 @@ During migration, maintain backward compatibility:
 **Last Updated:** December 2025
 **Next Review:** Before implementing RBAC migration
 
-
-
-
-
-
-

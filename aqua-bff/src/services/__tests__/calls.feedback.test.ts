@@ -14,6 +14,7 @@ vi.mock('../../clients/json-server.client', () => ({
     getCalls: vi.fn(),
     getCallSummary: vi.fn(),
     patchCall: vi.fn(),
+    createCall: vi.fn(),
   },
 }));
 
@@ -21,6 +22,7 @@ const mockJsonServerClient = jsonServerClient as {
   getCalls: MockedFunction<typeof jsonServerClient.getCalls>;
   getCallSummary: MockedFunction<typeof jsonServerClient.getCallSummary>;
   patchCall: MockedFunction<typeof jsonServerClient.patchCall>;
+  createCall: MockedFunction<typeof jsonServerClient.createCall>;
 };
 
 describe('Calls Service - QC Feedback', () => {
@@ -117,8 +119,11 @@ describe('Calls Service - QC Feedback', () => {
       mockJsonServerClient.getCalls.mockResolvedValue([]);
       mockJsonServerClient.getCallSummary.mockResolvedValue([mockCallSummary]);
       mockJsonServerClient.patchCall.mockResolvedValue(mockCall);
+      // Mock createCall to reject with 405 (Method not allowed) to trigger WriteNotSupportedError
+      const createError = new Error('405');
+      mockJsonServerClient.createCall.mockRejectedValue(createError);
 
-      // This should fail because we can't patch if call doesn't exist in Calls
+      // This should fail because we can't create if call doesn't exist in Calls
       await expect(
         saveQCFeedback('call-123', 'Feedback text', 'user-1')
       ).rejects.toThrow(WriteNotSupportedError);

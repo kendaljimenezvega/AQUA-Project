@@ -151,9 +151,3 @@ describe('teamMemberAdapter', () => {
   })
 })
 
-
-
-
-
-
-

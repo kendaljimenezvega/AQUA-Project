@@ -106,9 +106,3 @@ export function CreateTeamModal({
     </Dialog>
   );
 }
-
-
-
-
-
-

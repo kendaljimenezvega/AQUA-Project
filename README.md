@@ -64,22 +64,14 @@ Run the entire application stack with a single command:
 docker-compose up --build
 ```
 
-**⏱️ First-time setup**: The first run may take 5-15 minutes to download Docker images and build containers. Subsequent runs are much faster.
-
-**⚠️ Prerequisites Check**:
-
-- Docker Desktop (Windows/macOS) or Docker Engine (Linux) must be installed and running
-- Ports 3001, 3002, 5173, and 8081 must be available
-- Internet connection required for initial image downloads
-
 This will start:
 
 - **Frontend** on http://localhost:5173
 - **BFF** (Backend-for-Frontend) on http://localhost:3002
 - **JSON Server Mock API** on http://localhost:3001
-- **.NET Mock API** on http://localhost:8081 (uses external image: `kevinricar24/api-core-ai:latest`)
+- **.NET Mock API** on http://localhost:8081
 
-The application will be available at `http://localhost:5173` once all services are healthy (watch for health check messages in the logs).
+The application will be available at `http://localhost:5173` once all services are healthy.
 
 **Useful Commands:**
 
@@ -95,9 +87,6 @@ docker-compose logs -f
 
 # View logs for specific service
 docker-compose logs -f aqua-bff
-
-# Verify setup (check prerequisites and service health)
-./scripts/verify-setup.sh
 ```
 
 ### Option 2: Local Development
@@ -148,9 +137,7 @@ If you're using an unsupported browser, you'll see a compatibility warning when 
 
 ### Environment Variables
 
-**Note**: All environment variables are **optional** and have sensible defaults. You can run the application without any `.env` files.
-
-The frontend application uses the following environment variables (optional):
+The frontend application uses the following environment variables. Copy `.env.example` to `.env` and configure as needed:
 
 | Variable                   | Description                                        | Default                 | Required |
 | -------------------------- | -------------------------------------------------- | ----------------------- | -------- |

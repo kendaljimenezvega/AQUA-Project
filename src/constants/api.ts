@@ -4,26 +4,21 @@
 export const API_ENDPOINTS = {
   // BFF endpoints (port 3002)
   CALLS: "/api/v1/calls",
-  // Legacy endpoints - kept for backward compatibility
-  // Note: These endpoints are not currently used in the MVP but may be needed for future features
-  CALL_SUMMARY: "/CallSummary",
-  PROFILES: "/Profiles",
-  NOTIFICATIONS: "/Notifications",
-  CONFIGURATIONS: "/Configurations",
-
-  // BFF endpoints (primary)
+  CALL_SUMMARY: "/CallSummary", // TODO: Update to BFF endpoint when available
   COMPANIES: "/api/v1/companies",
   PROJECTS: "/api/v1/projects",
   TEAMS: "/api/v1/teams",
   ROLES: "/api/v1/roles",
   USERS: "/api/v1/users",
   AGENTS: "/api/v1/agents",
-
   // Admin endpoints for write operations
   ADMIN_COMPANIES: "/api/v1/admin/companies",
   ADMIN_PROJECTS: "/api/v1/admin/projects",
   ADMIN_TEAMS: "/api/v1/admin/teams",
   ADMIN_AGENTS: "/api/v1/admin/agents",
+  PROFILES: "/Profiles", // TODO: Update to BFF endpoint when available
+  NOTIFICATIONS: "/Notifications", // TODO: Update to BFF endpoint when available
+  CONFIGURATIONS: "/Configurations", // TODO: Update to BFF endpoint when available
 
   // BFF upload endpoints (port 3002)
   UPLOADS: "/api/v1/uploads",

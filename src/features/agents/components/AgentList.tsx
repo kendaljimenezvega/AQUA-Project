@@ -56,17 +56,14 @@ export function AgentList() {
       // Refetch the agents list
       try {
         await refetch();
+        console.log("Agents list refetched after deletion");
       } catch (refetchError) {
-        if (import.meta.env.DEV) {
-          console.error("Failed to refetch agents after deletion:", refetchError);
-        }
+        console.error("Failed to refetch agents after deletion:", refetchError);
         // Still show success since deletion worked
         showErrorToast("Agent deleted but failed to refresh the list");
       }
     } catch (err) {
-      if (import.meta.env.DEV) {
-        console.error("Error deleting agent:", err);
-      }
+      console.error("Error deleting agent:", err);
 
       // Check for 409 conflict error
       if (axios.isAxiosError(err) && err.response?.status === 409) {
@@ -78,9 +75,7 @@ export function AgentList() {
         // Don't close dialog on conflict - let user see the error
       } else {
         const apiError = handleApiError(err);
-        if (import.meta.env.DEV) {
-          console.error("Delete agent API error:", apiError);
-        }
+        console.error("Delete agent API error:", apiError);
         showErrorToast(apiError.message || "Failed to delete agent");
         // Close dialog on other errors
         setDeleteDialogOpen(false);

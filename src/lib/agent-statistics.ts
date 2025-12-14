@@ -87,9 +87,3 @@ export function calculateAverageScore(calls: CallListItem[]): number {
   return Math.round(totalScore / calls.length)
 }
 
-
-
-
-
-
-

@@ -14,6 +14,7 @@ vi.mock('../../clients/json-server.client', () => ({
     getCalls: vi.fn(),
     getCallSummary: vi.fn(),
     patchCall: vi.fn(),
+    createCall: vi.fn(),
   },
 }));
 
@@ -21,6 +22,7 @@ const mockJsonServerClient = jsonServerClient as {
   getCalls: MockedFunction<typeof jsonServerClient.getCalls>;
   getCallSummary: MockedFunction<typeof jsonServerClient.getCallSummary>;
   patchCall: MockedFunction<typeof jsonServerClient.patchCall>;
+  createCall: MockedFunction<typeof jsonServerClient.createCall>;
 };
 
 describe('Calls Service - Score Override', () => {
@@ -207,8 +209,11 @@ describe('Calls Service - Score Override', () => {
     it('should use CallSummary scoreCard when call not found but summary exists', async () => {
       mockJsonServerClient.getCalls.mockResolvedValue([]);
       mockJsonServerClient.getCallSummary.mockResolvedValue([mockCallSummary]);
+      // Mock createCall to reject with 405 (Method not allowed) to trigger WriteNotSupportedError
+      const createError = new Error('405');
+      mockJsonServerClient.createCall.mockRejectedValue(createError);
 
-      // Should throw WriteNotSupportedError because we can't patch CallSummary
+      // Should throw WriteNotSupportedError because we can't create if call doesn't exist in Calls
       await expect(
         overrideScore('call-123', 85, 'Reason', 'user-1')
       ).rejects.toThrow(WriteNotSupportedError);
@@ -321,6 +326,9 @@ describe('Calls Service - Score Override', () => {
     it('should calculate AI score from CallSummary when call not found', async () => {
       mockJsonServerClient.getCalls.mockResolvedValue([]);
       mockJsonServerClient.getCallSummary.mockResolvedValue([mockCallSummary]);
+      // Mock createCall to reject with 405 (Method not allowed) to trigger WriteNotSupportedError
+      const createError = new Error('405');
+      mockJsonServerClient.createCall.mockRejectedValue(createError);
 
       // Should throw WriteNotSupportedError, but we verify it checked CallSummary
       await expect(
@@ -328,7 +336,7 @@ describe('Calls Service - Score Override', () => {
       ).rejects.toThrow(WriteNotSupportedError);
 
       // Verify it tried to use CallSummary scoreCard (75) for AI score calculation
-      // But since we can't patch, it throws WriteNotSupportedError
+      // But since we can't create, it throws WriteNotSupportedError
       expect(mockJsonServerClient.getCallSummary).toHaveBeenCalled();
     });
   });

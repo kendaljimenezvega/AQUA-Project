@@ -442,9 +442,3 @@ describe('score-calculations', () => {
 });
 
 
-
-
-
-
-
-

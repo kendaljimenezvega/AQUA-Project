@@ -181,9 +181,7 @@ export function MetadataSelector({
         project.name.toLowerCase().includes(search)
       );
     }
-    // Note: Project filtering by companyId is not implemented in MVP
-    // Projects are filtered by search term only. Company-based filtering
-    // would require API support for company-project relationships
+    // TODO: If projects have companyId, filter by selected company
     // if (values.companyId) {
     //   filtered = filtered.filter((project) => project.companyId === values.companyId)
     // }

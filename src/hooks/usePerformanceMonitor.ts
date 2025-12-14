@@ -66,9 +66,7 @@ export function usePerformanceMonitor(
         performance.mark(mark);
       } catch (error) {
         // Performance API may not be available in all environments
-        if (import.meta.env.DEV) {
-          console.warn('Performance mark failed:', error);
-        }
+        console.warn('Performance mark failed:', error);
       }
     }
 
@@ -108,7 +106,7 @@ export function usePerformanceMonitor(
         metricsRef.current.callsLibraryLoadTime = duration;
       }
 
-      if (logToConsole && import.meta.env.DEV) {
+      if (logToConsole) {
         console.log(`[Performance] ${label} navigation: ${duration}ms`);
       }
     }
@@ -136,9 +134,7 @@ export function usePerformanceMonitor(
       try {
         performance.mark('filter-start');
       } catch (error) {
-        if (import.meta.env.DEV) {
-          console.warn('Performance mark failed:', error);
-        }
+        console.warn('Performance mark failed:', error);
       }
     }
   };
@@ -157,16 +153,14 @@ export function usePerformanceMonitor(
         performance.mark('filter-end');
         performance.measure('filter-change', 'filter-start', 'filter-end');
       } catch (error) {
-        if (import.meta.env.DEV) {
-          console.warn('Performance measure failed:', error);
-        }
+        console.warn('Performance measure failed:', error);
       }
     }
 
     metricsRef.current.filterChangeTime = duration;
     filterStartRef.current = null;
 
-    if (logToConsole && import.meta.env.DEV) {
+    if (logToConsole) {
       console.log(`[Performance] Filter change: ${duration}ms`);
     }
   };
@@ -202,7 +196,7 @@ export function usePerformanceMonitor(
 
     metricsRef.current.interactionResponseTime = duration;
 
-    if (logToConsole && import.meta.env.DEV && duration > 100) {
+    if (logToConsole && duration > 100) {
       // Only log if exceeds target (100ms)
       console.warn(`[Performance] Interaction ${label} exceeded target: ${duration}ms (target: <100ms)`);
     }
@@ -212,12 +206,11 @@ export function usePerformanceMonitor(
 
   // Log metrics summary on unmount (for debugging)
   useEffect(() => {
-    // Capture the current metrics ref value in the effect scope
-    const currentMetrics = metricsRef.current;
     return () => {
-      if (logToConsole && enabled && import.meta.env.DEV) {
-        if (Object.keys(currentMetrics).length > 0) {
-          console.log('[Performance] Metrics summary:', currentMetrics);
+      if (logToConsole && enabled) {
+        const metrics = metricsRef.current;
+        if (Object.keys(metrics).length > 0) {
+          console.log('[Performance] Metrics summary:', metrics);
         }
       }
     };
@@ -235,10 +228,4 @@ export function usePerformanceMonitor(
     markInteractionEnd,
   };
 }
-
-
-
-
-
-
 
