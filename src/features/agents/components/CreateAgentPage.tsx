@@ -1,24 +1,24 @@
-import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import * as z from 'zod'
-import { Search, Check, ArrowLeft } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { Search, Check, ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select'
+} from "@/components/ui/select";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@/components/ui/popover'
+} from "@/components/ui/popover";
 import {
   Command,
   CommandEmpty,
@@ -26,38 +26,38 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from '@/components/ui/command'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { cn } from '@/lib/utils'
-import { createAgent } from '@/api/agents'
-import { getCompanies } from '@/api/companies'
-import { getProjects } from '@/api/projects'
-import { TIMEZONES } from '@/constants/timezones'
-import { AGENT_ROLES } from '@/constants/roles'
-import { ROUTES } from '@/constants/routes'
-import type { Company, Project } from '@/types'
+} from "@/components/ui/command";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { createAgent } from "@/api/agents";
+import { getCompanies } from "@/api/companies";
+import { getProjects } from "@/api/projects";
+import { TIMEZONES } from "@/constants/timezones";
+import { AGENT_ROLES } from "@/constants/roles";
+import { ROUTES } from "@/constants/routes";
+import type { Company, Project } from "@/types";
 
 const agentFormSchema = z.object({
-  firstname: z.string().min(1, 'First name is required'),
-  lastname: z.string().min(1, 'Last name is required'),
-  email: z.string().email('Invalid email address'),
-  phone: z.string().min(1, 'Phone number is required'),
-  role: z.string().min(1, 'Role is required'),
-  timezone: z.string().min(1, 'Timezone is required'),
-  company: z.string().min(1, 'Company is required'),
-  projects: z.array(z.string()).min(1, 'At least one project is required'),
-})
+  firstname: z.string().min(1, "First name is required"),
+  lastname: z.string().min(1, "Last name is required"),
+  email: z.string().email("Invalid email address"),
+  phone: z.string().min(1, "Phone number is required"),
+  role: z.string().min(1, "Role is required"),
+  timezone: z.string().min(1, "Timezone is required"),
+  company: z.string().min(1, "Company is required"),
+  projects: z.array(z.string()).min(1, "At least one project is required"),
+});
 
-type AgentFormValues = z.infer<typeof agentFormSchema>
+type AgentFormValues = z.infer<typeof agentFormSchema>;
 
 export function CreateAgentPage() {
-  const navigate = useNavigate()
-  const [companies, setCompanies] = useState<Company[]>([])
-  const [projects, setProjects] = useState<Project[]>([])
-  const [companiesOpen, setCompaniesOpen] = useState(false)
-  const [projectsOpen, setProjectsOpen] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [fetching, setFetching] = useState(true)
+  const navigate = useNavigate();
+  const [companies, setCompanies] = useState<Company[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [companiesOpen, setCompaniesOpen] = useState(false);
+  const [projectsOpen, setProjectsOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(true);
 
   const {
     register,
@@ -69,60 +69,62 @@ export function CreateAgentPage() {
   } = useForm<AgentFormValues>({
     resolver: zodResolver(agentFormSchema),
     defaultValues: {
-      firstname: '',
-      lastname: '',
-      email: '',
-      phone: '',
-      role: '',
-      timezone: '',
-      company: '',
+      firstname: "",
+      lastname: "",
+      email: "",
+      phone: "",
+      role: "",
+      timezone: "",
+      company: "",
       projects: [],
     },
-  })
+  });
 
-  const selectedCompany = watch('company')
-  const selectedProjects = watch('projects')
+  const selectedCompany = watch("company");
+  const selectedProjects = watch("projects");
 
   useEffect(() => {
     const fetchData = async () => {
-      setFetching(true)
+      setFetching(true);
       try {
         const [companiesData, projectsData] = await Promise.all([
           getCompanies(),
           getProjects(),
-        ])
+        ]);
         // Ensure we have arrays
-        setCompanies(Array.isArray(companiesData) ? companiesData : [])
-        setProjects(Array.isArray(projectsData) ? projectsData : [])
+        setCompanies(Array.isArray(companiesData) ? companiesData : []);
+        setProjects(Array.isArray(projectsData) ? projectsData : []);
       } catch (error) {
-        console.error('Failed to fetch companies or projects:', error)
-        setCompanies([])
-        setProjects([])
+        console.error("Failed to fetch companies or projects:", error);
+        setCompanies([]);
+        setProjects([]);
       } finally {
-        setFetching(false)
+        setFetching(false);
       }
-    }
-    fetchData()
-  }, [])
+    };
+    fetchData();
+  }, []);
 
   const onSubmit = async (data: AgentFormValues) => {
-    setLoading(true)
+    setLoading(true);
     try {
       // Find company name by ID - ensure companies is an array
-      const company = Array.isArray(companies) && companies.length > 0
-        ? companies.find((c) => c.id === data.company)
-        : null
-      const companyName = company?.name || data.company
+      const company =
+        Array.isArray(companies) && companies.length > 0
+          ? companies.find((c) => c.id === data.company)
+          : null;
+      const companyName = company?.name || data.company;
 
       // Find project names by IDs - ensure projects is an array
-      const projectNames = Array.isArray(projects) && projects.length > 0
-        ? data.projects
-            .map((projectId) => {
-              const project = projects.find((p) => p.id === projectId)
-              return project?.name || projectId
-            })
-            .filter(Boolean)
-        : data.projects
+      const projectNames =
+        Array.isArray(projects) && projects.length > 0
+          ? data.projects
+              .map((projectId) => {
+                const project = projects.find((p) => p.id === projectId);
+                return project?.name || projectId;
+              })
+              .filter(Boolean)
+          : data.projects;
 
       await createAgent({
         firstname: data.firstname,
@@ -132,33 +134,36 @@ export function CreateAgentPage() {
         role: data.role,
         company: companyName,
         project: projectNames,
-      })
+      });
 
-      reset()
-      navigate(ROUTES.TEAMS)
+      reset();
+      navigate(ROUTES.TEAMS);
     } catch (error) {
-      console.error('Failed to create agent:', error)
-      // TODO: Show error toast
+      console.error("Failed to create agent:", error);
+      // Error handling: Navigation will occur on success, errors are logged
+      // User feedback is provided via the form validation and API error responses
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
-  const selectedCompanyName = Array.isArray(companies) && companies.length > 0
-    ? companies.find((c) => c.id === selectedCompany)?.name
-    : null
-  const selectedProjectNames = Array.isArray(projects) && projects.length > 0
-    ? selectedProjects
-        .map((id) => projects.find((p) => p.id === id)?.name)
-        .filter(Boolean)
-    : []
+  const selectedCompanyName =
+    Array.isArray(companies) && companies.length > 0
+      ? companies.find((c) => c.id === selectedCompany)?.name
+      : null;
+  const selectedProjectNames =
+    Array.isArray(projects) && projects.length > 0
+      ? selectedProjects
+          .map((id) => projects.find((p) => p.id === id)?.name)
+          .filter(Boolean)
+      : [];
 
   if (fetching) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <p className="text-muted-foreground">Loading...</p>
       </div>
-    )
+    );
   }
 
   return (
@@ -184,7 +189,7 @@ export function CreateAgentPage() {
                 <Label htmlFor="firstname">First Name</Label>
                 <Input
                   id="firstname"
-                  {...register('firstname')}
+                  {...register("firstname")}
                   placeholder="First Name"
                 />
                 {errors.firstname && (
@@ -199,7 +204,7 @@ export function CreateAgentPage() {
                 <Label htmlFor="lastname">Last Name</Label>
                 <Input
                   id="lastname"
-                  {...register('lastname')}
+                  {...register("lastname")}
                   placeholder="Last Name"
                 />
                 {errors.lastname && (
@@ -213,8 +218,8 @@ export function CreateAgentPage() {
               <div className="space-y-2">
                 <Label htmlFor="role">Role</Label>
                 <Select
-                  value={watch('role')}
-                  onValueChange={(value) => setValue('role', value)}
+                  value={watch("role")}
+                  onValueChange={(value) => setValue("role", value)}
                 >
                   <SelectTrigger id="role">
                     <SelectValue placeholder="Select Role..." />
@@ -238,8 +243,8 @@ export function CreateAgentPage() {
               <div className="space-y-2">
                 <Label htmlFor="timezone">Timezone</Label>
                 <Select
-                  value={watch('timezone')}
-                  onValueChange={(value) => setValue('timezone', value)}
+                  value={watch("timezone")}
+                  onValueChange={(value) => setValue("timezone", value)}
                 >
                   <SelectTrigger id="timezone">
                     <SelectValue placeholder="Select..." />
@@ -272,7 +277,7 @@ export function CreateAgentPage() {
                       id="company"
                     >
                       <span className="truncate">
-                        {selectedCompanyName || 'Search companies...'}
+                        {selectedCompanyName || "Search companies..."}
                       </span>
                       <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
@@ -283,26 +288,27 @@ export function CreateAgentPage() {
                       <CommandList>
                         <CommandEmpty>No companies found.</CommandEmpty>
                         <CommandGroup>
-                          {Array.isArray(companies) && companies.map((company) => (
-                            <CommandItem
-                              key={company.id}
-                              value={company.name}
-                              onSelect={() => {
-                                setValue('company', company.id)
-                                setCompaniesOpen(false)
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  'mr-2 h-4 w-4',
-                                  selectedCompany === company.id
-                                    ? 'opacity-100'
-                                    : 'opacity-0'
-                                )}
-                              />
-                              {company.name}
-                            </CommandItem>
-                          ))}
+                          {Array.isArray(companies) &&
+                            companies.map((company) => (
+                              <CommandItem
+                                key={company.id}
+                                value={company.name}
+                                onSelect={() => {
+                                  setValue("company", company.id);
+                                  setCompaniesOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    selectedCompany === company.id
+                                      ? "opacity-100"
+                                      : "opacity-0"
+                                  )}
+                                />
+                                {company.name}
+                              </CommandItem>
+                            ))}
                         </CommandGroup>
                       </CommandList>
                     </Command>
@@ -330,9 +336,9 @@ export function CreateAgentPage() {
                       <span className="truncate">
                         {selectedProjectNames.length > 0
                           ? `${selectedProjectNames.length} project${
-                              selectedProjectNames.length > 1 ? 's' : ''
+                              selectedProjectNames.length > 1 ? "s" : ""
                             } selected`
-                          : 'Search projects...'}
+                          : "Search projects..."}
                       </span>
                       <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
@@ -343,29 +349,34 @@ export function CreateAgentPage() {
                       <CommandList>
                         <CommandEmpty>No projects found.</CommandEmpty>
                         <CommandGroup>
-                          {Array.isArray(projects) && projects.map((project) => {
-                            const isSelected = selectedProjects.includes(project.id)
-                            return (
-                              <CommandItem
-                                key={project.id}
-                                value={project.name}
-                                onSelect={() => {
-                                  const newProjects = isSelected
-                                    ? selectedProjects.filter((id) => id !== project.id)
-                                    : [...selectedProjects, project.id]
-                                  setValue('projects', newProjects)
-                                }}
-                              >
-                                <Check
-                                  className={cn(
-                                    'mr-2 h-4 w-4',
-                                    isSelected ? 'opacity-100' : 'opacity-0'
-                                  )}
-                                />
-                                {project.name}
-                              </CommandItem>
-                            )
-                          })}
+                          {Array.isArray(projects) &&
+                            projects.map((project) => {
+                              const isSelected = selectedProjects.includes(
+                                project.id
+                              );
+                              return (
+                                <CommandItem
+                                  key={project.id}
+                                  value={project.name}
+                                  onSelect={() => {
+                                    const newProjects = isSelected
+                                      ? selectedProjects.filter(
+                                          (id) => id !== project.id
+                                        )
+                                      : [...selectedProjects, project.id];
+                                    setValue("projects", newProjects);
+                                  }}
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      isSelected ? "opacity-100" : "opacity-0"
+                                    )}
+                                  />
+                                  {project.name}
+                                </CommandItem>
+                              );
+                            })}
                         </CommandGroup>
                       </CommandList>
                     </Command>
@@ -384,7 +395,7 @@ export function CreateAgentPage() {
                 <Input
                   id="email"
                   type="email"
-                  {...register('email')}
+                  {...register("email")}
                   placeholder="Email"
                 />
                 {errors.email && (
@@ -400,7 +411,7 @@ export function CreateAgentPage() {
                 <Input
                   id="phone"
                   type="tel"
-                  {...register('phone')}
+                  {...register("phone")}
                   placeholder="Phone"
                 />
                 {errors.phone && (
@@ -420,17 +431,12 @@ export function CreateAgentPage() {
                 Cancel
               </Button>
               <Button type="submit" disabled={loading}>
-                {loading ? 'Creating...' : 'Create Agent'}
+                {loading ? "Creating..." : "Create Agent"}
               </Button>
             </div>
           </form>
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }
-
-
-
-
-

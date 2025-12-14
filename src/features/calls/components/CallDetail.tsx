@@ -1,11 +1,16 @@
-import { useParams, Link } from "react-router-dom";
+import { useState, useEffect, useCallback } from "react";
+import { useParams, Link, useSearchParams } from "react-router-dom";
 import { useCallDetail } from "../hooks/useCallDetail";
-import { useCallDetailState } from "../hooks/useCallDetailState";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/constants/routes";
+import { formatDate } from "@/lib/formatters";
 import { AudioPlayer } from "@/components/audio/AudioPlayer";
+import { useProfileStore } from "@/store/profileStore";
+import { useCallStore } from "@/store/useCallStore";
+import { calculateScores } from "@/lib/score-calculations";
+import type { Call } from "@/types/call";
 import { CallDetailHeader } from "./CallDetailHeader";
 import { CallDetailTabs } from "./CallDetailTabs";
 import { SummaryTab } from "./tabs/SummaryTab";
@@ -14,7 +19,22 @@ import { OverridesTab } from "./tabs/OverridesTab";
 
 export function CallDetail() {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
   const { call, loading, error, requestId, refetch } = useCallDetail(id || "");
+  const { invalidateCache } = useCallStore();
+
+  // Initialize activeTab from query param if present, otherwise default to "summary"
+  const tabParam = searchParams.get("tab");
+  const initialTab: "summary" | "transcript" | "overrides" =
+    tabParam === "transcript"
+      ? "transcript"
+      : tabParam === "overrides"
+      ? "overrides"
+      : "summary";
+
+  const [activeTab, setActiveTab] = useState<
+    "summary" | "transcript" | "overrides"
+  >(initialTab);
 
   if (loading) {
     return (
@@ -55,6 +75,10 @@ export function CallDetail() {
   return (
     <CallDetailContent
       call={call}
+      activeTab={activeTab}
+      setActiveTab={setActiveTab}
+      refetchCall={refetch}
+      invalidateCache={invalidateCache}
       requestId={requestId}
     />
   );
@@ -62,15 +86,58 @@ export function CallDetail() {
 
 function CallDetailContent({
   call: initialCall,
+  activeTab,
+  setActiveTab,
+  refetchCall: _refetchCall,
+  invalidateCache,
   requestId,
 }: {
   call: Call;
+  activeTab: "summary" | "transcript" | "overrides";
+  setActiveTab: (tab: "summary" | "transcript" | "overrides") => void;
+  refetchCall: () => Promise<void>;
+  invalidateCache: () => void;
   requestId: string | null;
 }) {
-  const state = useCallDetailState(initialCall);
+  const selectedProfile = useProfileStore((state) => state.selectedProfile);
+  const isReadOnly = selectedProfile?.id === "csa";
+  const isQC = selectedProfile?.id === "qc";
+  const isSupervisor = selectedProfile?.id === "supervisor";
+  const isViewer = selectedProfile?.id === "viewer";
+  // US27: Only QC and Supervisor can see critical emphasis
+  const canSeeCritical = isQC || isSupervisor;
+
+  // Local state to update call after QC feedback save
+  const [call, setCall] = useState<Call>(initialCall);
+
+  // Update call when initialCall changes (e.g., after refetch)
+  useEffect(() => {
+    setCall(initialCall);
+  }, [initialCall]);
+
+  // Handler to update call state at UI level only (no backend refetch)
+  // This is for demo purposes - feedback changes are stored in component state only
+  const handleFeedbackSaved = useCallback(
+    async (updatedCall: Call) => {
+      // Update local state immediately for instant UI update
+      setCall(updatedCall);
+      // Invalidate cache so calls list refreshes when navigating back
+      invalidateCache();
+      // NOTE: No refetch from backend - changes are UI-only for demo
+    },
+    [invalidateCache]
+  );
+
+  // Redirect CSA users away from overrides tab if selected
+  useEffect(() => {
+    if (isReadOnly && activeTab === "overrides") {
+      setActiveTab("summary");
+    }
+  }, [isReadOnly, activeTab, setActiveTab]);
 
   // FR4: Viewer role access check - hide call details for Viewer
-  if (state.isViewer) {
+  // Must be after all hooks to avoid conditional hook calls
+  if (isViewer) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <Card>
@@ -89,18 +156,63 @@ function CallDetailContent({
     );
   }
 
+  // Calculate scores using utility function (separated from UI)
+  const scoreCalculations = calculateScores(call);
+  const aiScore = scoreCalculations.aiScore;
+  const finalScore = scoreCalculations.finalScore;
+  const confidence = scoreCalculations.confidence;
+  const isOverridden = scoreCalculations.isOverridden;
+
+  // US27: Determine if call is critical (Red flags OR score < 75%)
+  const hasHighSeverityFlags =
+    call.flags?.some((flag) => flag.severity === "high") ?? false;
+  const effectiveScore = finalScore ?? aiScore ?? 100;
+  const isCritical = hasHighSeverityFlags || effectiveScore < 75;
+
+  // Callback for when score override is saved
+  // Now works locally - no API call, just update local state
+  const handleScoreOverrideSaved = (updatedCall: Call) => {
+    setCall(updatedCall);
+    // No refetch needed - override is stored locally in component state
+    // Invalidate calls list cache so it refreshes when user navigates back
+    invalidateCache();
+  };
+
+  // Get call metadata
+  const date = formatDate(call.processDate);
+  // Use review date if available, otherwise fall back to process date
+  const reviewDate = call.qcFeedback?.lastUpdatedAt
+    ? formatDate(call.qcFeedback.lastUpdatedAt)
+    : date;
+  const baseCallDetails = call.baseCallDetails || [];
+  const durationDetail = baseCallDetails.find((d) => d.name === "Duration");
+  const duration = durationDetail?.value || "N/A";
+  const company =
+    baseCallDetails.find((d) => d.name === "Company")?.value || "N/A";
+  const project =
+    baseCallDetails.find((d) => d.name === "Project")?.value || "N/A";
+
+  // Get flag status with null check
+  const anomaly = call.anomaly || { flag: "Green" as const, justification: [] };
+  const flagStatus =
+    anomaly.flag === "Green"
+      ? "Good"
+      : anomaly.flag === "Yellow"
+      ? "Warning"
+      : "Critical";
+
   return (
     <div
       data-testid="call-detail"
       className="flex flex-col items-start space-y-6 bg-background min-h-screen w-full"
     >
       <CallDetailHeader
-        call={state.call}
-        reviewDate={state.reviewDate}
-        isCritical={state.isCritical}
-        canSeeCritical={state.canSeeCritical}
-        hasHighSeverityFlags={state.hasHighSeverityFlags}
-        effectiveScore={state.effectiveScore}
+        call={call}
+        reviewDate={reviewDate}
+        isCritical={isCritical}
+        canSeeCritical={canSeeCritical}
+        hasHighSeverityFlags={hasHighSeverityFlags}
+        effectiveScore={effectiveScore}
       />
 
       {/* Top Cards Section */}
@@ -111,24 +223,24 @@ function CallDetailContent({
             <div className="text-sm">
               <span className="text-muted-foreground">Agent </span>
               <span className="font-bold text-foreground">
-                {state.call.agentName}
+                {call.agentName}
               </span>
             </div>
             <div className="text-sm">
               <span className="text-muted-foreground">Date </span>
-              <span className="font-bold text-foreground">{state.date}</span>
+              <span className="font-bold text-foreground">{date}</span>
             </div>
             <div className="text-sm">
               <span className="text-muted-foreground">Duration </span>
-              <span className="font-bold text-foreground">{state.duration}</span>
+              <span className="font-bold text-foreground">{duration}</span>
             </div>
             <div className="text-sm">
               <span className="text-muted-foreground">Company </span>
-              <span className="font-bold text-foreground">{state.company}</span>
+              <span className="font-bold text-foreground">{company}</span>
             </div>
             <div className="text-sm">
               <span className="text-muted-foreground">Project </span>
-              <span className="font-bold text-foreground">{state.project}</span>
+              <span className="font-bold text-foreground">{project}</span>
             </div>
           </div>
         </div>
@@ -138,7 +250,7 @@ function CallDetailContent({
           <div className="flex-1 flex justify-start items-start gap-4">
             <div className="flex-1 inline-flex flex-col justify-center items-center">
               <div className="size-6 relative overflow-hidden mb-2">
-                {state.flagStatus === "Good" ? (
+                {flagStatus === "Good" ? (
                   <div className="w-6 h-6 relative">
                     <svg
                       className="absolute left-0.5 top-0.5"
@@ -154,7 +266,7 @@ function CallDetailContent({
                       />
                     </svg>
                   </div>
-                ) : state.flagStatus === "Warning" ? (
+                ) : flagStatus === "Warning" ? (
                   <div className="w-6 h-6 relative">
                     <svg
                       className="absolute left-0.5 top-0.5"
@@ -189,23 +301,23 @@ function CallDetailContent({
                 )}
               </div>
               <div className="self-stretch text-center justify-start text-primary text-sm font-normal leading-5">
-                Flag: {state.flagStatus}
+                Flag: {flagStatus}
               </div>
             </div>
             <div className="flex-1 inline-flex flex-col justify-center items-center">
               <div className="self-stretch h-6 text-center justify-start">
                 <span className="text-foreground text-xl font-semibold leading-7">
-                  {state.aiScore}{" "}
+                  {aiScore}{" "}
                 </span>
                 <span className="text-foreground text-xl font-normal leading-7">
-                  ({state.confidence.toFixed(2)})
+                  ({confidence.toFixed(2)})
                 </span>
               </div>
               <div className="self-stretch text-center justify-start text-primary text-sm font-normal leading-5">
                 AI Score
               </div>
             </div>
-            {state.isOverridden && (
+            {isOverridden && (
               <div className="flex-1 inline-flex flex-col justify-center items-center">
                 <div className="self-stretch h-6 text-center justify-start text-foreground text-xl font-semibold leading-7">
                   QC_Maria
@@ -217,7 +329,7 @@ function CallDetailContent({
             )}
             <div className="flex-1 inline-flex flex-col justify-center items-center">
               <div className="self-stretch inline-flex justify-center items-center gap-2">
-                {state.isOverridden && (
+                {isOverridden && (
                   <div className="size-6 relative overflow-hidden">
                     <svg
                       className="w-6 h-6"
@@ -234,12 +346,12 @@ function CallDetailContent({
                 )}
                 <div className="text-center justify-start">
                   <span className="text-foreground text-xl font-semibold leading-7">
-                    {state.finalScore}{" "}
+                    {finalScore}{" "}
                   </span>
-                  {state.isOverridden && (
+                  {isOverridden && (
                     <span className="text-foreground text-xl font-normal leading-7">
-                      ({state.finalScore > state.aiScore ? "+" : ""}
-                      {state.finalScore - state.aiScore})
+                      ({finalScore > aiScore ? "+" : ""}
+                      {finalScore - aiScore})
                     </span>
                   )}
                 </div>
@@ -254,40 +366,40 @@ function CallDetailContent({
 
       {/* Tabs */}
       <CallDetailTabs
-        activeTab={state.activeTab}
-        setActiveTab={state.setActiveTab}
-        isReadOnly={state.isReadOnly}
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        isReadOnly={isReadOnly}
       />
 
       {/* Main Content Grid */}
       <div className="w-full">
-        {state.activeTab === "summary" && (
+        {activeTab === "summary" && (
           <SummaryTab
-            call={state.call}
-            aiScore={state.aiScore}
-            finalScore={state.finalScore}
-            confidence={state.confidence}
+            call={call}
+            aiScore={aiScore}
+            finalScore={finalScore}
+            confidence={confidence}
           />
         )}
-        {state.activeTab === "transcript" && (
+        {activeTab === "transcript" && (
           <div className="flex flex-col gap-4 w-full">
             {/* Audio Player - right below transcript tab */}
             <AudioPlayer
-              audioUrl={state.call.audio}
-              callId={state.call.callId || state.call.id}
+              audioUrl={call.audio}
+              callId={call.callId || call.id}
             />
-            <TranscriptTab call={state.call} isReadOnly={state.isReadOnly} />
+            <TranscriptTab call={call} isReadOnly={isReadOnly} />
           </div>
         )}
-        {!state.isReadOnly && state.activeTab === "overrides" && (
+        {!isReadOnly && activeTab === "overrides" && (
           <OverridesTab
-            call={state.call}
-            isQC={state.isQC}
-            isReadOnly={state.isReadOnly}
-            aiScore={state.aiScore}
-            finalScore={state.finalScore}
-            onFeedbackSaved={state.handleFeedbackSaved}
-            onScoreOverrideSaved={state.handleScoreOverrideSaved}
+            call={call}
+            isQC={isQC}
+            isReadOnly={isReadOnly}
+            aiScore={aiScore}
+            finalScore={finalScore}
+            onFeedbackSaved={handleFeedbackSaved}
+            onScoreOverrideSaved={handleScoreOverrideSaved}
           />
         )}
       </div>

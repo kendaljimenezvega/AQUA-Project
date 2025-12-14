@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import * as React from "react";
 import { CallDetail } from "../CallDetail";
 import { useCallDetail } from "../../hooks/useCallDetail";
 import { useProfileStore } from "@/store/profileStore";
@@ -30,57 +29,6 @@ vi.mock("@/components/common/LoadingSpinner", () => ({
 
 vi.mock("@/components/audio/AudioPlayer", () => ({
   AudioPlayer: () => <div data-testid="audio-player">Audio Player</div>,
-}));
-
-vi.mock("../tabs/TranscriptTab", () => ({
-  TranscriptTab: ({ call, isReadOnly }: { call: any; isReadOnly?: boolean }) => {
-    const [activeTab, setActiveTab] = React.useState<"diarized" | "raw">("diarized");
-    return (
-      <div data-testid="transcript-tab">
-        <div role="tablist" aria-label="Transcript view options">
-          <button
-            role="tab"
-            aria-selected={activeTab === "diarized"}
-            onClick={() => setActiveTab("diarized")}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                setActiveTab("diarized");
-              }
-            }}
-          >
-            Diarized
-          </button>
-          <button
-            role="tab"
-            aria-selected={activeTab === "raw"}
-            onClick={() => setActiveTab("raw")}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                setActiveTab("raw");
-              }
-            }}
-          >
-            Raw
-          </button>
-        </div>
-      </div>
-    );
-  },
-}));
-
-vi.mock("../SimulatedPlayback", () => ({
-  SimulatedPlayback: () => <div data-testid="simulated-playback">Playback</div>,
-}));
-
-vi.mock("../sections/TranscriptSections", () => ({
-  ConversationNotesSection: () => <div>Notes</div>,
-  FlagsSection: () => <div>Flags</div>,
-  DetectedAnomaliesSection: () => <div>Anomalies</div>,
-  AIInsightsSection: () => <div>AI Insights</div>,
-  AnomalyBadge: () => <span>Badge</span>,
-  SentimentIcon: () => <span>Icon</span>,
-  SoundWaveIcon: () => <span>Wave</span>,
-  SpeakerLabel: () => <span>Speaker</span>,
 }));
 
 const mockCall = {

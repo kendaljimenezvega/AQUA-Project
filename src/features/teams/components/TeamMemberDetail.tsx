@@ -23,10 +23,8 @@ import {
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { Pagination } from "@/components/call-library/pagination";
 import { EditAgentModal } from "./EditAgentModal";
-import {
-  SentimentIcon,
-  sentimentConfig,
-} from "@/components/common/SentimentIcon";
+import { SentimentIcon } from "@/components/common/SentimentIcon";
+import { sentimentConfig } from "@/constants/sentiment";
 import { useAgentById } from "@/features/agents/hooks/useAgentById";
 import {
   adaptAgentToTeamMemberDetail,

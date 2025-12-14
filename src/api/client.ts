@@ -79,7 +79,7 @@ apiClient.interceptors.response.use(
     const shouldLog =
       url.includes('/calls') || url.includes('/statistics');
 
-    if (shouldLog && requestId) {
+    if (shouldLog && requestId && import.meta.env.DEV) {
       console.log(
         `[API Request] ${response.config.method?.toUpperCase()} ${url}`,
         {
@@ -123,7 +123,7 @@ apiClient.interceptors.response.use(
     const shouldLog =
       url.includes('/calls') || url.includes('/statistics');
 
-    if (shouldLog) {
+    if (shouldLog && import.meta.env.DEV) {
       console.error(
         `[API Error] ${error.config?.method?.toUpperCase()} ${fullUrl}`,
         {
