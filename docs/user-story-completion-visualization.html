@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AQUA MVP - User Story Completion</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .container {
+        background: white;
+        border-radius: 20px;
+        padding: 60px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        max-width: 1200px;
+        width: 100%;
+      }
+
+      .header {
+        text-align: center;
+        margin-bottom: 50px;
+      }
+
+      .header h1 {
+        color: #2d3748;
+        font-size: 42px;
+        font-weight: 700;
+        margin-bottom: 10px;
+      }
+
+      .header .subtitle {
+        color: #718096;
+        font-size: 20px;
+        font-weight: 400;
+      }
+
+      .overall-stats {
+        text-align: center;
+        margin-bottom: 50px;
+        padding: 30px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 15px;
+        color: white;
+      }
+
+      .overall-stats .percentage {
+        font-size: 72px;
+        font-weight: 700;
+        margin-bottom: 10px;
+      }
+
+      .overall-stats .label {
+        font-size: 24px;
+        opacity: 0.9;
+      }
+
+      .overall-stats .count {
+        font-size: 18px;
+        margin-top: 10px;
+        opacity: 0.8;
+      }
+
+      .priority-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 30px;
+        margin-bottom: 40px;
+      }
+
+      .priority-card {
+        background: #f7fafc;
+        border-radius: 15px;
+        padding: 30px;
+        text-align: center;
+        border: 3px solid transparent;
+        transition: all 0.3s ease;
+      }
+
+      .priority-card.p1 {
+        border-color: #48bb78;
+        background: linear-gradient(135deg, #f0fff4 0%, #c6f6d5 100%);
+      }
+
+      .priority-card.p2 {
+        border-color: #4299e1;
+        background: linear-gradient(135deg, #ebf8ff 0%, #bee3f8 100%);
+      }
+
+      .priority-card.p3 {
+        border-color: #ed8936;
+        background: linear-gradient(135deg, #fffaf0 0%, #feebc8 100%);
+      }
+
+      .priority-label {
+        font-size: 18px;
+        font-weight: 600;
+        color: #4a5568;
+        margin-bottom: 15px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+
+      .priority-percentage {
+        font-size: 56px;
+        font-weight: 700;
+        margin-bottom: 10px;
+      }
+
+      .priority-card.p1 .priority-percentage {
+        color: #22543d;
+      }
+
+      .priority-card.p2 .priority-percentage {
+        color: #2c5282;
+      }
+
+      .priority-card.p3 .priority-percentage {
+        color: #7c2d12;
+      }
+
+      .priority-count {
+        font-size: 16px;
+        color: #718096;
+        margin-bottom: 20px;
+      }
+
+      .progress-bar-container {
+        width: 100%;
+        height: 12px;
+        background: rgba(0, 0, 0, 0.1);
+        border-radius: 10px;
+        overflow: hidden;
+        margin-top: 15px;
+      }
+
+      .progress-bar {
+        height: 100%;
+        border-radius: 10px;
+        transition: width 1s ease;
+      }
+
+      .priority-card.p1 .progress-bar {
+        background: linear-gradient(90deg, #48bb78 0%, #38a169 100%);
+      }
+
+      .priority-card.p2 .progress-bar {
+        background: linear-gradient(90deg, #4299e1 0%, #3182ce 100%);
+      }
+
+      .priority-card.p3 .progress-bar {
+        background: linear-gradient(90deg, #ed8936 0%, #dd6b20 100%);
+      }
+
+      .legend {
+        display: flex;
+        justify-content: center;
+        gap: 40px;
+        margin-top: 30px;
+        padding-top: 30px;
+        border-top: 2px solid #e2e8f0;
+      }
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .legend-color {
+        width: 20px;
+        height: 20px;
+        border-radius: 4px;
+      }
+
+      .legend-color.p1 {
+        background: #48bb78;
+      }
+
+      .legend-color.p2 {
+        background: #4299e1;
+      }
+
+      .legend-color.p3 {
+        background: #ed8936;
+      }
+
+      .legend-text {
+        font-size: 14px;
+        color: #4a5568;
+        font-weight: 500;
+      }
+
+      @media print {
+        body {
+          background: white;
+        }
+        .container {
+          box-shadow: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>AQUA MVP</h1>
+        <div class="subtitle">User Story Completion Status</div>
+      </div>
+
+      <div class="overall-stats">
+        <div class="percentage">97%</div>
+        <div class="label">Overall Completion</div>
+        <div class="count">34 of 35 User Stories Completed</div>
+      </div>
+
+      <div class="priority-grid">
+        <div class="priority-card p1">
+          <div class="priority-label">Priority 1</div>
+          <div class="priority-percentage">100%</div>
+          <div class="priority-count">10 / 10 Stories</div>
+          <div class="progress-bar-container">
+            <div class="progress-bar" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <div class="priority-card p2">
+          <div class="priority-label">Priority 2</div>
+          <div class="priority-percentage">100%</div>
+          <div class="priority-count">11 / 11 Stories</div>
+          <div class="progress-bar-container">
+            <div class="progress-bar" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <div class="priority-card p3">
+          <div class="priority-label">Priority 3</div>
+          <div class="priority-percentage">93%</div>
+          <div class="priority-count">13 / 14 Stories</div>
+          <div class="progress-bar-container">
+            <div class="progress-bar" style="width: 93%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-color p1"></div>
+          <div class="legend-text">Critical (P1)</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color p2"></div>
+          <div class="legend-text">Expected (P2)</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color p3"></div>
+          <div class="legend-text">Optional (P3)</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Animate progress bars on load
+      window.addEventListener("load", () => {
+        const progressBars = document.querySelectorAll(".progress-bar");
+        progressBars.forEach((bar) => {
+          const width = bar.style.width;
+          bar.style.width = "0%";
+          setTimeout(() => {
+            bar.style.width = width;
+          }, 100);
+        });
+      });
+    </script>
+  </body>
+</html>
+
+
+
+

@@ -5,7 +5,7 @@ import { FiltersBar } from "@/components/call-library/filters-bar";
 import { CallsTable } from "@/components/call-library/calls-table";
 import { Pagination } from "@/components/call-library/pagination";
 import { BottomPlayerBar } from "@/components/call-library/BottomPlayerBar";
-import { UploadModal } from "@/components/upload/UploadModal";
+import { UploadModal } from "@/features/upload/components/UploadModal";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { EmptyState } from "@/components/common/EmptyState";
 import { useCalls } from "../hooks/useCalls";

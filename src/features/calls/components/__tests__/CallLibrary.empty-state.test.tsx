@@ -50,7 +50,7 @@ vi.mock("@/components/call-library/pagination", () => ({
   Pagination: () => <div data-testid="pagination">Pagination</div>,
 }));
 
-vi.mock("@/components/upload/UploadModal", () => ({
+vi.mock("@/features/upload/components/UploadModal", () => ({
   UploadModal: () => null,
 }));
 

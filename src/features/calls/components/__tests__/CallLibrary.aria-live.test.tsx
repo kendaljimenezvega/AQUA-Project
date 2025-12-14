@@ -44,7 +44,7 @@ vi.mock("@/components/common/EmptyState", () => ({
 vi.mock("@/components/common/LoadingSpinner", () => ({
   LoadingSpinner: () => <div data-testid="loading-spinner">Loading...</div>,
 }));
-vi.mock("@/components/upload/UploadModal", () => ({
+vi.mock("@/features/upload/components/UploadModal", () => ({
   UploadModal: () => null,
 }));
 

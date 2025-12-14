@@ -37,7 +37,7 @@ vi.mock("@/components/call-library/calls-table", () => ({
 vi.mock("@/components/call-library/pagination", () => ({
   Pagination: () => <div data-testid="pagination">Pagination</div>,
 }));
-vi.mock("@/components/upload/ImportCallsModal", () => ({
+vi.mock("@/features/upload/components/ImportCallsModal", () => ({
   ImportCallsModal: () => null,
 }));
 
