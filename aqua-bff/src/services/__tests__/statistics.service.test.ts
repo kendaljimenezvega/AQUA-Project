@@ -14,6 +14,7 @@ vi.mock('../../clients/json-server.client', () => ({
     getCallSummary: vi.fn(),
     getAgentById: vi.fn(),
     getAgents: vi.fn(),
+    getCalls: vi.fn(),
   },
 }));
 
@@ -25,6 +26,7 @@ const mockJsonServerClient = jsonServerClient as {
   getCallSummary: MockedFunction<typeof jsonServerClient.getCallSummary>;
   getAgentById: MockedFunction<typeof jsonServerClient.getAgentById>;
   getAgents: MockedFunction<typeof jsonServerClient.getAgents>;
+  getCalls: MockedFunction<typeof jsonServerClient.getCalls>;
 };
 const mockReferenceService = referenceService as {
   getCompanies: MockedFunction<typeof referenceService.getCompanies>;
@@ -33,6 +35,8 @@ const mockReferenceService = referenceService as {
 describe('Statistics Service', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Set default mock implementations
+    mockJsonServerClient.getCalls.mockResolvedValue([]);
   });
 
   const mockCallSummaries: CallSummary[] = [
