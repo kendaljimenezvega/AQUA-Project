@@ -163,8 +163,8 @@ describe('Admin Service', () => {
       id: '1',
       firstname: 'John',
       lastname: 'Doe',
-      email: 'john@example.com',
-      phone: '123-456-7890',
+      email: 'redacted@example.com',
+      phone: '000-000-0000',
       role: 'Agent',
       company: 'Company A',
       project: ['Project A'],
@@ -197,8 +197,8 @@ describe('Admin Service', () => {
       const result = await adminService.createAgent({
         firstname: 'John',
         lastname: 'Doe',
-        email: 'john@example.com',
-        phone: '123-456-7890',
+        email: 'redacted@example.com',
+        phone: '000-000-0000',
         role: 'Agent',
         company: 'Company A',
         project: ['Project A'],
@@ -209,7 +209,7 @@ describe('Admin Service', () => {
         expect.objectContaining({
           firstname: 'John',
           lastname: 'Doe',
-          email: 'john@example.com',
+          email: 'redacted@example.com',
         })
       );
       expect(mockClearCache).toHaveBeenCalledWith('agents');

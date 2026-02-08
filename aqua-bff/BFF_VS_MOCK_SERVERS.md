@@ -114,7 +114,7 @@ Frontend → BFF (port 3002) → JSON Server (port 3001) + .NET API (port 8081)
   "agent": {
     "id": "1",
     "name": "Sean Cox",
-    "email": "sean.cox@demo.com"
+    "email": "redacted@example.com"
   },
   "summary": "Call summary text",
   "scores": {

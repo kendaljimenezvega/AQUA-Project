@@ -123,7 +123,7 @@ GET /api/v1/calls?companyId=1&page=1&pageSize=20
       "duration": 300,
       "company": { "id": "1", "name": "Company A" },
       "project": { "id": "1", "name": "Project A" },
-      "agent": { "id": "1", "name": "Agent A", "email": "agent@example.com" },
+      "agent": { "id": "1", "name": "Agent A", "email": "redacted@example.com" },
       "aiScore": 85,
       "finalScore": null,
       "flags": [
@@ -168,7 +168,7 @@ Get detailed information about a specific call.
     "duration": 300,
     "company": { "id": "1", "name": "Company A" },
     "project": { "id": "1", "name": "Project A" },
-    "agent": { "id": "1", "name": "Agent A", "email": "agent@example.com" },
+    "agent": { "id": "1", "name": "Agent A", "email": "redacted@example.com" },
     "summary": "Call summary text",
     "scores": {
       "aiScore": 85,
@@ -382,8 +382,8 @@ Get all agents.
       "id": "1",
       "firstname": "John",
       "lastname": "Doe",
-      "email": "john@example.com",
-      "phone": "+1234567890",
+      "email": "redacted@example.com",
+      "phone": "+000-000-0000",
       "role": "Agent",
       "company": "Company A",
       "project": ["Project A"]
@@ -788,8 +788,8 @@ Create a new agent.
 {
   "firstname": "John",
   "lastname": "Doe",
-  "email": "john@example.com",
-  "phone": "+1234567890",
+  "email": "redacted@example.com",
+  "phone": "+000-000-0000",
   "role": "Agent",
   "company": "Company A",
   "project": ["Project A"]

@@ -219,7 +219,7 @@
               },
               {
                 "id": 2,
-                "text": "Did the Expert paraphrase the client’s concerns?",
+                "text": "Did the Expert paraphrase the client\u2019s concerns?",
                 "score": 0,
                 "maxPoint": 14,
                 "evidences": [],
@@ -637,7 +637,7 @@
               },
               {
                 "id": 2,
-                "text": "Did the Expert paraphrase the client’s concerns?",
+                "text": "Did the Expert paraphrase the client\u2019s concerns?",
                 "score": 0,
                 "maxPoint": 14,
                 "evidences": [],
@@ -1103,7 +1103,7 @@
               },
               {
                 "id": 2,
-                "text": "Did the Expert paraphrase the client’s concerns?",
+                "text": "Did the Expert paraphrase the client\u2019s concerns?",
                 "score": 0,
                 "maxPoint": 14,
                 "evidences": [],
@@ -1554,7 +1554,7 @@
               },
               {
                 "id": 2,
-                "text": "Did the Expert paraphrase the client’s concerns?",
+                "text": "Did the Expert paraphrase the client\u2019s concerns?",
                 "score": 14,
                 "maxPoint": 14,
                 "evidences": [
@@ -1934,8 +1934,8 @@
       "id": "2",
       "firstname": "Robert",
       "lastname": "Ray",
-      "email": "Robert.Ray@demo.com",
-      "phone": "111333441",
+      "email": "redacted@example.com",
+      "phone": "0000000000",
       "role": "Customer Support Agent",
       "company": "Team International",
       "project": [
@@ -1947,8 +1947,8 @@
       "id": "3",
       "firstname": "Maria",
       "lastname": "Castro",
-      "email": "Maria.Castro@demo.com",
-      "phone": "111333442",
+      "email": "redacted@example.com",
+      "phone": "0000000000",
       "role": "Customer Support Agent",
       "company": "Team International",
       "project": [
@@ -1960,8 +1960,8 @@
       "id": "4",
       "firstname": "Austin",
       "lastname": "Beld",
-      "email": "Austin.Beld@demo.com",
-      "phone": "111333443",
+      "email": "redacted@example.com",
+      "phone": "0000000000",
       "role": "Customer Support Agent",
       "company": "Team International",
       "project": [
@@ -1972,8 +1972,8 @@
       "id": "d690ba23-3df9-41de-9f42-de1a8d28c392",
       "firstname": "Jane",
       "lastname": "Smith",
-      "email": "jane.smith@example.com",
-      "phone": "123-456-7891",
+      "email": "redacted@example.com",
+      "phone": "0000000000",
       "role": "Customer Support Agent",
       "company": "Company A",
       "project": [
@@ -1985,8 +1985,8 @@
       "id": "d8cd71b3-a3a5-4d8a-910a-10c2d24efb29",
       "firstname": "Jane",
       "lastname": "Smith",
-      "email": "jane.smith@example.com",
-      "phone": "123-456-7891",
+      "email": "redacted@example.com",
+      "phone": "0000000000",
       "role": "Customer Support Agent",
       "company": "Company A",
       "project": [

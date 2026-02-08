@@ -35,7 +35,7 @@ describe("Calls Routes", () => {
       duration: 300,
       company: { id: "1", name: "Company A" },
       project: { id: "1", name: "Project A" },
-      agent: { id: "1", name: "John Doe", email: "john@example.com" },
+      agent: { id: "1", name: "John Doe", email: "redacted@example.com" },
       summary: "Test summary",
       scores: {
         aiScore: 80,
