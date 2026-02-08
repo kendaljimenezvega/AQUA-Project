@@ -7,8 +7,8 @@ describe('teamMemberAdapter', () => {
     id: '1',
     firstname: 'John',
     lastname: 'Doe',
-    email: 'john.doe@example.com',
-    phone: '123-456-7890',
+    email: 'redacted@example.com',
+    phone: '000-000-0000',
     role: 'Customer Support Agent',
     company: 'Company A',
     project: ['Project 1', 'Project 2'],
@@ -24,8 +24,8 @@ describe('teamMemberAdapter', () => {
     expect(result.id).toBe('1')
     expect(result.name).toBe('John Doe')
     expect(result.role).toBe('Customer Support Agent')
-    expect(result.email).toBe('john.doe@example.com')
-    expect(result.phone).toBe('123-456-7890')
+    expect(result.email).toBe('redacted@example.com')
+    expect(result.phone).toBe('000-000-0000')
     expect(result.location).toBe('EST')
     expect(result.timezone).toBe('EST')
     expect(result.companies).toEqual(['Company A'])

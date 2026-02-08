@@ -82,7 +82,7 @@ vi.mock("@/api/agents", () => ({
       id: "agent-1",
       firstname: "John",
       lastname: "Doe",
-      email: "john@example.com",
+      email: "redacted@example.com",
     })
   ),
 }));

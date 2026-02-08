@@ -129,8 +129,8 @@ describe('Calls Service', () => {
     id: '1',
     firstname: 'John',
     lastname: 'Doe',
-    email: 'john.doe@example.com',
-    phone: '123-456-7890',
+    email: 'redacted@example.com',
+    phone: '000-000-0000',
     role: 'Agent',
     company: 'Company A',
     project: ['Project A'],
@@ -153,7 +153,7 @@ describe('Calls Service', () => {
       expect(result.status).toBe('done');
       expect(result.company).toEqual({ id: '1', name: 'Company A' });
       expect(result.project).toEqual({ id: '1', name: 'Project A' });
-      expect(result.agent).toEqual({ id: '1', name: 'John Doe', email: 'john.doe@example.com' });
+      expect(result.agent).toEqual({ id: '1', name: 'John Doe', email: 'redacted@example.com' });
       expect(result.audioUrl).toBe('https://example.com/audio.mp3');
       expect(result.scores.aiScore).toBeGreaterThan(0);
       expect(result.flags.length).toBeGreaterThan(0);

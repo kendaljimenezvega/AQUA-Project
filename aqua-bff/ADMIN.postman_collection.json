@@ -551,7 +551,7 @@
 								"agents"
 							]
 						},
-						"description": "Get all agents. Requires admin role.\n\n**Endpoint:** `GET /api/v1/admin/agents`\n\n**Query Parameters (optional):**\n- `companyId`: Filter agents by company ID\n- `teamId`: Filter agents by team ID\n\n**Response:**\n```json\n{\n  \"data\": [\n    {\n      \"id\": \"1\",\n      \"firstname\": \"John\",\n      \"lastname\": \"Doe\",\n      \"email\": \"john@example.com\",\n      \"phone\": \"123-456-7890\",\n      \"role\": \"Agent\",\n      \"company\": \"Company A\",\n      \"project\": [\"Project A\"]\n    }\n  ],\n  \"meta\": { \"count\": 1 }\n}\n```"
+						"description": "Get all agents. Requires admin role.\n\n**Endpoint:** `GET /api/v1/admin/agents`\n\n**Query Parameters (optional):**\n- `companyId`: Filter agents by company ID\n- `teamId`: Filter agents by team ID\n\n**Response:**\n```json\n{\n  \"data\": [\n    {\n      \"id\": \"1\",\n      \"firstname\": \"John\",\n      \"lastname\": \"Doe\",\n      \"email\": \"redacted@example.com\",\n      \"phone\": \"000-000-0000\",\n      \"role\": \"Agent\",\n      \"company\": \"Company A\",\n      \"project\": [\"Project A\"]\n    }\n  ],\n  \"meta\": { \"count\": 1 }\n}\n```"
 					},
 					"response": []
 				},
@@ -629,7 +629,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"firstname\": \"Jane\",\n  \"lastname\": \"Smith\",\n  \"email\": \"jane.smith@example.com\",\n  \"phone\": \"123-456-7891\",\n  \"role\": \"Customer Support Agent\",\n  \"company\": \"Company A\",\n  \"project\": [\"Project A\", \"Project B\"]\n}",
+							"raw": "{\n  \"firstname\": \"Jane\",\n  \"lastname\": \"Smith\",\n  \"email\": \"redacted@example.com\",\n  \"phone\": \"000-000-0000\",\n  \"role\": \"Customer Support Agent\",\n  \"company\": \"Company A\",\n  \"project\": [\"Project A\", \"Project B\"]\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -650,7 +650,7 @@
 								"agents"
 							]
 						},
-						"description": "Create a new agent.\n\n**Endpoint:** `POST /api/v1/admin/agents`\n\n**Request Body:**\n```json\n{\n  \"firstname\": \"Jane\",\n  \"lastname\": \"Smith\",\n  \"email\": \"jane.smith@example.com\",\n  \"phone\": \"123-456-7891\",\n  \"role\": \"Customer Support Agent\",\n  \"company\": \"Company A\",\n  \"project\": [\"Project A\", \"Project B\"]\n}\n```\n\n**Validation:**\n- `firstname`: Required, string, min 1, max 50 characters\n- `lastname`: Required, string, min 1, max 50 characters\n- `email`: Required, valid email format\n- `phone`: Required, string, min 1, max 20 characters\n- `role`: Required, string\n- `company`: Required, string\n- `project`: Required, array of strings, min 1 item\n\n**Response (201):**\n```json\n{\n  \"data\": {\n    \"id\": \"uuid\",\n    \"firstname\": \"Jane\",\n    \"lastname\": \"Smith\",\n    \"email\": \"jane.smith@example.com\",\n    \"phone\": \"123-456-7891\",\n    \"role\": \"Customer Support Agent\",\n    \"company\": \"Company A\",\n    \"project\": [\"Project A\", \"Project B\"]\n  },\n  \"message\": \"Agent created successfully\"\n}\n```"
+						"description": "Create a new agent.\n\n**Endpoint:** `POST /api/v1/admin/agents`\n\n**Request Body:**\n```json\n{\n  \"firstname\": \"Jane\",\n  \"lastname\": \"Smith\",\n  \"email\": \"redacted@example.com\",\n  \"phone\": \"000-000-0000\",\n  \"role\": \"Customer Support Agent\",\n  \"company\": \"Company A\",\n  \"project\": [\"Project A\", \"Project B\"]\n}\n```\n\n**Validation:**\n- `firstname`: Required, string, min 1, max 50 characters\n- `lastname`: Required, string, min 1, max 50 characters\n- `email`: Required, valid email format\n- `phone`: Required, string, min 1, max 20 characters\n- `role`: Required, string\n- `company`: Required, string\n- `project`: Required, array of strings, min 1 item\n\n**Response (201):**\n```json\n{\n  \"data\": {\n    \"id\": \"uuid\",\n    \"firstname\": \"Jane\",\n    \"lastname\": \"Smith\",\n    \"email\": \"redacted@example.com\",\n    \"phone\": \"000-000-0000\",\n    \"role\": \"Customer Support Agent\",\n    \"company\": \"Company A\",\n    \"project\": [\"Project A\", \"Project B\"]\n  },\n  \"message\": \"Agent created successfully\"\n}\n```"
 					},
 					"response": []
 				},
@@ -672,7 +672,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"firstname\": \"Jane\",\n  \"lastname\": \"Smith\",\n  \"email\": \"invalid-email\",\n  \"phone\": \"123-456-7891\",\n  \"role\": \"Agent\",\n  \"company\": \"Company A\",\n  \"project\": [\"Project A\"]\n}",
+							"raw": "{\n  \"firstname\": \"Jane\",\n  \"lastname\": \"Smith\",\n  \"email\": \"invalid-email\",\n  \"phone\": \"000-000-0000\",\n  \"role\": \"Agent\",\n  \"company\": \"Company A\",\n  \"project\": [\"Project A\"]\n}",
 							"options": {
 								"raw": {
 									"language": "json"

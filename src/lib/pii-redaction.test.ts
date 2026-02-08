@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { redactPIIFromObject } from './pii-redaction';
 
-const EMAIL = 'user@example.com';
+const EMAIL = 'redacted@example.com';
 
 describe('redactPIIFromObject', () => {
   it('redacts string arrays when the parent key is allowlisted', () => {

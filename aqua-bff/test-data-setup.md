@@ -119,8 +119,8 @@ The BFF expects the following resources in `db.json`:
       "id": "1",
       "firstname": "John",
       "lastname": "Doe",
-      "email": "john@example.com",
-      "phone": "+1234567890",
+      "email": "redacted@example.com",
+      "phone": "+000-000-0000",
       "role": "Agent",
       "company": "Company A",
       "project": ["Project A"]
@@ -319,8 +319,8 @@ const db = {
       id: "1",
       firstname: "John",
       lastname: "Doe",
-      email: "john@example.com",
-      phone: "+1234567890",
+      email: "redacted@example.com",
+      phone: "+000-000-0000",
       role: "Agent",
       company: "Company A",
       project: ["Project A"]

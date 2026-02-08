@@ -944,7 +944,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"firstname\": \"John\",\n  \"lastname\": \"Doe\",\n  \"email\": \"john@example.com\",\n  \"phone\": \"+1234567890\",\n  \"role\": \"Agent\",\n  \"company\": \"Company A\",\n  \"project\": [\"Project A\"]\n}",
+                  "raw": "{\n  \"firstname\": \"John\",\n  \"lastname\": \"Doe\",\n  \"email\": \"redacted@example.com\",\n  \"phone\": \"+000-000-0000\",\n  \"role\": \"Agent\",\n  \"company\": \"Company A\",\n  \"project\": [\"Project A\"]\n}",
                   "options": {
                     "raw": {
                       "language": "json"
